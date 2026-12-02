@@ -1,0 +1,55 @@
+/* KIRA RESEARCH — shared admin chrome (sidebar). Loaded by every /en/admin/* page after kira.css. */
+.admin-shell {
+  max-width: 1480px;
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  column-gap: 32px;
+  align-items: start;
+}
+.admin-shell > :not(.admin-side) { grid-column: 2; min-width: 0; }
+.admin-side {
+  grid-column: 1;
+  grid-row: 1 / span 40;
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding-top: 8px;
+}
+.admin-side-toggle { display: none; }
+.admin-side-brand {
+  font-family: 'Satoshi', sans-serif; font-weight: 700; font-size: 11px;
+  letter-spacing: 0.18em; color: var(--muted); margin-bottom: 14px;
+}
+.admin-side-group { margin-bottom: 18px; }
+.admin-side-title {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.15em;
+  text-transform: uppercase; color: var(--muted-dim); margin-bottom: 6px;
+}
+.admin-side a {
+  display: block; padding: 6px 10px; margin-left: -10px; border-radius: 6px;
+  font-family: 'Satoshi', sans-serif; font-weight: 500; font-size: 13px;
+  color: var(--muted); text-decoration: none;
+}
+.admin-side a:hover { color: var(--text); background: var(--surface); }
+.admin-side a.active { color: var(--primary); background: var(--surface-2); font-weight: 700; }
+.admin-side-me {
+  margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--border);
+  font-size: 12px; color: var(--muted); word-break: break-all; line-height: 1.6;
+}
+.admin-side-me a { display: inline; padding: 0; margin: 0 0 0 4px; color: var(--primary); }
+.admin-side-me a:hover { background: none; }
+
+@media (max-width: 900px) {
+  .admin-shell { display: block; }
+  .admin-side { position: static; max-height: none; overflow: visible; padding: 0; margin-bottom: 20px; }
+  .admin-side-toggle {
+    display: block; width: 100%; text-align: left; padding: 10px 14px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+    font-family: 'Satoshi', sans-serif; font-weight: 700; font-size: 12px; letter-spacing: 0.12em;
+    color: var(--text); cursor: pointer;
+  }
+  .admin-side-menu { display: none; padding: 14px 4px 0; }
+  .admin-side.open .admin-side-menu { display: block; }
+  .admin-side a { padding: 10px; }
+}
