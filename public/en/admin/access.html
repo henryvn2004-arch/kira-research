@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin access — Admin · KIRA RESEARCH</title>
+  <meta name="robots" content="noindex,nofollow" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://api.fontshare.com" />
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@900,700,500,400&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="/css/kira.css" />
+  <link rel="stylesheet" href="/css/admin.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/auth.js"></script>
+</head>
+<body>
+  <div class="container" style="padding:32px 0 96px;">
+    <nav class="admin-sub-nav" id="admin-nav"></nav>
+    <script src="/js/admin-nav.js"></script>
+
+    <div class="adm-head">
+      <div>
+        <h1>Admin access</h1>
+        <p class="adm-sub">Who can use the admin area, and every recent attempt (successes are logged once per admin per 30 minutes).</p>
+      </div>
+      <span class="adm-count" id="count"></span>
+    </div>
+    <div class="adm-tabs" id="tabs">
+      <button data-t="attempts" class="on">Login attempts</button>
+      <button data-t="admins">Admins</button>
+    </div>
+    <div id="root"><div class="adm-empty">Loading…</div></div>
+  </div>
+
+  <script src="/js/nav.js" defer></script>
+  <script type="module">
+    while (!window.kiraAuth) await new Promise(r => setTimeout(r, 30));
+    const root = document.getElementById('root');
+    const user = await window.kiraAuth.getUser();
+    if (!user) {
+      sessionStorage.setItem('kira_redirect_after_login', window.location.pathname);
+      window.location.href = '/auth.html';
+      throw new Error('halt');
+    }
+    const session = (await window.db.auth.getSession()).data.session;
+    document.getElementById('admin-me').innerHTML = user.email + ' · <a href="#" id="signout-link">sign out</a>';
+    document.getElementById('signout-link').addEventListener('click', e => { e.preventDefault(); window.kiraAuth.signOut(); });
+
+    const esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    const fmt = iso => iso ? new Date(iso).toLocaleString('en-GB', { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+    let tab = 'attempts', only = '', data = null;
+
+    async function load() {
+      const r = await fetch('/api/admin-access?limit=200' + only, { headers: { Authorization: 'Bearer ' + session.access_token } });
+      if (r.status === 401) { root.innerHTML = '<div class="adm-gate"><h1>Session expired</h1><p>Please <a href="/auth.html" style="color:var(--primary)">sign in</a> again.</p></div>'; return; }
+      if (r.status === 403) { root.innerHTML = `<div class="adm-gate"><h1>Not an admin</h1><p>${esc(user.email)} is not on the admin allowlist.</p></div>`; return; }
+      if (r.status === 429) { root.innerHTML = '<div class="adm-gate"><h1>Too many attempts</h1><p>Try again in 15 minutes.</p></div>'; return; }
+      if (!r.ok) { root.innerHTML = `<div class="adm-empty">Failed to load (${r.status}).</div>`; return; }
+      data = await r.json();
+      render();
+    }
+
+    function render() {
+      document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+      const L = data.limits;
+      if (tab === 'admins') {
+        document.getElementById('count').textContent = data.admins.length + ' ADMIN' + (data.admins.length === 1 ? '' : 'S');
+        root.innerHTML = `<div class="adm-note">The list comes from the <code>ADMIN_EMAILS</code> setting in Vercel (comma-separated). To add or remove an admin, edit that variable and redeploy.</div>
+          <div class="adm-tablewrap"><table class="adm-table"><thead><tr><th>Email</th><th>Last successful access</th></tr></thead><tbody>
+          ${data.admins.map(a => `<tr><td class="adm-email">${esc(a.email)}${a.email === user.email ? ' <span class="adm-tag">you</span>' : ''}</td><td class="adm-dim">${fmt(a.last_success_at)}</td></tr>`).join('')}
+          </tbody></table></div>`;
+        return;
+      }
+      document.getElementById('count').textContent = data.failures_24h + ' FAILED IN 24H';
+      const warn = !data.table_ready ? '<div class="adm-note">The log table does not exist yet: apply migration <code>083_admin_login_attempts.sql</code> in Supabase. Until then nothing is recorded and nobody is throttled.</div>' : '';
+      const blocked = data.blocked_ips.length ? `<div class="adm-note" style="color:#B42318">Currently blocked IPs (≥ ${L.perIp} failures in ${L.windowMin} min): ${data.blocked_ips.map(esc).join(', ')}</div>` : '';
+      root.innerHTML = warn + blocked + `<div class="adm-bar"><select id="f">
+          <option value="">All attempts</option><option value="&success=0"${only ? ' selected' : ''}>Failures only</option></select>
+          <span class="adm-dim">Throttle: ${L.perIp} failures per IP or ${L.perEmail} per email in ${L.windowMin} min → blocked.</span></div>
+        ${data.attempts.length ? `<div class="adm-tablewrap"><table class="adm-table"><thead><tr><th>When</th><th>Result</th><th>Email</th><th>IP</th><th>Detail</th></tr></thead><tbody>
+          ${data.attempts.map(a => `<tr><td class="adm-dim">${fmt(a.created_at)}</td>
+            <td><span class="adm-tag ${a.success ? 'ok' : 'bad'}">${a.success ? 'OK' : 'FAILED'}</span></td>
+            <td class="adm-email">${esc(a.email || '(invalid token)')}</td><td class="adm-dim">${esc(a.ip)}</td><td class="adm-dim">${esc(a.detail)}</td></tr>`).join('')}
+          </tbody></table></div>` : '<div class="adm-empty">No attempts recorded yet.</div>'}`;
+      const f = document.getElementById('f');
+      if (f) f.addEventListener('change', () => { only = f.value; load(); });
+    }
+
+    document.getElementById('tabs').addEventListener('click', e => { const t = e.target.dataset && e.target.dataset.t; if (t) { tab = t; if (data) render(); } });
+    load();
+  </script>
+</body>
+</html>

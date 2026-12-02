@@ -187,7 +187,7 @@
           </select>
           <select id="f-rtype">
             <option value="">all resource types</option>
-            ${['report','report_translation','insight','insight_translation','transaction','pdf','aggregator_submission','aggregator_sale'].map(t =>
+            ${['report','report_translation','insight','insight_translation','transaction','pdf','aggregator_submission','aggregator_sale','user'].map(t =>
               `<option value="${t}"${filter.resource_type === t ? ' selected' : ''}>${t}</option>`).join('')}
           </select>
           <input type="email" id="f-actor" placeholder="actor email" value="${escape(filter.actor)}" />
