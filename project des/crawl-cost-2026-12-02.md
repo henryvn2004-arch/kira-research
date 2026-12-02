@@ -37,5 +37,14 @@ Trade-off: a published change (new report, price, switch such as `marketmaps.ind
 ## Finding 3: analytics script
 `public/js/nav.js` injected `/_vercel/insights/script.js` on every public page. That is **Web Analytics** (beacon `/_vercel/insights/view`, the 1.3K events), not Speed Insights (`/_vercel/speed-insights/*`, never loaded; no `@vercel/speed-insights` package). Removed in this PR. The founder turns the add-on off in Vercel > Analytics (and Speed Insights) at the same time. GA4 and `/js/track.js` stay. `nav.js` is revalidated on every load (no `?v=` used), so no version bump is needed.
 
+## DB load (branch `claude/kira-db-load`, after the 522 outage of 2026-12-02)
+Supabase (Nano, 0.5 GB RAM, 60 connections) stopped answering REST from about 06:00 VN; restarted 23:08 VN. Supabase edge logs 14:00-15:55 UTC: market_maps 1,336 calls, market_map_names 939, app_config 722, living_reports 554, insights 514, expert_transcripts 326, tax_countries 290, all 522.
+What in the code feeds that:
+- The market-map index (`api/_lib/market-map/hub.js`) is ~4,200 rows read in ranges of 1,000 twice (rows + a service-slug query) = ~10 calls, plus the names table, per function instance every 10 minutes; a failed or empty read was not remembered, so during an outage every request rebuilt it again (and waited up to ~20 s for the 522).
+- No Supabase call in the hot handlers had a timeout, so a slow database held the function for 20-30 s (memory GB-hours).
+- `getConfig` (`app_config`) reads once a minute per instance; `geo.js` `cached()` retried the database on every request after a failure.
+Changes: 8 s timeout on the Supabase reads of market-maps, ssr, listing, library-list, library-report, insight(s), soon, geo (config 3 s); index TTL 30 min; a failed index read serves the last good index and leaves the database alone for 30 s (`geo.js` memo: same); names keep the last good copy; market-maps answers 503 + Retry-After (never cached, never a 404 or empty page) when the database did not answer; success headers add `stale-if-error=604800` (CDN support for this directive is not confirmed, harmless if ignored). Test: `tests/market-maps-stale.test.mjs`.
+Not changed: Supabase plan, migrations, queries themselves (no LIMIT/column cuts yet: the index already selects only 12 short columns), other `/api` handlers with their own Supabase helper (~80 files) have no timeout yet.
+Before/after numbers: measure after deploy from Supabase edge logs (calls per hour to `/rest/v1/market_maps`) and Vercel function duration; not measured here.
 ## Update (founder, 2026-12-02): script restored
 The founder kept the Vercel analytics add-on (Speed Insights Plus). The `nav.js` injection of `/_vercel/insights/script.js` is back exactly as before PR #220 (branch `claude/kira-speed-insights-restore`). The other #220 changes stay. No `?v=` exists on any `nav.js` tag and `/js/*` is revalidated on every load, so there is nothing to bump.

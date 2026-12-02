@@ -8,7 +8,7 @@ const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
 
 export async function sb(p) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${p}`, {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${p}`, { signal: AbortSignal.timeout(8000),
     headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` },
   });
   if (!r.ok) throw new Error(`Supabase ${r.status}: ${await r.text()}`);
@@ -30,7 +30,12 @@ const memo = new Map();
 async function cached(key, ttlMs, fn) {
   const hit = memo.get(key);
   if (hit && Date.now() - hit.at < ttlMs) return hit.v;
-  const v = await fn();
+  let v;
+  try { v = await fn(); } catch (err) {
+    // Supabase slow or down: keep serving the last good value and try again in 30 s instead of asking on every request
+    if (hit) { hit.at = Date.now() - ttlMs + 30000; return hit.v; }
+    throw err;
+  }
   memo.set(key, { at: Date.now(), v });
   return v;
 }
@@ -135,7 +140,7 @@ export function hubIndexable(answers, titles, loc = 'en') {
 // From the database function geo_hub_stats() (migration 068); until it exists, built by paging through the answers.
 async function hubRows() {
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/geo_hub_stats`, {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/geo_hub_stats`, { signal: AbortSignal.timeout(8000),
       method: 'POST', headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`, 'Content-Type': 'application/json' }, body: '{}',
     });
     if (r.ok) {

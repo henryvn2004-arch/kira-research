@@ -212,7 +212,7 @@ async function loadRows() {
   if (cache.rows && Date.now() - cache.at < 60 * 1000) return cache.rows;
   let rows = cache.rows || {};
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_config?select=key,value,updated_at,updated_by`, {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/app_config?select=key,value,updated_at,updated_by`, { signal: AbortSignal.timeout(3000),
       headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` }
     });
     if (!r.ok) throw new Error(`Supabase ${r.status}`);
