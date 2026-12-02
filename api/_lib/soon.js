@@ -18,7 +18,7 @@ const CODE_OF = { explore: 'XPL', enter: 'ENT', expand: 'XPN' };
 const BASE = 'status=eq.queued&report_id=is.null';
 
 async function sb(path) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(8000),
     headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`, Prefer: 'count=exact' }
   });
   if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`);

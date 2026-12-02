@@ -26,7 +26,7 @@ import {
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
 async function sb(p) {
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${p}`, {
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${p}`, { signal: AbortSignal.timeout(8000),
     headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` },
   });
   if (!r.ok) throw new Error(`Supabase ${r.status}: ${await r.text()}`);

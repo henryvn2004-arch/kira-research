@@ -33,23 +33,40 @@ const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
 async function sb(path) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) return [];
   try {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } });
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(8000), headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } });
     if (!r.ok) { console.warn('[market-maps] supabase', r.status); return []; }
     return await r.json();
   } catch (err) { console.warn('[market-maps]', err.message); return []; }
+}
+
+// Same read, but a failure throws: a missing page and a database that did not answer must not look alike.
+async function sbStrict(path) {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) throw new Error('no supabase env');
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(8000), headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` } });
+  if (!r.ok) throw new Error(`supabase ${r.status}`);
+  return r.json();
 }
 
 // One slice of a query (PostgREST answers at most 1,000 rows at a time) plus the total from Content-Range. Throws on any
 // error, so a half-read index is never cached; the handler turns that into "no maps".
 async function fetchRange(path, from, to) {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY) return { rows: [], total: 0 };
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`, 'Range-Unit': 'items', Range: `${from}-${to}`, Prefer: 'count=exact' } });
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { signal: AbortSignal.timeout(8000), headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`, 'Range-Unit': 'items', Range: `${from}-${to}`, Prefer: 'count=exact' } });
   if (!r.ok) throw new Error(`supabase ${r.status}`);
   const total = Number(String(r.headers.get('content-range') || '').split('/')[1]);
   return { rows: await r.json(), total: Number.isFinite(total) ? total : 0 };
 }
 async function loadIndex() {
   try { return await getIndex(fetchRange); } catch (err) { console.warn('[market-maps] index', err.message); return { items: [], failed: true }; }
+}
+// The database did not answer: a real 503 (search engines retry later) instead of an empty page or a 404 that would be indexed
+// or cached. Never cached; stale copies in the CDN are kept by stale-if-error on the success headers.
+function unavailable(res) {
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Retry-After', '60');
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Vercel-CDN-Cache-Control', 'no-store');
+  res.status(503).send('Temporarily unavailable');
 }
 async function loadNames() {
   try { return await getNames(fetchRange); } catch (err) { console.warn('[market-maps] names', err.message); return null; }
@@ -71,7 +88,7 @@ function send(res, html, { status = 200, index = false, cache = true } = {}) {
   // The CDN life is set here with Vercel-CDN-Cache-Control because vercel.json header rules replace Cache-Control on these paths
   // (they said 10 minutes). Data changes monthly, so a map page lives a day and is served stale for a week while it refreshes; a
   // 404 or a page built while Supabase failed (cache false) lives a minute.
-  res.setHeader('Vercel-CDN-Cache-Control', cache ? 'public, s-maxage=86400, stale-while-revalidate=259200' : 'public, s-maxage=60');
+  res.setHeader('Vercel-CDN-Cache-Control', cache ? 'public, s-maxage=86400, stale-while-revalidate=259200, stale-if-error=604800' : 'public, s-maxage=60');
   if (!index) res.setHeader('X-Robots-Tag', 'noindex, follow');
   res.status(status).send(html);
 }
@@ -117,6 +134,7 @@ export default async function handler(req, res) {
   if (q.type === 'hub' || q.type === 'list') {
     const p = parseParams(q);
     const ix = await loadIndex();
+    if (ix.failed) { unavailable(res); return; }
     if (q.type === 'list') {
       const model = hubModel(ix, p);
       model.items = await enrich(model.items);
@@ -137,6 +155,7 @@ export default async function handler(req, res) {
   if (q.type === 'country') {
     const slug = String(q.country || '');
     const ix = SLUG.test(slug) ? await loadIndex() : null;
+    if (ix && ix.failed) { unavailable(res); return; }
     const names = ix ? await loadNames() : null;
     const c = ix ? countryModel({ ...ix, items: localizeItems(ix.items, names, loc) }, slug) : null;
     if (!c) { notFound(res, loc); return; }
@@ -148,10 +167,13 @@ export default async function handler(req, res) {
 
   const country = String(q.country || ''), segment = String(q.segment || '');
   if (!SLUG.test(country) || !SLUG.test(segment)) { notFound(res, loc); return; }
-  const [rows, nameRows] = await Promise.all([
-    sb(`market_maps?country=eq.${encodeURIComponent(country)}&segment_key=eq.${encodeURIComponent(segment)}&status=eq.published&select=*&limit=1`),
-    sb(`market_map_names?kind=eq.segment&key=eq.${encodeURIComponent(segment)}&select=lang,name`),
-  ]);
+  let rows, nameRows;
+  try {
+    [rows, nameRows] = await Promise.all([
+      sbStrict(`market_maps?country=eq.${encodeURIComponent(country)}&segment_key=eq.${encodeURIComponent(segment)}&status=eq.published&select=*&limit=1`),
+      sbStrict(`market_map_names?kind=eq.segment&key=eq.${encodeURIComponent(segment)}&select=lang,name`),
+    ]);
+  } catch (err) { console.warn('[market-maps] map read', err.message); unavailable(res); return; }
   const row = rows[0];
   if (!row || !row.stats || !row.stats.meta) { notFound(res, loc); return; }
   const segNames = Object.fromEntries((nameRows || []).filter((r) => r && r.name).map((r) => [r.lang, String(r.name)]));

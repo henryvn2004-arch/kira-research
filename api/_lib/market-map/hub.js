@@ -15,7 +15,8 @@ export const BANDS = [['u100', 'Under 100', 0, 99], ['b100', '100 to 299', 100, 
 export const bandOf = (n) => (BANDS.find((b) => n >= b[2] && n <= b[3]) || BANDS[0])[0];
 export const TOP_FAMILIES = 12;
 export const SORTS = [['', 'Largest', 'largest first'], ['small', 'Smallest', 'smallest first'], ['az', 'A–Z', 'A to Z']];
-const TTL_MS = 10 * 60 * 1000;
+const TTL_MS = 30 * 60 * 1000;   // data changes monthly; was 10 minutes, and every cold function instance rebuilds it (~10 Supabase reads)
+const RETRY_MS = 30 * 1000;      // after a failed read, do not ask the database again for this long
 const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
 
 export const countryName = (slug) => String(slug || '').split('-').map((w) => w.slice(0, 1).toUpperCase() + w.slice(1)).join(' ');
@@ -148,10 +149,19 @@ export async function buildIndex(fetchRange) {
 
 let cache = null;
 let inflight = null;
-export function clearIndexCache() { cache = null; inflight = null; }
+let failedAt = 0;
+export function clearIndexCache() { cache = null; inflight = null; failedAt = 0; }
+// Fresh for TTL_MS. When a rebuild fails (Supabase slow or down) the last good index is served instead (stale-if-error) and the
+// database is left alone for RETRY_MS; with no index at all the call throws, and callers answer 503.
 export async function getIndex(fetchRange) {
   if (cache && Date.now() - cache.at < TTL_MS) return cache;
-  if (!inflight) inflight = buildIndex(fetchRange).then((ix) => { if (ix.items.length) cache = ix; return ix; }).finally(() => { inflight = null; });
+  if (Date.now() - failedAt < RETRY_MS) { if (cache) return cache; throw new Error('index read failed recently'); }
+  if (!inflight) {
+    inflight = buildIndex(fetchRange)
+      .then((ix) => { failedAt = 0; if (ix.items.length) cache = ix; return ix; })   // a read that works but finds no maps is a real (empty) answer, just not kept
+      .catch((err) => { failedAt = Date.now(); if (cache) return cache; throw err; })
+      .finally(() => { inflight = null; });
+  }
   return inflight;
 }
 
@@ -170,7 +180,8 @@ export async function buildNames(fetchRange) {
 // A missing table or a failed read gives empty names (English titles), never an error; an empty result is not cached for long.
 export async function getNames(fetchRange) {
   if (namesCache && Date.now() - namesCache.at < TTL_MS) return namesCache.names;
-  if (!namesInflight) namesInflight = buildNames(fetchRange).catch(() => ({ names: buildEmptyNames(), at: Date.now() - TTL_MS + 60000 })).then((x) => { namesCache = x; return x; }).finally(() => { namesInflight = null; });
+  // a failed read keeps the last good names (or English titles when there are none) and retries in a minute
+  if (!namesInflight) namesInflight = buildNames(fetchRange).catch(() => ({ names: namesCache ? namesCache.names : buildEmptyNames(), at: Date.now() - TTL_MS + 60000 })).then((x) => { namesCache = x; return x; }).finally(() => { namesInflight = null; });
   return (await namesInflight).names;
 }
 export function buildEmptyNames() { const e = () => ({ segment: new Map(), family: new Map() }); return { ja: e(), ko: e(), zh: e() }; }
