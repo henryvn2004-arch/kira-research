@@ -36,6 +36,7 @@ export default async function handler(req, res) {
     res.status(200).json({ items });
   } catch (err) {
     console.error('[transcript-list] error:', err.message);
+    res.setHeader('Cache-Control', 'no-store');
     res.status(500).json({ error: 'server_error' });
   }
 }

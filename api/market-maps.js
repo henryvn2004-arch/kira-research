@@ -49,7 +49,7 @@ async function fetchRange(path, from, to) {
   return { rows: await r.json(), total: Number.isFinite(total) ? total : 0 };
 }
 async function loadIndex() {
-  try { return await getIndex(fetchRange); } catch (err) { console.warn('[market-maps] index', err.message); return { items: [] }; }
+  try { return await getIndex(fetchRange); } catch (err) { console.warn('[market-maps] index', err.message); return { items: [], failed: true }; }
 }
 async function loadNames() {
   try { return await getNames(fetchRange); } catch (err) { console.warn('[market-maps] names', err.message); return null; }
@@ -68,6 +68,10 @@ function send(res, html, { status = 200, index = false, cache = true } = {}) {
   // 1 hour fresh (was 10 minutes), then stale up to a day while it refreshes: every page is a server render plus a Supabase read
   // and ~3,000 of them are open to crawlers. Same life as api/listing.js.
   res.setHeader('Cache-Control', cache ? 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400' : 'public, max-age=0, s-maxage=60');
+  // The CDN life is set here with Vercel-CDN-Cache-Control because vercel.json header rules replace Cache-Control on these paths
+  // (they said 10 minutes). Data changes monthly, so a map page lives a day and is served stale for a week while it refreshes; a
+  // 404 or a page built while Supabase failed (cache false) lives a minute.
+  res.setHeader('Vercel-CDN-Cache-Control', cache ? 'public, s-maxage=86400, stale-while-revalidate=259200' : 'public, s-maxage=60');
   if (!index) res.setHeader('X-Robots-Tag', 'noindex, follow');
   res.status(status).send(html);
 }
@@ -116,7 +120,7 @@ export default async function handler(req, res) {
     if (q.type === 'list') {
       const model = hubModel(ix, p);
       model.items = await enrich(model.items);
-      res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=86400');
+      res.setHeader('Cache-Control', ix.failed ? 'no-store' : 'public, s-maxage=600, stale-while-revalidate=86400');
       res.status(200).json({ items: model.items.map((i) => ({ slug: i.slug, country: i.country, country_name: i.country_name, segment_key: i.segment_key, title: i.title, l2_family: i.l2_family, kind: i.kind, companies: i.companies, phone_pct: i.phone_pct, email_pct: i.email_pct, price: i.price, built: i.built })), total: model.total, page: model.page, pages: model.pages, page_size: model.pageSize });
       return;
     }
@@ -126,7 +130,7 @@ export default async function handler(req, res) {
     // Only the clean first page is a search landing page; filtered views and later pages are noindex (crawlers still follow them).
     const index = indexingOn && model.anyIndexable && !isFiltered(p) && model.page === 1;
     const langs = index ? indexableLocales(ix.items, names) : [];
-    send(res, renderHub(model, p, { loc, canonical: `${BASE}${hubHref(p, { page: model.page }, loc)}`, robots: index ? 'index,follow' : 'noindex,follow', alternates: alternatesFor(langs, (l) => `${BASE}/${l}/market-maps`) }), { index });
+    send(res, renderHub(model, p, { loc, canonical: `${BASE}${hubHref(p, { page: model.page }, loc)}`, robots: index ? 'index,follow' : 'noindex,follow', alternates: alternatesFor(langs, (l) => `${BASE}/${l}/market-maps`) }), { index, cache: !ix.failed });
     return;
   }
 
@@ -138,7 +142,7 @@ export default async function handler(req, res) {
     if (!c) { notFound(res, loc); return; }
     const index = indexingOn && c.indexableCount > 0;
     const langs = index ? indexableLocales(ix.items, names, (i) => i.country === slug) : [];
-    send(res, renderCountryHub(c, { loc, canonical: `${BASE}/${loc}/market-maps/${c.slug}`, robots: index ? 'index,follow' : 'noindex,follow', alternates: alternatesFor(langs, (l) => `${BASE}/${l}/market-maps/${c.slug}`) }), { index });
+    send(res, renderCountryHub(c, { loc, canonical: `${BASE}/${loc}/market-maps/${c.slug}`, robots: index ? 'index,follow' : 'noindex,follow', alternates: alternatesFor(langs, (l) => `${BASE}/${l}/market-maps/${c.slug}`) }), { index, cache: !ix.failed });
     return;
   }
 

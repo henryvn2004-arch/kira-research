@@ -131,6 +131,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ items: [] });
   } catch (err) {
     console.error('[topic-search]', err.message);
+    res.setHeader('Cache-Control', 'no-store');
     return res.status(500).json({ error: 'server_error' });
   }
 }

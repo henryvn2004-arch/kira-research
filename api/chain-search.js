@@ -51,6 +51,7 @@ export default async function handler(req, res) {
     return res.status(200).json({ items, all: false });
   } catch (err) {
     console.error('[chain-search]', err.message);
+    res.setHeader('Cache-Control', 'no-store');
     return res.status(500).json({ error: 'search_failed' });
   }
 }
