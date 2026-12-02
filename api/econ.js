@@ -43,6 +43,7 @@ export default async function handler(req, res) {
     return res.status(200).json(out);
   } catch (err) {
     console.error('[econ] error:', err.message);
+    res.setHeader('Cache-Control', 'no-store');
     return res.status(500).json({ error: 'server_error' });
   }
 }

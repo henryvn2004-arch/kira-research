@@ -36,6 +36,8 @@ const bdUrl = (u) => /^https:\/\/(www\.)?bizdirectasia\.com\//.test(u || '');
 function page(res, html, { status = 200, cache = true } = {}) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', cache ? 'public, s-maxage=600, stale-while-revalidate=86400' : 'public, s-maxage=60');
+  // vercel.json header rules replace Cache-Control on /<loc>/markets|trade/... ; the CDN life is set here. Data refreshes weekly.
+  res.setHeader('Vercel-CDN-Cache-Control', cache ? 'public, s-maxage=21600, stale-while-revalidate=86400' : 'public, s-maxage=60');
   res.status(status).send(html);
 }
 

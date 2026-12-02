@@ -286,6 +286,7 @@ export default async function handler(req, res) {
     });
   } catch (err) {
     console.error('[library-report] error:', err.message);
+    res.setHeader('Cache-Control', 'no-store');
     res.status(500).json({ error: 'server_error' });
   }
 }

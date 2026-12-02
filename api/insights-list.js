@@ -195,6 +195,7 @@ export default async function handler(req, res) {
     res.status(200).json({ items, total: dbTotal, limit, offset, locale });
   } catch (err) {
     console.error('[insights-list] error:', err.message);
+    res.setHeader('Cache-Control', 'no-store');
     res.status(500).json({ error: 'server_error' });
   }
 }

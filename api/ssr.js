@@ -349,6 +349,7 @@ export default async function handler(req, res) {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('X-Robots-Tag', 'noindex');
     res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=600');
+    res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=600, stale-while-revalidate=600');
     res.status(404).send(await loadTemplate(tplType, req));
   } catch (err) {
     console.error('[ssr]', type, slug, err.message);
@@ -356,6 +357,8 @@ export default async function handler(req, res) {
     try {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Cache-Control', 'no-store');
+      // 30 s at the CDN: while Supabase times out (522) every crawler hit would otherwise wait on it again
+      res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=30');
       res.status(200).send(await loadTemplate(['transcript', 'insight', 'report'].includes(type) ? type : 'report', req));
     } catch (_e) { res.status(500).send('Server error'); }
   }
