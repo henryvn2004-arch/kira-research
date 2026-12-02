@@ -395,9 +395,32 @@
   window.kira.localPath = localPath;
   window.kira.localeHref = localeHref;
 
-  // ── Vercel Web Analytics: removed 2026-12-02 ──────────────
-  // It loaded /_vercel/insights/script.js (beacon /_vercel/insights/view), a paid add-on. Visitor numbers come from GA4 (below)
-  // and the first-party /js/track.js. Do not add it back without turning the add-on on in the Vercel dashboard.
+  // ── Vercel Analytics + Speed Insights ─────────────────────
+  // Owner must enable Analytics + Speed Insights in the Vercel dashboard
+  // for these endpoints to exist. Until then the scripts 404 silently
+  // (Vercel never serves them, the browser just logs a quiet network
+  // error) — no functional impact on the page.
+  //
+  // We skip both on localhost so dev consoles aren't polluted with 404s
+  // from `/_vercel/*` paths that only exist on Vercel's edge.
+  // Also skip on /en/admin/* — admin traffic isn't meaningful product
+  // data and these pages are robots-noindexed anyway.
+  function injectVercelScripts() {
+    const host = window.location.hostname;
+    const isLocal = host === 'localhost' || host === '127.0.0.1' || host.endsWith('.local');
+    if (isLocal) return;
+    const isAdmin = window.location.pathname.startsWith('/en/admin/');
+    if (isAdmin) return;
+
+    // Speed Insights skipped — paid product, owner opted out Year 1.
+    const src = '/_vercel/insights/script.js';
+    if (document.querySelector(`script[src="${src}"]`)) return;
+    const s = document.createElement('script');
+    s.defer = true;
+    s.src = src;
+    document.head.appendChild(s);
+  }
+  injectVercelScripts();
 
   // ── Google Analytics 4 ────────────────────────────────────
   // Skip on localhost + admin pages (no point tracking internal traffic).

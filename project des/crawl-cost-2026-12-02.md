@@ -36,3 +36,6 @@ Trade-off: a published change (new report, price, switch such as `marketmaps.ind
 
 ## Finding 3: analytics script
 `public/js/nav.js` injected `/_vercel/insights/script.js` on every public page. That is **Web Analytics** (beacon `/_vercel/insights/view`, the 1.3K events), not Speed Insights (`/_vercel/speed-insights/*`, never loaded; no `@vercel/speed-insights` package). Removed in this PR. The founder turns the add-on off in Vercel > Analytics (and Speed Insights) at the same time. GA4 and `/js/track.js` stay. `nav.js` is revalidated on every load (no `?v=` used), so no version bump is needed.
+
+## Update (founder, 2026-12-02): script restored
+The founder kept the Vercel analytics add-on (Speed Insights Plus). The `nav.js` injection of `/_vercel/insights/script.js` is back exactly as before PR #220 (branch `claude/kira-speed-insights-restore`). The other #220 changes stay. No `?v=` exists on any `nav.js` tag and `/js/*` is revalidated on every load, so there is nothing to bump.
