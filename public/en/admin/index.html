@@ -57,6 +57,9 @@
     @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
     @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
     @media (max-width: 520px) { .kpi-grid { grid-template-columns: 1fr; } }
+    .kpi-grid.kpi-4 { grid-template-columns: repeat(4, 1fr); }
+    @media (max-width: 1100px) { .kpi-grid.kpi-4 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .kpi-grid.kpi-4 { grid-template-columns: 1fr; } }
 
     .kpi-card {
       padding: 24px;
@@ -358,6 +361,44 @@
         </div>
       </div>`;
 
+    const us = stats.users;
+    const usersHtml = !us ? '' : `
+      <div class="kpi-grid kpi-4">
+        <div class="kpi-card"><span class="kpi-label">NEW ACCOUNTS</span>
+          <div class="kpi-value">${us.new_7d}</div>
+          <div class="kpi-sub">last 7 days · <strong>${us.new_30d}</strong> in 30 days · ${us.accounts_total} in total</div>
+          <a href="/en/admin/users">All users →</a></div>
+        <div class="kpi-card"><span class="kpi-label">REVENUE 7 DAYS</span>
+          <div class="kpi-value">${fmtMoney(us.revenue_7d)}</div>
+          <div class="kpi-sub">reports, transcripts and lists</div></div>
+        <div class="kpi-card"><span class="kpi-label">REVENUE 30 DAYS</span>
+          <div class="kpi-value">${fmtMoney(us.revenue_30d)}</div>
+          <div class="kpi-sub">completed purchases only</div>
+          <a href="/en/admin/transactions">Transactions →</a></div>
+        <div class="kpi-card"><span class="kpi-label">AT RISK</span>
+          <div class="kpi-value">${us.at_risk}</div>
+          <div class="kpi-sub">signed up over 7 days ago, never bought, signed in within 30 days</div>
+          <a href="/en/admin/users">Review →</a></div>
+      </div>`;
+    const riskRows = us && us.at_risk_sample.length ? us.at_risk_sample.map(u => `
+      <div class="recent-row"><div><div class="title">${esc(u.email || u.id)}</div>
+        <div class="sub">joined ${fmtDate(u.created_at)}</div></div>
+        <span class="meta">last sign-in ${fmtDate(u.last_sign_in_at)}</span></div>`).join('')
+      : '<div class="recent-empty">No one at risk.</div>';
+    const rf = stats.recent_failures || { jobs: [], pipeline: [] };
+    const failRows = [
+      ...rf.jobs.map(j => ({ at: j.at, t: 'Job ' + j.job, s: j.detail })),
+      ...rf.pipeline.map(p => ({ at: p.at, t: 'Pipeline ' + p.stage + ' · ' + p.queue_id, s: p.note }))
+    ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6).map(x => `
+      <div class="recent-row"><div><div class="title" style="color:#B42318">${esc(x.t)}</div>
+        <div class="sub">${esc((x.s || '').slice(0, 140))}</div></div><span class="meta">${fmtDate(x.at)}</span></div>`).join('')
+      || '<div class="recent-empty">No recent failures.</div>';
+    const riskHtml = `
+      <div class="recent-grid" style="margin-bottom:24px">
+        <div class="recent-card"><h3>Users at risk <a href="/en/admin/users">Users →</a></h3>${riskRows}</div>
+        <div class="recent-card"><h3>Recent failures <a href="/en/admin/health">Health →</a></h3>${failRows}</div>
+      </div>`;
+
     const leadsRows = (stats.recent_leads || []).map(l => `
       <div class="recent-row">
         <div>
@@ -386,7 +427,7 @@
           : '<div class="recent-empty">Nothing needs you right now.</div>'}
       </div>`;
 
-    wrap.innerHTML = attentionHtml + kpiHtml + pipelineHtml + `
+    wrap.innerHTML = attentionHtml + kpiHtml + usersHtml + riskHtml + pipelineHtml + `
       <div class="recent-grid">
         <div class="recent-card">
           <h3>Recent leads <a href="/en/admin/leads">All leads →</a></h3>

@@ -199,7 +199,7 @@ test.describe('branded 404', () => {
 test.describe('admin auth gate', () => {
   // Each admin page checks for a logged-in user on load and redirects to /auth.html
   // if missing. We don't have a test user — we just verify the redirect happens.
-  const ADMIN_PAGES = ['/en/admin/', '/en/admin/leads', '/en/admin/reports', '/en/admin/insights', '/en/admin/transactions', '/en/admin/users', '/en/admin/aggregators', '/en/admin/companies', '/en/admin/audit', '/en/admin/waitlist', '/en/admin/pipeline', '/en/admin/health', '/en/admin/config', '/en/admin/funnel', '/en/admin/crm', '/en/admin/chains', '/en/admin/transcripts', '/en/admin/geo'];
+  const ADMIN_PAGES = ['/en/admin/', '/en/admin/leads', '/en/admin/reports', '/en/admin/insights', '/en/admin/transactions', '/en/admin/users', '/en/admin/aggregators', '/en/admin/companies', '/en/admin/audit', '/en/admin/waitlist', '/en/admin/pipeline', '/en/admin/health', '/en/admin/config', '/en/admin/funnel', '/en/admin/crm', '/en/admin/chains', '/en/admin/transcripts', '/en/admin/geo', '/en/admin/access'];
   for (const path of ADMIN_PAGES) {
     test(`${path} redirects unauthenticated users`, async ({ page }) => {
       await page.goto(path, { waitUntil: 'load' });
@@ -551,6 +551,13 @@ test.describe('public APIs', () => {
   test('/api/admin-users rejects unauthenticated', async ({ request }) => {
     const r = await request.get('/api/admin-users');
     expect(r.status()).toBe(401);
+  });
+
+  test('/api/admin-users and /api/admin-access reject unauthenticated', async ({ request }) => {
+    expect((await request.get('/api/admin-users')).status()).toBe(401);
+    expect((await request.get('/api/admin-users?page=2&filter=buyers')).status()).toBe(401);
+    expect((await request.get('/api/admin-access')).status()).toBe(401);
+    expect((await request.get('/api/admin-stats')).status()).toBe(401);
   });
 
   test('/api/admin-aggregators rejects unauthenticated', async ({ request }) => {
@@ -1472,5 +1479,41 @@ test.describe('market maps', () => {
     for (const f of ['market-maps', 'list-buy', 'list-download', 'library-my-purchases', '_lib/market-map/render', '_lib/market-map/gate', '_lib/lists', '_lib/list-source']) {
       await import(`../api/${f}.js`);
     }
+  });
+});
+
+// ── Admin sidebar + Users page render (auth and API are stubbed in the browser; no secrets needed) ──
+test.describe('admin sidebar and users page', () => {
+  const stub = async (page) => {
+    await page.route('**/auth.js', r => r.fulfill({ contentType: 'text/javascript', body:
+      "window.kiraAuth={getUser:async()=>({email:'boss@kira.test'}),signOut(){}};" +
+      "window.db={auth:{getSession:async()=>({data:{session:{access_token:'t'}}})}};" }));
+    await page.route('**/cdn.jsdelivr.net/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
+    await page.route('**/api/admin-users*', r => r.fulfill({ json: {
+      total: 51, page: 1, per_page: 25, pages: 3, truncated: false, filter: 'all', sort: 'created',
+      users: [{ id: 'u1', email: 'a@x.test', created_at: '2026-11-01T00:00:00Z', last_sign_in_at: null, provider: 'google', reports: 1, transcripts: 0, lists: 0,
+        purchase_count: 1, refunded_count: 0, total_spend: 31, currency: 'USD', locales_bought: ['en'], guest: false, source: 'google ads' }] } }));
+  };
+
+  test('sidebar is grouped, marks the current page and collapses on mobile', async ({ page }) => {
+    await stub(page);
+    await page.goto('/en/admin/users');
+    const side = page.locator('.admin-side');
+    await expect(side.locator('.admin-side-title')).toHaveText(['Overview', 'Customers', 'Revenue', 'Content', 'Operations']);
+    await expect(side.locator('a.active')).toHaveText('Users');
+    await expect(side.locator('#admin-me')).toContainText('boss@kira.test');
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(side.locator('.admin-side-menu')).toBeHidden();
+    await side.locator('.admin-side-toggle').click();
+    await expect(side.locator('.admin-side-menu')).toBeVisible();
+  });
+
+  test('users page lists accounts with server-side paging', async ({ page }) => {
+    await stub(page);
+    await page.goto('/en/admin/users');
+    await expect(page.locator('.adm-table tbody tr')).toHaveCount(1);
+    await expect(page.locator('.adm-table')).toContainText('a@x.test');
+    await expect(page.locator('#count')).toHaveText(/51 ACCOUNTS/);
+    await expect(page.locator('.adm-pager')).toContainText('Page 1 / 3');
   });
 });

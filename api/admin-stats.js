@@ -24,6 +24,7 @@
 import { envProblems } from './_lib/env-checks.js';
 import { getConfig } from './_lib/config.js';
 import { adminOrReply } from './_lib/admin-auth.js';
+import { loadAccounts, summarise, rows as sbRows } from './_lib/admin-users-data.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -120,7 +121,11 @@ export default async function handler(req, res) {
       recentPurchases,
       pipeline,
       waitlistAll,
-      topicsProposed
+      topicsProposed,
+      accountData,
+      allPurchases,
+      failedJobs,
+      pipelineErrors
     ] = await Promise.all([
       sb('leads?select=status&limit=10000'),
       sb('living_reports?select=status&limit=10000'),
@@ -130,7 +135,11 @@ export default async function handler(req, res) {
       sb('purchases?select=id,slug,locale,amount,currency,created_at,status&status=eq.completed&order=created_at.desc&limit=5'),
       pipelineHealth(),
       sb('waitlist?select=plan,status&limit=10000'),   // migration 025; zero until applied
-      sb('topics?select=id&status=eq.proposed&limit=10000')   // waiting for the owner's decision
+      sb('topics?select=id&status=eq.proposed&limit=10000'),   // waiting for the owner's decision
+      loadAccounts().catch(() => null),                         // every auth.users account (cached 60 s)
+      sbRows(`purchases?select=amount,status,created_at&created_at=gte.${new Date(Date.now() - 30 * 864e5).toISOString()}&limit=10000`),
+      sbRows('job_runs?select=job,detail,at&ok=eq.false&order=at.desc&limit=5'),   // migration 034
+      sbRows('report_queue_events?select=queue_id,stage,outcome,note,at&outcome=eq.error&order=at.desc&limit=5')
     ]);
 
     // "Needs you" list for the dashboard top: only things a human has to act on.
@@ -177,6 +186,11 @@ export default async function handler(req, res) {
         total:   waitlistAll.rows.length,
         by_plan: tally(waitlistAll.rows, 'plan'),
         by_status: tally(waitlistAll.rows, 'status')
+      },
+      users: accountData ? summarise(accountData.accounts, allPurchases) : null,
+      recent_failures: {
+        jobs: failedJobs,
+        pipeline: pipelineErrors
       },
       recent_leads:     recentLeads.rows,
       recent_purchases: recentPurchases.rows,
