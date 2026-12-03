@@ -92,6 +92,10 @@
     let SUBSCRIPTION = null;
     const subCta = () => t('planCta').replace('${price}', () => '$' + SUBSCRIPTION.price);
 
+    // curToc is assigned by render() (called at the top level below), so it must be declared before that call:
+    // declared later it sat in the TDZ and render() threw, leaving the contents and sidebar columns empty.
+    let curToc = null;
+
     // Preview iframe geometry. Source HTML is authored at 1280×720 per page
     // (matches the PDF). 5 pages × 720px = 3600px tall. Declared up here so
     // renderPreviewFrame() and fitPreviewFrame() — both called from render()
@@ -593,7 +597,6 @@
     // (the cover is only the small thumbnail), free pages readable, the rest locked placeholders.
     // Contents rows follow the curated free pages, not the old first-5 rule stored in toc.locked.
     // A row spans from its start page ("PG 04") to the start of the next row; it is free when one of its pages is free.
-    let curToc = null;
     function syncTocFlags(freeSrc) {
       if (!Array.isArray(curToc) || !curToc.length) return;
       const free = new Set(freeSrc.map(i => i + 1));
