@@ -74,7 +74,7 @@ function extract(loc) {
   // contents: every 60px/1fr/80px grid row on the first pages = number / bold title (optional subtitle) / page ref
   const toc = [];
   for (const p of pages.slice(0, 8)) {
-    for (const row of p.split(/(?=<div style="display: grid; grid-template-columns: 60px 1fr 80px)/).slice(1)) {
+    for (const row of p.split(/(?=<div style="display:\s*grid;\s*grid-template-columns:\s*60px 1fr 80px)/).slice(1)) {
       const mono = [...row.matchAll(/<div class="mono"[^>]*>([^<]*)<\/div>/g)].map(m => text(m[1]));
       const name = (row.match(/<div style="font-family[^>]*>([\s\S]*?)<\/div>/) || [])[1];
       if (mono.length >= 2 && name) toc.push({ num: mono[0], name: text(name), pages: mono[mono.length - 1] });
