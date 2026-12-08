@@ -17,6 +17,28 @@ Ngày: 2026-12-08 · Người đánh giá: worker chỉ-đọc · Không đổi 
 
 ---
 
+## 0. Bổ sung: số đo thật từ Vercel observability (session chỉ huy, ngày UTC 07/12)
+
+Đây là **số request đo thật**; phần **$ vẫn là ước** (billing chỉ cho tổng team).
+
+| Chỉ số | Giá trị |
+|---|---|
+| Request vào kira | ~65.000/ngày; **~42.300 không phải bot**, còn lại meta-webindexer 9.548, bingbot 3.880, googlebot 2.865, meta-externalagent 2.075, oai-searchbot 2.070, googleother 355, perplexitybot 343 |
+| Function invocations | **34.440/ngày** |
+| Middleware invocations | **32.940/ngày** (gần bằng số function invocations) |
+| Top path (invocations) | `/api/consent-region` 2.469 · `/zh/market-maps` 1.441 · `/api/public/segment-reports` 1.420 · `/api/track` 1.020 · `/ja/market-maps` 839 · `/en/market-maps` 602 · `/ko/market-maps` 366 · `/` 126 · `/api/preview-html` 106 · `/api/market-data` 104 |
+| Đuôi dài | top 12 chỉ ~8,7k; **~25k/ngày còn lại** nằm ở đuôi dài (market-maps hub/country/map + ssr/geo) |
+
+Điều chỉnh so với các phần dưới:
+- **Meta không chỉ là Meta-ExternalAgent.** `meta-webindexer` (9,5k request/ngày) nhiều hơn `meta-externalagent` (2,1k). Số 10.300 và "42%" ở trên chỉ là bot chạm hàm `ssr`/`geo` trong 7 ngày (`geo_hits`, không có webindexer trong danh sách bot đó); đừng cộng với số này. Cần xét chặn cả hai theo User-Agent, và kiểm tra xem webindexer có gây function invoke hay chỉ là request CDN trúng cache (chưa tách được).
+- **Tải do "không phải bot" lớn hơn tôi tưởng** (42,3k request): trong đó có `/api/consent-region` và `/api/track` gọi từ trình duyệt mỗi lần xem trang, cộng `/api/public/segment-reports` (1,4k) và `/zh/market-maps` (1,4k, nhiều hơn `/en`, đáng điều tra: có thể là một nguồn/crawler ẩn danh).
+- **Việc rẻ mới**, không cần dựng sẵn:
+  1. `/api/consent-region`: hiện trả `Cache-Control: private, max-age=3600` → CDN không đệm, mỗi pageview (hết 1 giờ) là 1 invocation (~2,5k/ngày ≈ 7% tổng). Không đệm CDN được vì kết quả phụ thuộc quốc gia người xem (`x-vercel-ip-country`), nhưng có thể bỏ hàm: dùng Vercel Edge Config/ Middleware đã có sẵn (middleware đã chạy ở mọi request, đọc được geo) hoặc tăng `max-age` lên 1 ngày + lưu `localStorage` phía client (consent.js đã nhớ 1 ngày). Công ~1–2 giờ, tiết kiệm ước <$1/tháng nhưng gọn.
+  2. `/api/public/segment-reports` đã `s-maxage=86400`, nhưng vẫn 1,4k invocations/ngày → nhiều key khác nhau (tham số). Nên xem tham số thực tế.
+  3. **Middleware 32,9k invocations/ngày** ≈ gần như mọi request: đây là lý do mạnh hơn để gỡ `middleware.js` (chỉ phục vụ host `studio.`). đơn giá middleware chưa tra được (trang giá Vercel ghi "Regional"); ước <$1/tháng, nhưng cũng thêm độ trễ cho mọi trang.
+
+Tổng kết thay đổi: kịch bản A–E ở §3 vẫn đúng hướng; dựng sẵn vẫn **không** đáng, vì tải không-bot (~42k) không đến từ trang SSR dài đuôi mà từ gọi API nhỏ và trang map hub; dựng sẵn không giải quyết chúng.
+
 ## 1. Kiểm kê trang và route (số liệu DB 08/12/2026, chỉ SELECT)
 
 Tất cả chạy bằng **hàm serverless** `api/*` qua `rewrites` trong `vercel.json`; không có trang nào là file tĩnh ngoài trang giới thiệu/pricing/auth/admin.
