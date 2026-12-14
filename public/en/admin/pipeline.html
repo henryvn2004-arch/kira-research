@@ -88,7 +88,7 @@
     const root = document.getElementById('admin-root');
     const state = { filter: 'attention', data: null };
     const WAITING = ['pending', 'en_done', 'ja_done', 'ko_done', 'zh_backfill'];
-    const RUNNING = ['en_in_progress', 'ja_in_progress', 'ko_in_progress', 'zh_in_progress'];
+    const RUNNING = ['en_in_progress', 'tr_in_progress', 'ja_in_progress', 'ko_in_progress', 'zh_in_progress'];
 
     function esc(s) {
       return String(s == null ? '' : s)
@@ -126,9 +126,7 @@
       }
       if (r.status === 'hold') b.push(`<button class="pl-btn" data-a="release">Release</button>`);
       if (r.status === 'error') b.push(`<button class="pl-btn" data-a="retry" data-to="pending">Retry from EN</button>`,
-        `<button class="pl-btn" data-a="retry" data-to="en_done">Retry from JA</button>`,
-        `<button class="pl-btn" data-a="retry" data-to="ja_done">Retry from KO</button>`,
-        `<button class="pl-btn" data-a="retry" data-to="ko_done">Retry from ZH</button>`);
+        `<button class="pl-btn" data-a="retry" data-to="en_done">Retry translations (JA+KO+ZH)</button>`);
       if (stuck) b.push(`<button class="pl-btn" data-a="unstick">Unstick</button>`);
       return b.join('');
     }
