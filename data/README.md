@@ -81,3 +81,5 @@ The next batch cron fire (13 fires/day, 45-min cadence, ICT) picks it up. A full
 - Versioned in git (history of what you queued + when it ran)
 - Simple to parse from any prompt
 - Year 1 free-tier rule — no extra DB/queue infra needed
+
+**Update 2026-12-14 (parallel translation):** after `en_done` ONE stage `tr_in_progress` translates JA, KO and ZH in parallel and publishes, then `done`. `ja_done` / `ko_done` are no longer written; rows already there are picked up by the same stage, which skips languages already saved. A stale `tr_in_progress` goes back to `en_done`. See `skills/kira-research-report/prompts/batch_runner.md` Step 4T.
