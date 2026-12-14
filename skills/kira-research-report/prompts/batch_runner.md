@@ -174,6 +174,18 @@ node skills/kira-research-report/scripts/review-moves.mjs apply <temp-file.json>
 
 ---
 
+## Step 0.9: Catch up missing cover images (2026-12-14)
+
+A cover that failed earlier (e.g. the OpenAI credit ran out: 20 reports published 2026-12-05 to 12-14 had none) is never retried by the publish step, and the commentary insights are written without one. When `OPENAI_API_KEY` is set, run in the background while Step 1 onwards continues:
+
+```bash
+node skills/kira-research-report/scripts/backfill-covers.mjs --limit 6 --jobs 2
+```
+
+It draws covers for published reports without `cover_url` first, then insights (newest first), at most 6 per fire. Not fatal: note `covers: <ok>/<tried>` (or the error) in the fire summary and never fail the row over it. Skip silently when the key is missing.
+
+---
+
 ## Step 1: Find work — stage routing
 
 Step 1 and Step 2 are ONE command, because claiming is an atomic compare-and-swap in the database:
