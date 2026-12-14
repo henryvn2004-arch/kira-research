@@ -1,5 +1,6 @@
 // KIRA RESEARCH — public/js/admin-ops.js
 // Renders /en/admin/ops: Streams (traffic lights), Inventory (tiles), Gaps. Data: GET /api/admin-ops.
+(async function () {
 while (!window.kiraAuth) await new Promise(r => setTimeout(r, 20));
 
 const user = await window.kiraAuth.getUser();
@@ -105,3 +106,5 @@ async function load() {
   }
 }
 load();
+
+})();
