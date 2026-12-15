@@ -55,8 +55,7 @@ const STATIC_PAGES = [
   { path: 'privacy',                              changefreq: 'yearly',  priority: '0.3' },
   { path: 'terms',                                changefreq: 'yearly',  priority: '0.3' },
   { path: 'refund-policy',                        changefreq: 'yearly',  priority: '0.3' },
-  { path: 'experts/',                             changefreq: 'monthly', priority: '0.7' },
-  { path: 'survey/',                              changefreq: 'monthly', priority: '0.7' }
+  { path: 'experts/',                             changefreq: 'monthly', priority: '0.7' }
 ];
 
 // ── Supabase helper (read-only, anon-safe with service key) ──

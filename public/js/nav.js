@@ -86,9 +86,8 @@
         </div>
         <div class="nav-links" id="kira-nav-links">
           <a href="${localPath('/library')}" class="${('library' + activeIf('library')).trim()}" data-i18n="nav.library">Library</a>
-          <a href="${localPath('/experts/')}" class="${('experts' + activeIf('experts')).trim()}" data-i18n="nav.experts">Experts</a>
+          <a href="${localPath('/experts/')}" class="${('experts' + activeIf('experts')).trim()}" data-i18n="nav.experts">Transcripts</a>
           <a href="${localPath('/market-maps')}" class="${('market-maps' + activeIf('market-maps')).trim()}" data-i18n="nav.marketMap">Market Map</a>
-          <a href="${localPath('/survey/')}" class="${('survey' + activeIf('survey')).trim()}" data-i18n="nav.survey">Survey</a>
           <a href="${localPath('/profile')}" class="${('kira-my-library'   + activeIf('profile')).trim()}" data-i18n="nav.myLibrary" style="display:none">My Library</a>
           <a href="https://studio.kiraresearch.com/" class="kira-studio" data-i18n="nav.studio" style="display:none">Studio</a>
           <a href="${localPath('/library')}" class="nav-cta" data-i18n="nav.browseCta">Explore the library →</a>
@@ -111,9 +110,8 @@
       }).join('')}
     </div>
     <a href="${localPath('/library')}" data-i18n="nav.library">Library</a>
-    <a href="${localPath('/experts/')}" data-i18n="nav.experts">Experts</a>
+    <a href="${localPath('/experts/')}" data-i18n="nav.experts">Transcripts</a>
     <a href="${localPath('/market-maps')}" data-i18n="nav.marketMap">Market Map</a>
-    <a href="${localPath('/survey/')}" data-i18n="nav.survey">Survey</a>
     <a href="${localPath('/profile')}" class="kira-my-library" data-i18n="nav.myLibrary" style="display:none">My Library</a>
     <a href="https://studio.kiraresearch.com/" class="kira-studio" data-i18n="nav.studio" style="display:none">Studio</a>
   </div>
@@ -142,15 +140,10 @@
         <a href="${localPath('/data/moves')}"             data-i18n="footer.moves">Company moves (who is entering)</a>
       </div>
       <div class="footer-col">
-        <h3 data-i18n="footer.servicesCol">Services</h3>
-        <a href="${localPath('/experts/#request')}"       data-i18n="footer.expertCalls">Expert calls</a>
-        <a href="${localPath('/survey/')}"                data-i18n="footer.survey">Kira Survey</a>
-        <a href="${localPath('/pricing')}"                data-i18n="footer.pricing">Pricing</a>
-      </div>
-      <div class="footer-col">
         <h3 data-i18n="footer.companyCol">Company</h3>
         <a href="${localPath('/about')}"                  data-i18n="footer.about">About</a>
         <a href="${localPath('/methodology')}"            data-i18n="footer.methodology">Methodology</a>
+        <a href="${localPath('/pricing')}"                data-i18n="footer.pricing">Pricing</a>
         <a href="mailto:hello@kiraresearch.com"           data-i18n="footer.contact">Contact</a>
         <a href="${localPath('/terms')}"                  data-i18n="footer.terms">Terms</a>
         <a href="${localPath('/privacy')}"                data-i18n="footer.privacy">Privacy</a>
