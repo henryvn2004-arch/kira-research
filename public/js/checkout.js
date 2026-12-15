@@ -124,7 +124,7 @@
 
   // The three main buy buttons stay disabled until the box is ticked (other entry points, e.g. the locked-page dialog,
   // are caught by waiverOk() when clicked).
-  var BUY_IDS = ['buy-btn', 'tv-buy', 'mm-buy'];
+  var BUY_IDS = ['buy-btn', 'pack-btn', 'tv-buy', 'mm-buy'];
   function syncWaiver(enable) {
     var cb = document.querySelector('.kc-waiver');
     if (!cb) return;

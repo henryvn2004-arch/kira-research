@@ -16,6 +16,7 @@ import { coverUrls, insightCoverUrls } from './_lib/cover.js';
 import { sectorOf } from './_lib/sectors.js';
 import { getConfig } from './_lib/config.js';
 import { REPORT_PRICE_DEFAULT, SUBSCRIPTION_MONTH_PRICE } from './_lib/pricing.js';
+import { packOpen, packFor } from './_lib/pack.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -246,14 +247,28 @@ export default async function handler(req, res) {
       console.warn('[library-report] related reports lookup failed:', relErr.message);
     }
 
+    // Market Pack (report + the company list of the same market), only while it is on sale. Never breaks the page.
+    let pack = null;
+    try {
+      if (base.status === 'published' && await packOpen()) {
+        const p = await packFor(base.slug, { report: base });
+        if (p) pack = { price: p.price, reportPrice: p.reportPrice, listPrice: p.listPrice, n: p.map.n_companies, mapSlug: p.map.slug, mapTitle: p.map.title };
+      }
+    } catch (packErr) {
+      console.warn('[library-report] pack lookup failed:', packErr.message);
+    }
+
     res.status(200).json({
       slug:           base.slug,
+      status:         base.status || null,   // read by api/mcp.js (only published reports are shown to agents)
       country:        base.country || '',
       industry:       base.industry || '',
       year:           base.year || null,
       price:          base.price || REPORT_PRICE_DEFAULT,
       exhibits:       base.exhibits > 0 ? base.exhibits : null,   // chart count; also tells the page the report has exhibit data (Excel / PowerPoint)
       purchaseEnabled: await getConfig('checkout.single_report_enabled'),
+      pack,           // { price, reportPrice, listPrice, n, mapSlug, mapTitle } or null (api/_lib/pack.js)
+      summaryPdf:     await getConfig('summary.pdf_enabled'),   // email-me-the-free-summary form at the lock
       subscription:   { enabled: await getConfig('checkout.subscription_enabled'), price: SUBSCRIPTION_MONTH_PRICE, pdfPerMonth: await getConfig('subscription.pdf_per_month') },
       pages:          base.pages || null,
       code:           base.code || null,
