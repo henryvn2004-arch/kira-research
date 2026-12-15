@@ -58,3 +58,13 @@ export function sendReportAlertDigest({ to, loc, what, items, pageUrl, unsubUrl 
     { cta: { url: pageUrl, label: tr(loc, 'ra.digestMore') } }] });
   return resendSend({ to, subject: tr(loc, 'ra.digestSubject', { n: items.length, what }), html, text, headers: unsubHeaders(unsubUrl) });
 }
+
+// The free summary PDF a reader asked for on a locked report page (one email, no unsubscribe: nothing follows it).
+export function sendSummaryPdf({ to, loc, title, pdfUrl, reportUrl }) {
+  const { html, text } = renderMail({ loc, blocks: [
+    { h: tr(loc, 'sum.heading') }, { strong: title }, { p: tr(loc, 'sum.body') },
+    { cta: { url: pdfUrl, label: tr(loc, 'sum.cta') } },
+    { items: [{ title: tr(loc, 'sum.full'), url: reportUrl }] },
+    { small: tr(loc, 'sum.note') }] });
+  return resendSend({ to, subject: tr(loc, 'sum.subject', { title }), html, text });
+}
