@@ -19,7 +19,7 @@ test('signature: valid, tampered body, wrong secret, stale, malformed, rotation 
   assert.equal(verifySignature('', raw, SECRET, { now: NOW }).ok, false);
   assert.equal(verifySignature(sign(raw, TS), raw, '', { now: NOW }).reason, 'no_secret');
   const rot = `${sign(raw, TS)};h1=${'0'.repeat(64)}`;   // old secret's h1 plus ours
-  assert.equal(verifySignature(`ts=${TS};h1=${'0'.repeat(64)};` + sign(raw, TS).split(';')[1].replace('', ''), raw, SECRET, { now: NOW }).ok, true);
+  assert.equal(verifySignature(`ts=${TS};h1=${'0'.repeat(64)};` + sign(raw, TS).split(';')[1], raw, SECRET, { now: NOW }).ok, true);
   assert.equal(verifySignature(rot, raw, SECRET, { now: NOW }).ok, true);
 });
 
