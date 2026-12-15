@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reportPrice, transcriptPrice, listPrice, licencePrice, noNine, freshness, estimateExhibits, pagesFromReadMinutes, fromPrice } from '../api/_lib/pricing.js';
+import { reportPrice, transcriptPrice, listPrice, licencePrice, noNine, freshness, estimateExhibits, pagesFromReadMinutes, fromPrice, packPrice, splitPack } from '../api/_lib/pricing.js';
 
 const NOW = new Date('2026-11-27T00:00:00Z');
 
@@ -59,3 +59,15 @@ test('licence tiers: team x1.8, company x2.6, whole dollars, never ending in 9',
 });
 
 test('fromPrice', () => { assert.equal(fromPrice([66, 31, 48]), 31); assert.equal(fromPrice([]), null); });
+
+test('market pack = 80% of report + list, whole dollars, never ends in 9; split adds up', () => {
+  assert.equal(packPrice(66, 38), 83);     // 0.8 * 104 = 83.2
+  assert.equal(packPrice(61, 21), 66);     // 0.8 * 82 = 65.6
+  assert.equal(packPrice(31, 18), 38);     // 0.8 * 49 = 39.2 -> 39 -> 38
+  assert.ok(packPrice(78, 38) < 78 + 38);
+  assert.equal(packPrice(0, 38), null);
+  assert.equal(packPrice(45, null), null);
+  const s = splitPack(83, 66, 38);
+  assert.equal(Math.round((s.report + s.list) * 100), 8300);
+  assert.equal(s.report, 52.67);
+});
