@@ -1,4 +1,4 @@
--- 086_summary_requests.sql — NOT APPLIED (owner applies by hand; workplan item 5, 2026-12-15).
+-- 086_summary_requests.sql — applied 2026-12-16 (owner OK; workplan item 5, 2026-12-15).
 -- "Email me the free summary (PDF)" on locked report pages (api/summary-request.js). One row per request: who asked,
 -- for which report and language, and the token of the download link mailed to them. The PDF itself holds only the
 -- free preview pages (api/_lib/summary-pdf.js). Rows are read and written by the service role only (RLS on, no policy).

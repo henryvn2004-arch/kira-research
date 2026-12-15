@@ -108,8 +108,9 @@
     }
 
     const STEPS = [
-      ['visited', 'Visited the site', 'Any page view'],
-      ['researched', 'Looked at research', 'Opened the library, searched, or opened a report page'],
+      ['visited', 'Visited the site', 'Any page view, bots with a browser-like user agent included'],
+      ['engaged', 'Real visitors', 'Clicked, scrolled, typed or stayed 15 s on a page'],
+      ['researched', 'Looked at research', 'Opened the library or a market map, searched, or opened a report page'],
       ['opened', 'Opened a report page', 'A specific report or coming-soon page'],
       ['raised', 'Raised a hand', 'Left an email, joined the waitlist, or sent a request']
     ];
@@ -120,7 +121,7 @@
       const max = Math.max(1, st.visited);
       return STEPS.map(([k, label, hint], i) => {
         const v = st[k] || 0, prev = i ? (st[STEPS[i - 1][0]] || 0) : null;
-        const tipText = `${label}: ${n(v)} visitors · ${pct(v, st.visited)} of all visitors` + (prev != null ? ` · ${pct(v, prev)} of the step before` : '');
+        const tipText = `${label}: ${n(v)} visitors · ${pct(v, st.visited)} of all visitors` + (prev != null && v <= prev ? ` · ${pct(v, prev)} of the step before` : '');
         return `<div class="fn-row"><div class="fn-lab"><b>${esc(label)}</b><span>${esc(hint)}</span></div>
           <div class="fn-track" tabindex="0" data-tip="${esc(tipText)}" aria-label="${esc(tipText)}">
             <div class="fn-bar" style="width:calc((100% - 150px) * ${(v / max).toFixed(4)})"></div>
@@ -130,7 +131,7 @@
 
     function funnelTable(st) {
       return `<div class="fn-wrap"><table class="fn"><thead><tr><th>Step</th><th class="n">Visitors</th><th class="n">% of all visitors</th><th class="n">% of previous step</th></tr></thead><tbody>
-        ${STEPS.map(([k, label], i) => `<tr><td>${esc(label)}</td><td class="n">${n(st[k])}</td><td class="n">${i ? pct(st[k], st.visited) : '100%'}</td><td class="n">${i ? pct(st[k], st[STEPS[i - 1][0]]) : '–'}</td></tr>`).join('')}
+        ${STEPS.map(([k, label], i) => `<tr><td>${esc(label)}</td><td class="n">${n(st[k])}</td><td class="n">${i ? pct(st[k], st.visited) : '100%'}</td><td class="n">${i && (st[k] || 0) <= (st[STEPS[i - 1][0]] || 0) ? pct(st[k], st[STEPS[i - 1][0]]) : '–'}</td></tr>`).join('')}
         </tbody></table></div>`;
     }
 
@@ -164,6 +165,18 @@
         ${items ? `<div class="fn-wrap"><table class="fn"><thead><tr><th>Item</th><th class="n">Purchases</th><th class="n">Revenue</th></tr></thead><tbody>${items}</tbody></table></div>` : ''}</div>`;
     }
 
+    // Weekly funnel (migration 085): sessions per week and step; weeks start Monday (UTC), newest at the bottom.
+    const WK_COLS = [['visited', 'Visits'], ['engaged', 'Real'], ['researched', 'Research'], ['lock_hit', 'Locked page'], ['raised', 'Left email'],
+      ['buy_click', 'Buy click'], ['begin_checkout', 'To checkout'], ['purchase', 'Paid']];
+    function weeklyCard(w) {
+      if (!w) return '';
+      if (!w.length) return '<h2 class="fn-sec">Week by week</h2><div class="fn-empty">No weeks recorded yet.</div>';
+      const rows = w.map(r => `<tr><td>${esc(r.week)}</td>${WK_COLS.map(([k]) => `<td class="n">${n(r[k])}</td>`).join('')}</tr>`).join('');
+      return `<h2 class="fn-sec">Week by week<small>last 12 weeks, sessions per step, weeks start Monday (UTC)</small></h2>
+        <div class="fn-card"><div class="fn-wrap"><table class="fn"><thead><tr><th>Week</th>${WK_COLS.map(([, l]) => `<th class="n">${esc(l)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+        <p class="fn-note">"Real" counts sessions that clicked, scrolled, typed or stayed 15 seconds; it starts at 0 for weeks before that signal went live. Compare paid sessions with the purchase table: events miss browsers that block tracking.</p></div>`;
+    }
+
     function render(d) {
       const f = d.funnel, st = f.steps, a = d.actual;
       const since = d.tracking_since ? new Date(d.tracking_since) : null;
@@ -179,8 +192,10 @@
         <div class="fn-card">
           ${state.table ? funnelTable(st) : funnelBars(st)}
           <button class="fn-link" id="fn-toggle">${state.table ? 'Show chart' : 'Show as table'}</button>
-          <p class="fn-note">Bots, crawlers, our own tests and people with Do Not Track are not counted. Each bar counts visitors who also did the step above it.</p>
+          <p class="fn-note">Known crawlers, our own tests and people with Do Not Track are not counted. Scripts that pretend to be a browser are, which is why "Real visitors" is the line to watch${f.engaged_since ? ` (measured since ${esc(new Date(f.engaged_since).toLocaleDateString())})` : ' (it starts counting once this version is live)'}. Every bar counts visitors of the first bar who also did that step.</p>
         </div>
+
+        ${weeklyCard(d.weekly)}
 
         ${checkoutCard(d.checkout)}
 
@@ -192,7 +207,7 @@
             <div><b>${n(a.lead)}</b>Leads (database)</div>
             <div><b>${n(a.purchases)}</b>Completed purchases (database)</div>
           </div>
-          <p class="fn-note">The database counts are the truth. The funnel above saw ${n((sig.request_email || 0) + (sig.waitlist || 0) + (sig.lead || 0))} sign-up events from visitors it could track; the gap is people with tracking blocked or who signed up before tracking began. Single-report checkout is currently switched off, so purchases stay at 0 until it is turned back on.</p>
+          <p class="fn-note">The database counts are the truth. The funnel above saw ${n((sig.request_email || 0) + (sig.waitlist || 0) + (sig.lead || 0))} sign-up events from visitors it could track; the gap is people with tracking blocked or who signed up before tracking began.</p>
         </div>
 
         <h2 class="fn-sec">From Google Ads<small>sign-ups that came with an ad click</small></h2>

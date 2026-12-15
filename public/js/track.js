@@ -14,6 +14,7 @@
 //   lock_hit, preview_page. They are sent by code that calls window.kiraTrack(event, extra), e.g. /js/checkout.js and
 //   /auth.html (extra: it = report | transcript | list, v = amount in USD). GA4 begin_checkout / purchase are fired by
 //   /js/checkout.js through window.gtag.
+// engaged (migration 085): once per tab, first real interaction or 15 s visible; the funnel's "real visitors" step.
 // ============================================================
 (function () {
   'use strict';
@@ -129,4 +130,30 @@
   }
 
   send('pageview');
+
+  // engaged: once per tab, on the first real interaction (pointer, key, touch, scroll) or after 15 s with the page
+  // visible. Bots that run scripts with a browser-like user agent rarely do either, so the funnel can count people.
+  var engaged = false;
+  try { engaged = sessionStorage.getItem('kira_eng') === '1'; } catch (_e) { /* storage blocked: once per page */ }
+  if (!engaged) {
+    var EV = ['pointerdown', 'keydown', 'touchstart', 'scroll', 'wheel'];
+    var visibleMs = 0, lastShown = document.visibilityState === 'visible' ? Date.now() : 0, timer = null;
+    var mark = function () {
+      if (engaged) return;
+      engaged = true;
+      try { sessionStorage.setItem('kira_eng', '1'); } catch (_e) { /* ignore */ }
+      EV.forEach(function (t) { window.removeEventListener(t, mark, true); });
+      document.removeEventListener('visibilitychange', onVis);
+      if (timer) clearTimeout(timer);
+      send('engaged');
+    };
+    var arm = function () { if (timer) clearTimeout(timer); timer = setTimeout(mark, Math.max(0, 15000 - visibleMs)); };
+    var onVis = function () {
+      if (document.visibilityState === 'visible') { lastShown = Date.now(); arm(); }
+      else { if (lastShown) visibleMs += Date.now() - lastShown; lastShown = 0; if (timer) clearTimeout(timer); }
+    };
+    EV.forEach(function (t) { window.addEventListener(t, mark, { capture: true, passive: true }); });
+    document.addEventListener('visibilitychange', onVis);
+    if (lastShown) arm();
+  }
 })();
