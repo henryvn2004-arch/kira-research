@@ -259,6 +259,24 @@ const S = {
   'ra.itemMap': { en: 'Company list', ja: '企業リスト', ko: '기업 리스트', zh: '企业名单' },
   'ra.allIndustries': { en: 'all industries', ja: '全業種', ko: '전 산업', zh: '全部行业' },
 
+  // ── free summary PDF (api/summary-request.js) ──
+  'sum.subject': { en: 'Your free summary: {title}', ja: '無料サマリー：{title}', ko: '무료 요약본: {title}', zh: '您的免费摘要：{title}' },
+  'sum.heading': { en: 'Your free summary', ja: '無料サマリーをお送りします', ko: '무료 요약본을 보내드립니다', zh: '您的免费摘要' },
+  'sum.body': {
+    en: 'Here is the summary of the report you were reading, as a PDF: the executive summary and a few pages from the body.',
+    ja: 'ご覧いただいていたレポートのサマリーをPDFでお送りします。エグゼクティブサマリーと本文の数ページです。',
+    ko: '보고 계시던 보고서의 요약본을 PDF로 보내드립니다. 핵심 요약과 본문 몇 페이지가 들어 있습니다.',
+    zh: '这是您刚才阅读的报告摘要（PDF）：包括执行摘要和正文中的几页。'
+  },
+  'sum.cta': { en: 'Download the PDF', ja: 'PDFをダウンロード', ko: 'PDF 다운로드', zh: '下载 PDF' },
+  'sum.full': { en: 'Read the full report', ja: 'レポート全文を見る', ko: '보고서 전문 보기', zh: '查看完整报告' },
+  'sum.note': {
+    en: 'The link works for 14 days. You get this one email because you asked for the summary on kiraresearch.com; we will not add you to a mailing list.',
+    ja: 'リンクの有効期限は14日間です。kiraresearch.com でサマリーをご依頼いただいたため、このメールを1通だけお送りしています。メーリングリストには登録しません。',
+    ko: '링크는 14일간 유효합니다. kiraresearch.com에서 요약본을 요청하셔서 이 메일 한 통만 보내드리며, 메일링 리스트에는 추가하지 않습니다.',
+    zh: '链接14天内有效。您在 kiraresearch.com 申请了摘要，因此只收到这一封邮件；我们不会把您加入邮件列表。'
+  },
+
   // ── form on the pages ──
   // (the form strings live in public/js/report-alert.js; the server only returns codes)
 };

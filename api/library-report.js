@@ -267,6 +267,7 @@ export default async function handler(req, res) {
       exhibits:       base.exhibits > 0 ? base.exhibits : null,   // chart count; also tells the page the report has exhibit data (Excel / PowerPoint)
       purchaseEnabled: await getConfig('checkout.single_report_enabled'),
       pack,           // { price, reportPrice, listPrice, n, mapSlug, mapTitle } or null (api/_lib/pack.js)
+      summaryPdf:     await getConfig('summary.pdf_enabled'),   // email-me-the-free-summary form at the lock
       subscription:   { enabled: await getConfig('checkout.subscription_enabled'), price: SUBSCRIPTION_MONTH_PRICE, pdfPerMonth: await getConfig('subscription.pdf_per_month') },
       pages:          base.pages || null,
       code:           base.code || null,
