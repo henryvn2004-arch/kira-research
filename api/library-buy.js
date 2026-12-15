@@ -20,6 +20,8 @@ import { recordCheckoutOrder } from './_lib/checkout-orders.js';
 import { getConfig } from './_lib/config.js';
 import { REPORT_PRICE_DEFAULT } from './_lib/pricing.js';
 import { buildCustomId, captureOrder } from './_lib/paypal-check.js';
+import { paddleConfigured } from './_lib/paddle.js';
+import { createPaddleOrder, readPaddleOrder, isPaddleOrderId } from './_lib/paddle-orders.js';
 import { licencePrice, normLicence } from './_lib/licence.js';
 import { signGuestToken, maskEmail } from './_lib/guest-access.js';
 import { createBuyer, captureBuyer, ensureGuestAccount, payerEmail, guestOrderLimited, cleanAttr } from './_lib/guest-checkout.js';
@@ -105,6 +107,16 @@ export default async function handler(req, res) {
       const buyer = await createBuyer(req);
       if (buyer.guest && guestOrderLimited(req)) { res.status(429).json({ error: 'too_many_orders' }); return; }
 
+      // Paddle (merchant of record) instead of PayPal while the switch says so (api/_lib/paddle-orders.js).
+      if ((await getConfig('checkout.provider')) === 'paddle') {
+        if (!paddleConfigured()) { console.error('[report] checkout.provider=paddle but the Paddle keys are missing'); res.status(503).json({ error: 'paddle_not_configured' }); return; }
+        const out = await createPaddleOrder({ kind: 'report', slug, locale: locale, licence, buyer });
+        if (out.status !== 200) { res.status(out.status).json({ error: out.error }); return; }
+        await recordCheckoutOrder({ buyer, orderId: out.body.orderId, kind: 'report', slug, locale: locale, amount: out.body.amount });
+        res.status(200).json(out.body);
+        return;
+      }
+
       // Look up the report — price + status come from DB, never from client.
       const rows = await sb(
         `living_reports?slug=eq.${encodeURIComponent(slug)}` +
@@ -167,6 +179,20 @@ export default async function handler(req, res) {
       const orderId = body.orderId;
       if (!orderId || typeof orderId !== 'string' || !/^[A-Za-z0-9_-]{5,64}$/.test(orderId)) {
         res.status(400).json({ error: 'bad_order_id' }); return;
+      }
+
+      // Paddle: the webhook files the purchase; here we only prove the caller owns the transaction and read it back.
+      if (isPaddleOrderId(orderId)) {
+        const r = await readPaddleOrder('report', buyer, orderId);
+        if (r.status === 202) { res.status(202).json({ pending: true }); return; }
+        if (r.status !== 200) { res.status(r.status).json({ error: r.error }); return; }
+        const p = r.row;
+        res.status(200).json({
+          ok: true, purchase: { id: p.id, slug: p.slug, locale: p.locale }, licence: p.licence || r.licence,
+          amount: Number(p.amount), order: { id: p.id, amount: Number(p.amount) || 0, currency: p.currency || 'USD' },
+          ...(r.guestEmail ? { guest: { email: maskEmail(r.guestEmail), accessToken: signGuestToken({ kind: 'report', slug: p.slug, pid: p.id }) } } : {})
+        });
+        return;
       }
 
       // A signed-in buyer's order already recorded: same buyer gets it back, anyone else is refused.

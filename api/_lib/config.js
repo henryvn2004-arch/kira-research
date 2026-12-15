@@ -144,6 +144,11 @@ export const CONFIG = {
     label: 'Sell single reports (PayPal checkout)',
     help: 'Off: report pages show "Request access" and coming-soon pages show no price; nothing can be bought. On: report pages show the price and the PayPal button, and coming-soon pages say what the report will cost. Turn it on only after you have read /en/terms and are happy with the refund policy.'
   },
+  'checkout.provider': {
+    group: 'Checkout', type: 'choice', options: ['paypal', 'paddle'], default: 'paypal',
+    label: 'Payment provider for single reports, transcripts and company lists',
+    help: 'paypal: the PayPal button, as today. paddle: Paddle Billing (Paddle is the merchant of record: it charges the buyer, handles sales tax/VAT and issues the invoice); the buy button opens the Paddle checkout. Switch to paddle only after the Paddle keys are in Vercel and a sandbox test purchase worked (project des/paddle-owner-steps-chrome.md). It does not touch subscriptions (they stay on PayPal) and does not move payments already started. If the keys are missing, buying shows an error instead of falling back to PayPal.'
+  },
   'transcripts.public_full': {
     group: 'Checkout', type: 'bool', default: false,
     label: 'Expert-interview transcripts are fully public',
