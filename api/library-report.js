@@ -260,6 +260,7 @@ export default async function handler(req, res) {
 
     res.status(200).json({
       slug:           base.slug,
+      status:         base.status || null,   // read by api/mcp.js (only published reports are shown to agents)
       country:        base.country || '',
       industry:       base.industry || '',
       year:           base.year || null,
