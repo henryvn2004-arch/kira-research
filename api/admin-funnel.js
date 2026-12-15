@@ -5,7 +5,7 @@
 // the "signed up" numbers are also counted straight from the tables, as ground truth to compare against
 // (events only see people whose browser ran our script and did not block it).
 //
-//   GET /api/admin-funnel?days=7|30|90  (default 30)
+//   GET /api/admin-funnel?days=7|30|90  (default 30); `weekly` is always the last 12 weeks (funnel_weekly, migration 085)
 // Auth: Bearer <supabase-jwt>, email in ADMIN_EMAILS.
 // ============================================================
 
@@ -77,7 +77,7 @@ export default async function handler(req, res) {
     const days = [7, 30, 90].includes(parseInt(req.query && req.query.days, 10)) ? parseInt(req.query.days, 10) : 30;
     const since = new Date(Date.now() - days * 864e5).toISOString();
 
-    const [fr, requests, waitlist, leads, purchases, firstEvent, ads, checkout] = await Promise.all([
+    const [fr, requests, waitlist, leads, purchases, firstEvent, ads, checkout, weekly] = await Promise.all([
       fetch(`${SUPABASE_URL}/rest/v1/rpc/funnel_summary`, { method: 'POST', headers: H(), body: JSON.stringify({ p_from: since }) }),
       countSince('topic_requests', since),
       countSince('waitlist', since),
@@ -87,6 +87,9 @@ export default async function handler(req, res) {
       adSignups(since).catch(() => null),
       // checkout steps (migration 078); null until it is applied
       fetch(`${SUPABASE_URL}/rest/v1/rpc/funnel_checkout`, { method: 'POST', headers: H(), body: JSON.stringify({ p_from: since }) })
+        .then(r => r.ok ? r.json() : null).catch(() => null),
+      // sessions per week and step (migration 085); null until it is applied
+      fetch(`${SUPABASE_URL}/rest/v1/rpc/funnel_weekly`, { method: 'POST', headers: H(), body: JSON.stringify({ p_weeks: 12 }) })
         .then(r => r.ok ? r.json() : null).catch(() => null)
     ]);
     if (!fr.ok) throw new Error(`funnel_summary ${fr.status}`);
@@ -98,7 +101,8 @@ export default async function handler(req, res) {
       tracking_since: firstEvent[0] ? firstEvent[0].at : null,       // events only exist from this moment on
       actual: { request_email: requests, waitlist, lead: leads, purchases },
       ads,
-      checkout: checkout ? { ...checkout, days } : null
+      checkout: checkout ? { ...checkout, days } : null,
+      weekly: Array.isArray(weekly) ? weekly : null
     });
   } catch (err) {
     console.error('[admin-funnel] error:', err.message);
