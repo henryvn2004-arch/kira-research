@@ -148,6 +148,8 @@ const en = {
   refundLink: 'Refund terms',
   reqHp: 'Leave empty', reqPh: 'Your work email', reqBtn: 'Request this list',
   reqNote: (built) => `Leave your email and we write to you when the list is ready to order. One file, a snapshot of ${built}.`,
+  ctaTop: (n, p) => p != null ? `Get all ${n} companies as an Excel list, $${p}` : `Request the full list of ${n} companies`,
+  ctaPreview: (n, p) => p != null ? `Get the full list: all ${n} rows, $${p}` : `Request all ${n} rows`,
   reqBad: 'Please enter a valid email address.', reqOk: 'Thank you. We have your request and will email you.', reqFail: 'Something went wrong. Please try again.',
   buyJs: {
     download: 'Download your Excel list', linkNote: ' The link works for 7 days and 5 downloads. It is also under My Library in your profile.',
@@ -269,6 +271,8 @@ const ja = {
   refundLink: '返金について',
   reqHp: '空欄のままにしてください', reqPh: '勤務先のメールアドレス', reqBtn: 'このリストをリクエスト',
   reqNote: (built) => `メールアドレスをご登録いただければ、リストのご注文が可能になり次第ご連絡します。ファイル1点、${built}時点のスナップショットです。`,
+  ctaTop: (n, p) => p != null ? `全${n}社のExcelリストを購入($${p})` : `全${n}社のリストをリクエスト`,
+  ctaPreview: (n, p) => p != null ? `全${n}行のリストを購入($${p})` : `全${n}行をリクエスト`,
   reqBad: '有効なメールアドレスを入力してください。', reqOk: 'リクエストを受け付けました。メールでご連絡します。', reqFail: '送信できませんでした。もう一度お試しください。',
   buyJs: {
     download: 'Excelリストをダウンロード', linkNote: ' リンクは7日間・5回まで有効です。プロフィールのマイライブラリからも取得できます。',
@@ -386,6 +390,8 @@ const ko = {
   refundLink: '환불 안내',
   reqHp: '비워 두세요', reqPh: '업무용 이메일 주소', reqBtn: '이 리스트 요청',
   reqNote: (built) => `이메일을 남겨 주시면 리스트 주문이 가능해지는 대로 연락드립니다. 파일 1개, ${built} 기준 스냅샷입니다.`,
+  ctaTop: (n, p) => p != null ? `${n}개 기업 전체 엑셀 리스트 구매 ($${p})` : `${n}개 기업 전체 리스트 요청`,
+  ctaPreview: (n, p) => p != null ? `전체 ${n}행 리스트 구매 ($${p})` : `${n}행 전체 요청`,
   reqBad: '올바른 이메일 주소를 입력해 주세요.', reqOk: '요청이 접수되었습니다. 이메일로 연락드리겠습니다.', reqFail: '문제가 발생했습니다. 다시 시도해 주세요.',
   buyJs: {
     download: '엑셀 리스트 다운로드', linkNote: ' 링크는 7일간, 최대 5회까지 유효합니다. 프로필의 내 라이브러리에서도 받을 수 있습니다.',
@@ -503,6 +509,8 @@ const zh = {
   refundLink: '退款条款',
   reqHp: '请留空', reqPh: '您的工作邮箱', reqBtn: '申请此名单',
   reqNote: (built) => `留下邮箱，名单可订购时我们会通知您。单个文件，数据截至${built}。`,
+  ctaTop: (n, p) => p != null ? `获取全部${n}家公司的Excel名单（$${p}）` : `申请全部${n}家公司的名单`,
+  ctaPreview: (n, p) => p != null ? `购买全部${n}行的名单（$${p}）` : `申请全部${n}行`,
   reqBad: '请输入有效的邮箱地址。', reqOk: '已收到您的申请，我们会通过邮件联系您。', reqFail: '提交失败，请重试。',
   buyJs: {
     download: '下载Excel名单', linkNote: ' 链接7天内有效，最多下载5次。您也可以在个人资料的“我的报告”中获取。',

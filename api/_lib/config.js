@@ -79,6 +79,11 @@ export const CONFIG = {
     label: 'Send the daily "new company moves" emails (Kira Data alerts)',
     help: 'Off: nothing is sent and every alert keeps its place, so readers get the moves they missed when you switch it back on. Readers sign up on the moves and corridor pages and confirm by email first.'
   },
+  'summary.pdf_enabled': {
+    group: 'Emails', type: 'bool', default: false,
+    label: 'Free summary PDF by email on locked report pages',
+    help: 'On: locked pages of a report show a small "email me the free summary" form; the reader gets one email with a link to a PDF of the free preview pages (made on the first click). Needs migration 086. Off: the form is hidden and the endpoint answers "paused".'
+  },
   'notify.seq_alerts_enabled': {
     group: 'Emails', type: 'bool', default: true,
     label: 'Weekly "new reports on <country>" alerts (sign-ups + digest)',
