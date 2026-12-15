@@ -5,6 +5,7 @@
 //   report      = (18 + 0.8*pages + 0.5*exhibits) * rarity * freshness, clamp 31..78
 //   transcript  = (9 + 0.35*printed_pages) * rarity, clamp 14..28
 //   company list = 6 + 11*log10(companies), clamp 18..38
+//   market pack  = 0.8 * (report + list)  (report + the list of the same market)
 // All prices are whole US dollars and never end in 9 (a 9 becomes an 8).
 // The price actually charged for a report is living_reports.price and for a transcript
 // expert_transcripts.price (both set from these rules at publish / by migration 079);
@@ -78,6 +79,23 @@ export function licencePrice(base, tier = 'single') {
   const m = LICENCE_MULTIPLIER[tier];
   if (!m) throw new Error('bad_licence_tier');
   return tier === 'single' ? Number(base) : noNine(rnd(Number(base) * m));
+}
+
+// Market Pack (owner 2026-12-15, workplan item 7): one report + the company list of the same market (the report's
+// market_map_country/segment), sold together at 80% of the two prices added up, so a typical pack is about 1.4x the
+// report alone. Whole dollars, never ending in 9. The licence multiplier applies to the pack price as to any item.
+export const PACK_SHARE = 0.8;
+export function packPrice(reportPrice, listPriceUsd) {
+  const r = Number(reportPrice) || 0, l = Number(listPriceUsd) || 0;
+  if (!(r > 0) || !(l > 0)) return null;
+  return noNine(rnd(PACK_SHARE * (r + l)));
+}
+// How a paid pack amount is filed: the report row gets its share by price, the list row the rest (cents), so the two
+// rows add up to exactly what PayPal captured.
+export function splitPack(paid, reportPrice, listPriceUsd) {
+  const total = Number(reportPrice) + Number(listPriceUsd);
+  const rep = Math.round((Number(paid) * Number(reportPrice) / total) * 100) / 100;
+  return { report: rep, list: Math.round((Number(paid) - rep) * 100) / 100 };
 }
 
 // "from $X" ranges for pages that show a price before an item is chosen (computed from data by the caller).
