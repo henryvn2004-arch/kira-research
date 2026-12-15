@@ -123,9 +123,8 @@
   }
   function emptyHtml() {
     return '<div class="r-empty"><div class="r-empty-ic">' + ic('search') + '</div>' +
-      '<h3>No transcripts found</h3><p>No transcript matches these filters yet. Try removing a filter, or ask us for a custom interview.</p>' +
-      '<div class="acts"><button type="button" class="r-btn r-btn-primary" data-clear>' + esc(t('clearFilters')) + '</button>' +
-      '<a class="r-btn r-btn-outline" href="/en/experts/#request">Request a custom interview</a></div></div>';
+      '<h3>No transcripts found</h3><p>No transcript matches these filters yet. Try removing a filter.</p>' +
+      '<div class="acts"><button type="button" class="r-btn r-btn-primary" data-clear>' + esc(t('clearFilters')) + '</button></div></div>';
   }
 
   function render() {

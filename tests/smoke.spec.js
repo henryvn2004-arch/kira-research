@@ -25,7 +25,6 @@ const STATIC_PAGES = [
   '/methodology',
   '/pricing',
   '/experts/',                                  // Kira Experts (replaces Custom Research, S5)
-  '/survey/',                                   // Kira Survey (customer surveys + in-depth interviews)
   '/insights/'                                  // folder route
 ];
 
@@ -148,6 +147,13 @@ test.describe('legacy redirects (vercel.json)', () => {
     await page.goto('/report.html', { waitUntil: 'load' });
     expect(page.url()).toContain('/en/library');
   });
+  // Kira Survey and the custom expert service were withdrawn (2026-12-15).
+  for (const loc of ['en', 'ja', 'ko', 'zh']) {
+    test(`/${loc}/survey → /${loc}/library`, async ({ page }) => {
+      await page.goto(`/${loc}/survey`);
+      expect(page.url()).toMatch(new RegExp(`/${loc}/library`));
+    });
+  }
   test('/strategy-builder.html → /en/experts/', async ({ page }) => {
     await page.goto('/strategy-builder.html', { waitUntil: 'load' });
     expect(page.url()).toContain('/en/experts');
@@ -1032,12 +1038,12 @@ test.describe('library and insights pages', () => {
   test('homepage use-case slider renders in every locale', async ({ page }) => {
     for (const locale of ['en', 'ja', 'ko', 'zh']) {
       await page.goto('/' + locale + '/');
-      await expect(page.locator('#home-stories .st-card')).toHaveCount(15, { timeout: 10000 });
+      await expect(page.locator('#home-stories .st-card')).toHaveCount(5, { timeout: 10000 });
     }
   });
 
-  test('use-case slider on library, experts and survey shows only that product', async ({ page }) => {
-    const want = { library: ['library.html', 15], experts: ['experts/', 15], survey: ['survey/', 15] };
+  test('use-case slider on the library page shows only library cases', async ({ page }) => {
+    const want = { library: ['library.html', 15] };
     for (const locale of ['en', 'ja', 'ko', 'zh']) {
       for (const [prod, [path, n]] of Object.entries(want)) {
         await page.goto('/' + locale + '/' + path.replace('.html', ''));
@@ -1391,10 +1397,10 @@ test.describe('GEO hub v2 (raw HTML, bot user agent)', () => {
   });
 });
 
-test('top nav is Library | Experts | Market Map | Survey; footer carries the rest', async ({ page }) => {
+test('top nav is Library | Transcripts | Market Map; footer carries the rest', async ({ page }) => {
   await page.goto('/en/');
   const links = page.locator('.nav-wrap .nav-links a:not(.nav-cta):visible');
-  await expect(links).toHaveText(['Library', 'Experts', 'Market Map', 'Survey']);
+  await expect(links).toHaveText(['Library', 'Transcripts', 'Market Map']);
   await expect(page.locator('.nav-wrap .nav-links a[href="/en/market-maps"]')).toHaveText('Market Map');
   for (const h of ['/en/insights', '/en/data/', '/en/pricing']) {
     await expect(page.locator(`.nav-wrap .nav-links a[href="${h}"]`)).toHaveCount(0);
