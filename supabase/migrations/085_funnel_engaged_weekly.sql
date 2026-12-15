@@ -6,7 +6,7 @@
 --    by path, as they were stored with kind `other`).
 --  * funnel_summary(): adds the `engaged` step (sessions that sent it; zero for days before this went live).
 --  * funnel_weekly(): sessions per week (Monday, UTC) for each step, from visit to purchase.
--- Idempotent. Apply by hand (MCP or dashboard), like every migration here.
+-- Idempotent. Applied by hand 2026-12-16 (owner OK).
 
 alter table public.site_events drop constraint if exists site_events_event_check;
 alter table public.site_events add constraint site_events_event_check check (event in (
