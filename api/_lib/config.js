@@ -174,6 +174,11 @@ export const CONFIG = {
     label: 'PDF downloads included in the Annual plan',
     help: 'How many different report PDFs an Annual subscriber can download in each yearly billing period. Reading online and the transcripts are unlimited. Downloading the same PDF again in the same period does not count again. A change applies to everyone from their next download.'
   },
+  'checkout.pack_enabled': {
+    group: 'Checkout', type: 'bool', default: false,
+    label: 'Sell the Market Pack (report + company list of the same market, 20% off the two prices)',
+    help: 'Off: report pages show only the report price. On: a report linked to a market map (and whose list can be built) also offers the Market Pack: the report plus the Excel list of the same country and segment, priced at 80% of the two prices added up (whole dollars, never ending in 9). It needs single-report and list checkout on too, and works with PayPal only: while the Paddle switch is on, the pack is not offered.'
+  },
   'checkout.list_enabled': {
     group: 'Checkout', type: 'bool', default: false,
     label: 'Sell market-map company lists (Excel, $18 to $38 by number of companies)',
