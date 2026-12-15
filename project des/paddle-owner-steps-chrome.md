@@ -42,9 +42,8 @@ account ("Kira Tech") is also used by bizdirectasia.com: each site has its own w
 1. Paddle live account (https://vendors.paddle.com) > Checkout > **Website approval**: add `kiraresearch.com`.
    Paddle reviews the site. The pages it looks at exist: /en/terms, /en/privacy, /en/refund-policy (all in the footer),
    pricing on /en/pricing and each item page.
-2. **Fill in the seller identity** in the repo before submitting: in `public/en/terms.html` and
-   `public/en/refund-policy.html` replace `[KIRA TECH LEGAL NAME]`, `[ADDRESS]`, `[TAX CODE]` (ask Claude to do it; you
-   give the three values). Paddle will reject a site that shows placeholders.
+2. ~~Fill in the seller identity~~: done 2026-12-15 (Kira Tech Company Limited, tax code 0319685414, 901 Le Duc Tho,
+   An Hoi Dong Ward, Ho Chi Minh City) in `public/en/terms.html` and `public/en/refund-policy.html`.
 3. When approved, repeat A.1 to A.6 in the LIVE account (new API key, client token and destination, same URL and
    events). In Vercel change the four variables to the live values and set `PADDLE_ENV` = `live`, then Redeploy.
 4. Make one real purchase with your own card (cheapest transcript), check the receipt and the unlock, refund it in
