@@ -12,6 +12,8 @@ const PR = `${LIST_PRICE_MIN}–${LIST_PRICE_MAX}`;
 
 export const LOCS = ['en', 'ja', 'ko', 'zh'];
 export const NUM_LOCALE = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN' };
+// English plural: "1 company", "24,498 companies" (n may come already formatted).
+const coS = (n) => (String(n).replace(/[^\d.]/g, '') === '1' ? 'company' : 'companies');
 export const nfLoc = (n, loc = 'en') => Number(n).toLocaleString(NUM_LOCALE[loc] || 'en-US');
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 // "2026-11-24" / ISO timestamp -> "November 2026" | "2026年11月" | "2026년 11월". '' for an unusable date.
@@ -69,26 +71,26 @@ const en = {
   brand: 'KIRA Research',
   crumbMM: 'Market Map', crumbHome: 'Home', crumbAria: 'Breadcrumb', cite: 'Cite this page', copyCite: 'Copy citation', copied: 'Copied',
   noun: (k) => (k === 'service' ? 'service' : 'product'), nouns: (k) => (k === 'service' ? 'services' : 'products'),
-  nCompanies: (n) => `${n} companies`, cosShort: (n) => `${n} cos.`, atLeast: (n) => `at least ${n}`, atLeastCompanies: (n) => `at least ${n} companies`,
+  nCompanies: (n) => `${n} ${coS(n)}`, cosShort: (n) => `${n} cos.`, atLeast: (n) => `at least ${n}`, atLeastCompanies: (n) => `at least ${n} companies`,
   nLists: (n) => `${n} lists`, listWord: (n) => (n === 1 ? 'list' : 'lists'),
   // chart text
   mekkoAria: (ax, y) => `Companies by ${ax} and ${y}`,
   mekkoDesc: (ax, y) => `Column width = companies in the ${ax}; height = share by ${y}. Numbers in the table next to it.`,
-  mekkoTip: (st, lb, n, a, b, ax) => `${st}, ${lb}: ${n} companies (${a}% of ${ax}, ${b}% of all)`,
+  mekkoTip: (st, lb, n, a, b, ax) => `${st}, ${lb}: ${n} ${coS(n)} (${a}% of ${ax}, ${b}% of all)`,
   stackedAria: (ax) => `Scale tier within each ${ax}`, stackedDesc: '100% stacked bars of Large, Mid-size, Small and Not rated companies per group.',
   rankedAria: (u) => `Ranked bars (${u})`, rankedTip: (lb, v, atLeast, unit) => `${lb}: ${atLeast ? 'at least ' : ''}${v} ${unit}`, unitCompanies: 'companies',
   provAria: 'Companies by main province', provDesc: 'Tile width = companies in the province; bands follow the region order of the chart above.',
-  provBand: (m, n, p) => `${m}: ${n} companies (${p}%)`, provTip: (nm, n) => `${nm}: ${n} companies`,
+  provBand: (m, n, p) => `${m}: ${n} ${coS(n)} (${p}%)`, provTip: (nm, n) => `${nm}: ${n} ${coS(n)}`,
   concAria: 'Company scale concentration', concDesc: 'Single bar of Large, Mid-size, Small, Not rated counts.',
   // action titles
   tMekkoGoods: (st, ax, p, sub, sp) => `${st} is the largest ${ax} at ${p}%, and ${sub} is the largest sub-category at ${sp}% of companies`,
   tMekko: (st, ax, p, lp) => `${st} is the largest ${ax} at ${p}% of companies; ${lp}% of all companies are Large`,
-  tHeat: (sub, st, n, p) => `The densest cell is ${sub} x ${st}: ${n} companies (${p}% of the list)`,
+  tHeat: (sub, st, n, p) => `The densest cell is ${sub} x ${st}: ${n} ${coS(n)} (${p}% of the list)`,
   tStacked: (b, bp, l, lp) => `${b} has the highest share of Large companies (${bp}%); ${l} the lowest (${lp}%)`,
   tBrands: (b, c) => `Brands carried by companies in this list: ${b} leads, named by ${c}`,
   tChannels: (nm, c) => `${nm} is the most-cited sales channel (${c})`,
   tRegion: (nm, p, n) => `${nm} alone holds ${p}% of mapped companies (${n})`,
-  tConc: (s, l) => `${s}% of companies are Small; only ${l}% are Large`,
+  tConc: (s, l) => (l < s ? `${s}% of companies are Small; only ${l}% are Large` : `${s}% of companies are Small and ${l}% are Large`),
   tCerts: (nm, c) => `${nm} is the most-cited certification (${c})`,
   tOrigins: (nm, c) => `${nm} is the most-cited sourcing origin (${c})`,
   takeaway: (n, seg, cn, st, ax, p, sub, sp, reg, rp, sm, lg, src) => [
@@ -148,6 +150,8 @@ const en = {
   refundLink: 'Refund terms',
   reqHp: 'Leave empty', reqPh: 'Your work email', reqBtn: 'Request this list',
   reqNote: (built) => `Leave your email and we write to you when the list is ready to order. One file, a snapshot of ${built}.`,
+  ctaTop: (n, p) => p != null ? `Get all ${n} companies as an Excel list, $${p}` : `Request the full list of ${n} companies`,
+  ctaPreview: (n, p) => p != null ? `Get the full list: all ${n} rows, $${p}` : `Request all ${n} rows`,
   reqBad: 'Please enter a valid email address.', reqOk: 'Thank you. We have your request and will email you.', reqFail: 'Something went wrong. Please try again.',
   buyJs: {
     download: 'Download your Excel list', linkNote: ' The link works for 7 days and 5 downloads. It is also under My Library in your profile.',
@@ -211,7 +215,7 @@ const ja = {
   tBrands: (b, c) => `このリストの企業が取り扱うブランド:${b}が首位で、${c}が掲載しています`,
   tChannels: (nm, c) => `最も多く挙げられた販売チャネルは${nm}です(${c})`,
   tRegion: (nm, p, n) => `${nm}だけで、マッピング対象企業の${p}%(${n}社)を占めます`,
-  tConc: (s, l) => `企業の${s}%が小規模で、大規模は${l}%にとどまります`,
+  tConc: (s, l) => (l < s ? `企業の${s}%が小規模で、大規模は${l}%にとどまります` : `企業の${s}%が小規模、${l}%が大規模です`),
   tCerts: (nm, c) => `最も多く挙げられた認証は${nm}です(${c})`,
   tOrigins: (nm, c) => `最も多く挙げられた調達元は${nm}です(${c})`,
   takeaway: (n, seg, cn, st, ax, p, sub, sp, reg, rp, sm, lg, src) => [
@@ -269,6 +273,8 @@ const ja = {
   refundLink: '返金について',
   reqHp: '空欄のままにしてください', reqPh: '勤務先のメールアドレス', reqBtn: 'このリストをリクエスト',
   reqNote: (built) => `メールアドレスをご登録いただければ、リストのご注文が可能になり次第ご連絡します。ファイル1点、${built}時点のスナップショットです。`,
+  ctaTop: (n, p) => p != null ? `全${n}社のExcelリストを購入($${p})` : `全${n}社のリストをリクエスト`,
+  ctaPreview: (n, p) => p != null ? `全${n}行のリストを購入($${p})` : `全${n}行をリクエスト`,
   reqBad: '有効なメールアドレスを入力してください。', reqOk: 'リクエストを受け付けました。メールでご連絡します。', reqFail: '送信できませんでした。もう一度お試しください。',
   buyJs: {
     download: 'Excelリストをダウンロード', linkNote: ' リンクは7日間・5回まで有効です。プロフィールのマイライブラリからも取得できます。',
@@ -328,7 +334,7 @@ const ko = {
   tBrands: (b, c) => `이 리스트의 기업이 취급하는 브랜드: ${b}가 선두이며 ${c}가 언급합니다`,
   tChannels: (nm, c) => `가장 많이 언급된 판매 채널은 ${nm}입니다(${c})`,
   tRegion: (nm, p, n) => `${nm} 한 곳에 매핑된 기업의 ${p}%(${n}개)가 모여 있습니다`,
-  tConc: (s, l) => `기업의 ${s}%가 소형이며 대형은 ${l}%에 그칩니다`,
+  tConc: (s, l) => (l < s ? `기업의 ${s}%가 소형이며 대형은 ${l}%에 그칩니다` : `기업의 ${s}%가 소형, ${l}%가 대형입니다`),
   tCerts: (nm, c) => `가장 많이 언급된 인증은 ${nm}입니다(${c})`,
   tOrigins: (nm, c) => `가장 많이 언급된 조달 국가는 ${nm}입니다(${c})`,
   takeaway: (n, seg, cn, st, ax, p, sub, sp, reg, rp, sm, lg, src) => [
@@ -386,6 +392,8 @@ const ko = {
   refundLink: '환불 안내',
   reqHp: '비워 두세요', reqPh: '업무용 이메일 주소', reqBtn: '이 리스트 요청',
   reqNote: (built) => `이메일을 남겨 주시면 리스트 주문이 가능해지는 대로 연락드립니다. 파일 1개, ${built} 기준 스냅샷입니다.`,
+  ctaTop: (n, p) => p != null ? `${n}개 기업 전체 엑셀 리스트 구매 ($${p})` : `${n}개 기업 전체 리스트 요청`,
+  ctaPreview: (n, p) => p != null ? `전체 ${n}행 리스트 구매 ($${p})` : `${n}행 전체 요청`,
   reqBad: '올바른 이메일 주소를 입력해 주세요.', reqOk: '요청이 접수되었습니다. 이메일로 연락드리겠습니다.', reqFail: '문제가 발생했습니다. 다시 시도해 주세요.',
   buyJs: {
     download: '엑셀 리스트 다운로드', linkNote: ' 링크는 7일간, 최대 5회까지 유효합니다. 프로필의 내 라이브러리에서도 받을 수 있습니다.',
@@ -445,7 +453,7 @@ const zh = {
   tBrands: (b, c) => `名单内企业经营的品牌：${b}居首，共有${c}提及`,
   tChannels: (nm, c) => `被提及最多的销售渠道是${nm}（${c}）`,
   tRegion: (nm, p, n) => `仅${nm}一地就集中了已收录企业的${p}%（${n}家）`,
-  tConc: (s, l) => `${s}%的企业为小型企业，大型企业仅占${l}%`,
+  tConc: (s, l) => (l < s ? `${s}%的企业为小型企业，大型企业仅占${l}%` : `${s}%的企业为小型企业，${l}%为大型企业`),
   tCerts: (nm, c) => `被提及最多的认证是${nm}（${c}）`,
   tOrigins: (nm, c) => `被提及最多的采购来源地是${nm}（${c}）`,
   takeaway: (n, seg, cn, st, ax, p, sub, sp, reg, rp, sm, lg, src) => [
@@ -503,6 +511,8 @@ const zh = {
   refundLink: '退款条款',
   reqHp: '请留空', reqPh: '您的工作邮箱', reqBtn: '申请此名单',
   reqNote: (built) => `留下邮箱，名单可订购时我们会通知您。单个文件，数据截至${built}。`,
+  ctaTop: (n, p) => p != null ? `获取全部${n}家公司的Excel名单（$${p}）` : `申请全部${n}家公司的名单`,
+  ctaPreview: (n, p) => p != null ? `购买全部${n}行的名单（$${p}）` : `申请全部${n}行`,
   reqBad: '请输入有效的邮箱地址。', reqOk: '已收到您的申请，我们会通过邮件联系您。', reqFail: '提交失败，请重试。',
   buyJs: {
     download: '下载Excel名单', linkNote: ' 链接7天内有效，最多下载5次。您也可以在个人资料的“我的报告”中获取。',

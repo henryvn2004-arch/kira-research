@@ -53,10 +53,10 @@ test('listsBlockHtml puts the sentence above the list', () => {
 const S = { segment: 'Coffee', country: 'Vietnam', companies: 1234, built: '2026-11-24', meta: { mekko: null }, findings: { top_stage: { stage: 'Roasters', pct: 40 }, small_pct: 30, large_pct: 20 }, regions: [], stats: null };
 test('market map takeaway names the source of the company count, number unchanged', () => {
   const t = fallbackTakeaway(S, 'en');
-  assert.match(t, /^We map 1234 coffee companies in Vietnam \(BizDirect Asia company database, November 2026\)\./);
+  assert.match(t, /^We map 1,234 coffee companies in Vietnam \(BizDirect Asia company database, November 2026\)\./);
   assert.match(fallbackTakeaway(S, 'ja'), /1,234.*\(BizDirect Asia企業データベース、2026年11月時点\)/);
   assert.match(fallbackTakeaway(S, 'zh'), /BizDirect Asia企业数据库，截至2026年11月/);
   assert.match(fallbackTakeaway(S, 'ko'), /BizDirect Asia 기업 데이터베이스, 2026년 11월 기준/);
   assert.equal(sourcePhrase({ built: null }, 'en'), '');
-  assert.match(fallbackTakeaway({ ...S, built: null }, 'en'), /^We map 1234 coffee companies in Vietnam\./);
+  assert.match(fallbackTakeaway({ ...S, built: null }, 'en'), /^We map 1,234 coffee companies in Vietnam\./);
 });

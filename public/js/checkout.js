@@ -28,7 +28,9 @@
       finalising: 'Finalising your purchase…', dontClose: 'Please do not close this tab.',
       done: 'Purchase complete.', doneGuest: 'We emailed a sign-in link to {email} to keep this in My Library.',
       failed: 'We could not finish the purchase. If PayPal charged you, email hello@kiraresearch.com with the PayPal receipt and we will fix it.',
-      startFail: 'Could not start checkout', network: 'Network error starting checkout. Please retry.', cancelled: 'Checkout cancelled. You were not charged.'
+      startFail: 'Could not start checkout', network: 'Network error starting checkout. Please retry.', cancelled: 'Checkout cancelled. You were not charged.',
+      guestNoteP: 'No account needed. After payment we create one from the email you pay with and send your receipt and a sign-in link. Payments are processed by Paddle, our merchant of record.',
+      failedP: 'We could not finish the purchase. If you were charged, email hello@kiraresearch.com with your Paddle receipt and we will fix it.'
     },
     ja: {
       waiverNeeded: '購入前に、提供が直ちに始まり、EU・英国の14日間の撤回権が終了することへの同意欄にチェックを入れてください。',
@@ -37,7 +39,9 @@
       finalising: 'ご購入を確定しています…', dontClose: 'このタブを閉じないでください。',
       done: 'ご購入ありがとうございます。', doneGuest: 'マイライブラリに保存するためのサインイン用リンクを {email} に送信しました。',
       failed: '購入を完了できませんでした。PayPalで請求済みの場合は、PayPalの領収書を添えて hello@kiraresearch.com までご連絡ください。',
-      startFail: 'チェックアウトを開始できませんでした', network: '通信エラーが発生しました。もう一度お試しください。', cancelled: 'チェックアウトをキャンセルしました。請求は発生していません。'
+      startFail: 'チェックアウトを開始できませんでした', network: '通信エラーが発生しました。もう一度お試しください。', cancelled: 'チェックアウトをキャンセルしました。請求は発生していません。',
+      guestNoteP: 'アカウント登録は不要です。お支払い後、ご入力のメールアドレスでアカウントを作成し、領収書とサインイン用リンクをお送りします。決済は販売代理店(Merchant of Record)のPaddleが処理します。',
+      failedP: '購入を完了できませんでした。請求済みの場合は、Paddleの領収書を添えて hello@kiraresearch.com までご連絡ください。'
     },
     ko: {
       waiverNeeded: '구매 전에, 제공이 즉시 시작되며 EU·영국의 14일 철회권이 종료됨에 동의하는 칸에 체크해 주세요.',
@@ -46,7 +50,9 @@
       finalising: '구매를 마무리하는 중입니다…', dontClose: '이 탭을 닫지 마세요.',
       done: '구매가 완료되었습니다.', doneGuest: '내 라이브러리에 보관할 수 있도록 로그인 링크를 {email} (으)로 보냈습니다.',
       failed: '구매를 완료하지 못했습니다. PayPal에서 결제되었다면 PayPal 영수증과 함께 hello@kiraresearch.com 으로 문의해 주세요.',
-      startFail: '결제를 시작하지 못했습니다', network: '네트워크 오류가 발생했습니다. 다시 시도해 주세요.', cancelled: '결제가 취소되었습니다. 요금은 청구되지 않았습니다.'
+      startFail: '결제를 시작하지 못했습니다', network: '네트워크 오류가 발생했습니다. 다시 시도해 주세요.', cancelled: '결제가 취소되었습니다. 요금은 청구되지 않았습니다.',
+      guestNoteP: '계정이 필요 없습니다. 결제 후 입력하신 이메일로 계정을 만들고 영수증과 로그인 링크를 보내 드립니다. 결제는 판매 대행사(Merchant of Record)인 Paddle이 처리합니다.',
+      failedP: '구매를 완료하지 못했습니다. 결제되었다면 Paddle 영수증과 함께 hello@kiraresearch.com 으로 문의해 주세요.'
     },
     zh: {
       waiverNeeded: '购买前请勾选确认：交付立即开始，并由此终止欧盟/英国的14天撤销权。',
@@ -55,7 +61,9 @@
       finalising: '正在确认您的购买…', dontClose: '请不要关闭此标签页。',
       done: '购买完成。', doneGuest: '我们已向 {email} 发送登录链接,用于将其保存在“我的资料库”。',
       failed: '未能完成购买。如果PayPal已扣款,请把PayPal收据发到 hello@kiraresearch.com,我们会处理。',
-      startFail: '无法开始结账', network: '网络错误,请重试。', cancelled: '结账已取消,未产生扣款。'
+      startFail: '无法开始结账', network: '网络错误,请重试。', cancelled: '结账已取消,未产生扣款。',
+      guestNoteP: '无需注册账号。付款后,我们会用您付款时填写的邮箱创建账号,并发送收据和登录链接。付款由我们的销售代理商(Merchant of Record)Paddle处理。',
+      failedP: '未能完成购买。如果已扣款,请把Paddle收据发到 hello@kiraresearch.com,我们会处理。'
     }
   };
   function lang(loc) {
@@ -63,7 +71,13 @@
     var m = /^\/(en|ja|ko|zh)(\/|$)/.exec(location.pathname);
     return m ? m[1] : 'en';
   }
-  function t(key, loc) { var l = TXT[lang(loc)]; return (l && l[key]) || TXT.en[key] || key; }
+  // Which checkout the site uses now ('paypal' | 'paddle', switch checkout.provider). Read once; texts that name the
+  // payment provider have a Paddle variant under key + 'P'.
+  var provider = 'paypal';
+  try {
+    if (typeof fetch === 'function') fetch('/api/checkout-status').then(function (r) { return r.json(); }).then(function (j) { if (j && j.provider === 'paddle') provider = 'paddle'; }).catch(function () { /* keep paypal wording */ });
+  } catch (_e) { /* keep paypal wording */ }
+  function t(key, loc) { var l = TXT[lang(loc)]; var k = provider === 'paddle' && (l && l[key + 'P'] || TXT.en[key + 'P']) ? key + 'P' : key; return (l && l[k]) || TXT.en[k] || TXT.en[key] || key; }
 
   // ── tracking ─────────────────────────────────────────────
   function track(ev, extra) { try { if (typeof window.kiraTrack === 'function') window.kiraTrack(ev, extra || {}); } catch (_e) { /* never block checkout */ } }
@@ -101,32 +115,36 @@
 
   // ── start: buy click -> PayPal ───────────────────────────
   // The EU/UK withdrawal acknowledgement (checkbox .kc-waiver, drawn by buy-copy.js / the list page) must be ticked.
-  function waiverOk() {
+  // Unticked: the buy buttons stay clickable (a disabled button with no reason reads as broken, QC 2026-12-16); the click
+  // scrolls to the box and shows the reason in red right under it. Ticking the box clears the message.
+  function waiverOk(loc) {
     var cb = document.querySelector('.kc-waiver');
-    if (cb && cb.checked) return true;
-    if (cb) { try { cb.scrollIntoView({ behavior: 'smooth', block: 'center' }); cb.focus(); } catch (_e) { /* ignore */ } }
+    if (!cb || cb.checked) { hideWaiverErr(); return true; }
+    var box = cb.closest('label') || cb.parentNode;
+    var err = document.getElementById('kc-waiver-err');
+    if (!err) {
+      err = document.createElement('div');
+      err.id = 'kc-waiver-err'; err.setAttribute('role', 'alert');
+      err.style.cssText = 'color:#b42318;font-size:12px;font-weight:600;margin:6px 0 0';
+      box.parentNode.insertBefore(err, box.nextSibling);
+    }
+    err.textContent = t('waiverNeeded', loc);
+    cb.setAttribute('aria-invalid', 'true'); cb.setAttribute('aria-describedby', 'kc-waiver-err');
+    try { cb.scrollIntoView({ behavior: 'smooth', block: 'center' }); cb.focus({ preventScroll: true }); } catch (_e) { /* ignore */ }
     return false;
   }
-
-  // The three main buy buttons stay disabled until the box is ticked (other entry points, e.g. the locked-page dialog,
-  // are caught by waiverOk() when clicked).
-  var BUY_IDS = ['buy-btn', 'tv-buy', 'mm-buy'];
-  function syncWaiver(enable) {
+  function hideWaiverErr() {
+    var err = document.getElementById('kc-waiver-err');
+    if (err) err.remove();
     var cb = document.querySelector('.kc-waiver');
-    if (!cb) return;
-    BUY_IDS.forEach(function (id) {
-      var b = document.getElementById(id);
-      if (!b) return;
-      if (!cb.checked) b.disabled = true; else if (enable) b.disabled = false;   // only a tick change re-enables; later DOM changes never do
-    });
+    if (cb) cb.removeAttribute('aria-invalid');
   }
-  if (typeof document.addEventListener === 'function') document.addEventListener('change', function (e) { if (e.target && e.target.classList && e.target.classList.contains('kc-waiver')) syncWaiver(true); });
-  try { new MutationObserver(function () { syncWaiver(false); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (_e) { /* old browser: start() still checks the tick */ }
-  if (typeof document.addEventListener === 'function') document.addEventListener('DOMContentLoaded', function () { syncWaiver(false); });
+  var BUY_IDS = ['buy-btn', 'pack-btn', 'tv-buy', 'mm-buy'];
+  if (typeof document.addEventListener === 'function') document.addEventListener('change', function (e) { if (e.target && e.target.classList && e.target.classList.contains('kc-waiver') && e.target.checked) hideWaiverErr(); });
 
   async function start(o) {
     track('buy_click', { it: o.item });
-    if (!waiverOk()) return { error: 'waiver', message: t('waiverNeeded', o.body && (o.body.locale || o.body.loc)) };
+    if (!waiverOk(o.body && (o.body.locale || o.body.loc))) return { error: 'waiver', message: t('waiverNeeded', o.body && (o.body.locale || o.body.loc)) };
     try {
       var s = await session();
       var headers = { 'Content-Type': 'application/json' };
@@ -134,14 +152,59 @@
       var body = Object.assign({}, o.body || {}, { licence: o.licence || chosen, consent: true });
       var r = await fetch(o.endpoint + '?action=create', { method: 'POST', headers: headers, body: JSON.stringify(body) });
       var b = await r.json().catch(function () { return {}; });
-      if (!r.ok || !b.approveUrl) return { error: b.error || String(r.status) };
+      if (!r.ok || !(b.approveUrl || (b.provider === 'paddle' && b.transactionId))) return { error: b.error || String(r.status) };
       if (b.nonce) ls('set', 'kira_gn_' + b.orderId, b.nonce);
       ls('set', 'kira_po_' + b.orderId, JSON.stringify({ it: o.item, v: b.amount, n: o.name || '', id: o.id || '' }));
       track('begin_checkout', { it: o.item });
       gtag('begin_checkout', { currency: b.currency || 'USD', value: b.amount, items: gaItem(o.item, o.id, o.name, b.amount) });
+      if (b.provider === 'paddle') return await openPaddle(b);
       location.href = b.approveUrl;
       return { ok: true };
     } catch (_e) { return { error: 'network' }; }
+  }
+
+  // ── Paddle overlay ────────────────────────────────────────
+  // Paddle.js is loaded only when the server says the order is a Paddle one. When the overlay reports checkout.completed we
+  // go to the same return URL the PayPal flow uses (?paypal=success&token=<transaction id>), so every page's existing
+  // "finish" code runs unchanged; finish() then waits for the webhook to file the purchase.
+  var paddleReady = null;
+  function loadPaddle(b) {
+    if (paddleReady) return paddleReady;
+    paddleReady = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.paddle.com/paddle/v2/paddle.js'; s.async = true;
+      s.onload = function () {
+        try {
+          if (b.env !== 'live') window.Paddle.Environment.set('sandbox');
+          window.Paddle.Initialize({ token: b.clientToken, eventCallback: onPaddleEvent });
+          resolve(window.Paddle);
+        } catch (e) { reject(e); }
+      };
+      s.onerror = function () { reject(new Error('paddle_js_failed')); };
+      document.head.appendChild(s);
+    });
+    paddleReady.catch(function () { paddleReady = null; });
+    return paddleReady;
+  }
+  var paddleTxn = null, paddleDone = false;
+  function onPaddleEvent(ev) {
+    if (!ev || !ev.name) return;
+    if (ev.name === 'checkout.completed' && paddleTxn) {
+      paddleDone = true;
+      var id = (ev.data && ev.data.transaction_id) || paddleTxn;
+      location.href = location.pathname + '?paypal=success&token=' + encodeURIComponent(id);   // (name kept: see comment above)
+    } else if (ev.name === 'checkout.closed' && !paddleDone) {
+      BUY_IDS.concat(['preview-buy-btn', 'unlock-modal-buy']).forEach(function (id) { var el = document.getElementById(id); if (el) el.disabled = false; });
+      track('paddle_closed', {});
+    }
+  }
+  async function openPaddle(b) {
+    try {
+      var P = await loadPaddle(b);
+      paddleTxn = b.transactionId; paddleDone = false;
+      P.Checkout.open({ transactionId: b.transactionId });
+      return { ok: true };
+    } catch (_e) { return { error: 'paddle_unavailable' }; }
   }
 
   // ── finish: back from PayPal -> capture -> signed in ──────
@@ -165,8 +228,14 @@
     if (nonce) payload.nonce = nonce;
     var r, b;
     try {
-      r = await fetch(o.endpoint + '?action=capture', { method: 'POST', headers: headers, body: JSON.stringify(payload) });
-      b = await r.json().catch(function () { return {}; });
+      // A Paddle order answers 202 {pending:true} until the webhook has filed the purchase: poll (about 60 s), then give up.
+      for (var n = 0; n < 30; n++) {
+        r = await fetch(o.endpoint + '?action=capture', { method: 'POST', headers: headers, body: JSON.stringify(payload) });
+        b = await r.json().catch(function () { return {}; });
+        if (r.status !== 202) break;
+        await new Promise(function (res) { setTimeout(res, 2000); });
+      }
+      if (r.status === 202) return { ok: false, error: 'pending_timeout' };
     } catch (_e) { return { ok: false, error: 'network' }; }
     if (!r.ok) return { ok: false, error: b.error || String(r.status), body: b };
 
@@ -198,16 +267,14 @@
     return t ? { 'X-Guest-Token': t } : {};
   }
 
-  // ?buy=1 (links in our emails): bring the buy button into view and focus it (the waiver tick if the button is still
-  // disabled by it). Nothing is charged or started; the query string is left untouched.
+  // ?buy=1 (links in our emails): bring the buy button into view and focus it. Nothing is charged or started; the query string is left untouched.
   function focusBuy(id) {
     try {
       if (new URLSearchParams(location.search).get('buy') !== '1') return false;
       var b = document.getElementById(id);
       if (!b) return false;
       b.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      var cb = document.querySelector('.kc-waiver');
-      (b.disabled && cb ? cb : b).focus({ preventScroll: true });
+      b.focus({ preventScroll: true });
       return true;
     } catch (_e) { return false; }
   }

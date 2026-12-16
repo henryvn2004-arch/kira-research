@@ -15,7 +15,10 @@ const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
 
 const EVENTS = new Set(['pageview', 'search', 'request_email', 'waitlist', 'lead',
   // checkout + auth funnel (stage 0, migration 078); lock_hit / preview_page are sent by the preview code
-  'buy_click', 'begin_checkout', 'paypal_cancel', 'purchase', 'sign_up', 'login', 'lock_hit', 'preview_page']);
+  'buy_click', 'begin_checkout', 'paypal_cancel', 'purchase', 'sign_up', 'login', 'lock_hit', 'preview_page',
+  // engaged (migration 085): once per tab, after a real interaction or 15 s visible (/js/track.js); separates people from
+  // script-running bots whose user agent looks like a browser
+  'engaged']);
 const ITEMS = new Set(['report', 'transcript', 'list']);
 const VIA = new Set(['load', 'viewer', 'strip', 'toc', 'next', 'prev', 'key', 'swipe']);   // how a preview page was reached (short enum)
 const LOCALES = new Set(['en', 'ja', 'ko', 'zh']);
@@ -42,6 +45,7 @@ function pathInfo(path) {
   else if (rest === '/pricing') kind = 'pricing';
   else if (/^\/insights(\/|$)/.test(rest)) kind = 'insight';
   else if (/^\/reports\/[^/]+$/.test(rest)) kind = 'report';
+  else if (/^\/market-maps(\/|$)/.test(rest)) kind = 'market_map';   // hub, country hub or one map (migration 085)
   return { locale, kind };
 }
 

@@ -2,7 +2,7 @@
 // KIRA RESEARCH — api/checkout-status.js
 // Public. What can be bought right now, so pages can show the right button without a deploy
 // (the switches are on /en/admin/config → Checkout).
-//   GET /api/checkout-status → { report, transcript, subscription (Month), annual } each { enabled, price }
+//   GET /api/checkout-status → { provider ('paypal'|'paddle'), report, transcript, subscription (Month), annual } each { enabled, price }
 // ============================================================
 import { getConfig } from './_lib/config.js';
 import { REPORT_PRICE_MIN, REPORT_PRICE_MAX, TRANSCRIPT_PRICE_MIN, TRANSCRIPT_PRICE_MAX, LIST_PRICE_MIN, LIST_PRICE_MAX, SUBSCRIPTION_MONTH_PRICE, SUBSCRIPTION_YEAR_PRICE } from './_lib/pricing.js';
@@ -28,6 +28,7 @@ export default async function handler(req, res) {
   const rep = await range('living_reports?status=eq.published&price=gt.0', 'price', REPORT_PRICE_MIN, REPORT_PRICE_MAX);
   const tr = await range('expert_transcripts?status=eq.published', 'price', TRANSCRIPT_PRICE_MIN, TRANSCRIPT_PRICE_MAX);
   res.status(200).json({
+    provider: await getConfig('checkout.provider'),   // 'paypal' | 'paddle': which checkout the buy buttons use
     // price = "from-to" text kept for older callers; from/to are numbers. Company lists: from the rule's bounds (the price follows the company count).
     report: { enabled: await getConfig('checkout.single_report_enabled'), price: `${rep.from}–${rep.to}`, from: rep.from, to: rep.to },
     transcript: { enabled: await getConfig('checkout.transcript_enabled'), price: tr.from, from: tr.from, to: tr.to },

@@ -22,6 +22,8 @@ import { licencePrice, normLicence } from './_lib/licence.js';
 import { maskEmail } from './_lib/guest-access.js';
 import { createBuyer, captureBuyer, ensureGuestAccount, payerEmail, guestOrderLimited, cleanAttr } from './_lib/guest-checkout.js';
 import { buildCustomId, captureOrder } from './_lib/paypal-check.js';
+import { paddleConfigured } from './_lib/paddle.js';
+import { createPaddleOrder, readPaddleOrder, isPaddleOrderId } from './_lib/paddle-orders.js';
 import { recordCheckoutOrder } from './_lib/checkout-orders.js';
 import { sb, SLUG_RE, finishBuild, linkLive, downloadUrl } from './_lib/lists.js';
 
@@ -63,11 +65,21 @@ export default async function handler(req, res) {
       if (body.consent !== true) { res.status(400).json({ error: 'consent_required' }); return; }
       const buyer = await createBuyer(req);   // signed-in buyer, or a guest nonce: the order is bound to it (custom_id)
       if (buyer.guest && guestOrderLimited(req)) { res.status(429).json({ error: 'too_many_orders' }); return; }
+
+      const loc = ['en', 'ja', 'ko', 'zh'].includes(body.loc) ? body.loc : 'en';   // the buyer returns to the language page they bought on
+      // Paddle (merchant of record) instead of PayPal while the switch says so (api/_lib/paddle-orders.js).
+      if ((await getConfig('checkout.provider')) === 'paddle') {
+        if (!paddleConfigured()) { console.error('[list] checkout.provider=paddle but the Paddle keys are missing'); res.status(503).json({ error: 'paddle_not_configured' }); return; }
+        const out = await createPaddleOrder({ kind: 'list', slug, locale: loc, licence, buyer });
+        if (out.status !== 200) { res.status(out.status).json({ error: out.error }); return; }
+        await recordCheckoutOrder({ buyer, orderId: out.body.orderId, kind: 'list', slug, locale: loc, amount: out.body.amount });
+        res.status(200).json(out.body);
+        return;
+      }
       const rows = await sb(`market_maps?slug=eq.${encodeURIComponent(slug)}&status=eq.published&select=id,slug,n_companies,definition:stats->meta->definition&limit=1`);
       if (!rows[0]) { res.status(404).json({ error: 'list_not_found' }); return; }
       if (!rows[0].definition) { res.status(409).json({ error: 'list_unavailable' }); return; }   // no segment definition: the file could not be built
       const amount = licencePrice(listPrice(rows[0].n_companies), licence).toFixed(2);
-      const loc = ['en', 'ja', 'ko', 'zh'].includes(body.loc) ? body.loc : 'en';   // the buyer returns to the language page they bought on
       const token = await getPayPalToken();
       const orderRes = await fetch(`${PAYPAL_BASE}/v2/checkout/orders`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
@@ -93,6 +105,16 @@ export default async function handler(req, res) {
       if (!buyer) { res.status(401).json({ error: 'unauthenticated' }); return; }
       const orderId = body.orderId;
       if (!orderId || typeof orderId !== 'string' || !/^[A-Za-z0-9_-]{5,64}$/.test(orderId)) { res.status(400).json({ error: 'bad_order_id' }); return; }
+
+      // Paddle: the webhook files the purchase (and builds the file); here we only prove ownership and read it back.
+      if (isPaddleOrderId(orderId)) {
+        const r = await readPaddleOrder('list', buyer, orderId);
+        if (r.status === 202) { res.status(202).json({ pending: true }); return; }
+        if (r.status !== 200) { res.status(r.status).json({ error: r.error }); return; }
+        res.status(200).json({ ok: true, purchase: view(r.row), licence: r.row.licence || r.licence, amount: Number(r.row.amount), order: { id: r.row.id, amount: Number(r.row.amount) || 0, currency: 'USD', n: r.row.n_companies },
+          ...(r.guestEmail ? { guest: { email: maskEmail(r.guestEmail) } } : {}) });
+        return;
+      }
 
       // A signed-in buyer's order already recorded: same buyer gets it back, anyone else is refused.
       if (buyer.user) {

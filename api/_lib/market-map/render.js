@@ -227,7 +227,7 @@ function concentration(S, loc = 'en') {
 // ── text helpers: action titles and fallbacks, all from the numbers ──
 // loc = 'en' keeps the English wording of the approved page; ja / ko / zh use the per-language templates of i18n.js.
 export function titles(S, loc = 'en') {
-  const t = ui(loc), en = loc === 'en', fmt = en ? String : nfl(loc);
+  const t = ui(loc), en = loc === 'en', fmt = nfl(loc);
   const st = (s) => (en ? lc(s) : lab(loc, s)), nm = (s) => (en ? s : lab(loc, s));
   const f = S.findings, ax = axWord(S, loc), M = S.meta.mekko || null;
   const byLarge = (S.tiers_by_stage || []).slice();
@@ -238,7 +238,7 @@ export function titles(S, loc = 'en') {
   const hm = S.heatmap && S.heatmap.densest;
   const goods = M && M.y_title === 'Sub-category' && !!S.marimekko;
   const sub = (s) => (en ? lc(s) : s);
-  return {
+  const T = {
     marimekko: goods
       ? t.tMekkoGoods(st(f.top_stage.stage), ax, f.top_stage.pct, sub(f.top_sub.name), f.top_sub.pct)
       : t.tMekko(st(f.top_stage.stage), ax, f.top_stage.pct, f.large_pct),
@@ -251,6 +251,8 @@ export function titles(S, loc = 'en') {
     certs: S.certifications && S.certifications[0] ? t.tCerts(S.certifications[0].name, countText(S.certifications[0], loc, fmt)) : '',
     origins: S.origins && S.origins[0] ? t.tOrigins(S.origins[0].name, countText(S.origins[0], loc, fmt)) : '',
   };
+  if (en) for (const k of Object.keys(T)) T[k] = cap1(T[k]);   // titles are sentences: "Other service types is…", not "other…"
+  return T;
 }
 
 // "BizDirect Asia company database, November 2026" (the source of the company count), '' when the date is unusable.
@@ -261,7 +263,7 @@ export function fallbackTakeaway(S, loc = 'en') {
   const f = S.findings, geo = show(S, 'region') && f.top_region;
   const goodsSub = S.meta.mekko && S.meta.mekko.y_title === 'Sub-category' && S.marimekko;
   const stg = en ? cap1(lc(f.top_stage.stage)) : lab(loc, f.top_stage.stage);
-  return t.takeaway(en ? S.companies : nfl(loc)(S.companies), en ? lc(S.segment) : S.segment, S.country, stg, axWord(S, loc), f.top_stage.pct,
+  return t.takeaway(nfl(loc)(S.companies), en ? lc(S.segment) : S.segment, S.country, stg, axWord(S, loc), f.top_stage.pct,
     goodsSub ? (en ? lc(f.top_sub.name) : f.top_sub.name) : '', goodsSub ? f.top_sub.pct : 0, geo ? (en ? f.top_region.region : lab(loc, f.top_region.region)) : '', geo ? f.top_region.pct : 0, f.small_pct, f.large_pct, sourcePhrase(S, loc));
 }
 
@@ -312,6 +314,7 @@ export const MM_CSS = `
 .mm .buy input[type=email]{flex:1 1 220px;min-width:0;padding:10px 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
 .mm .buy .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .mm .buy .msg{margin-top:8px;font-size:13px;color:var(--muted)}
+.mm .cta{display:inline-block;margin-top:14px;background:var(--primary);color:var(--bg);font-weight:700;padding:10px 18px;border-radius:8px;font-size:15px;text-decoration:none}.mm .cta:hover{opacity:.9}
 .mm .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4px 22px;margin-top:8px;font-size:13px;color:var(--muted)}
 .mm .method{display:grid;grid-template-columns:1fr 1fr;gap:24px}.mm .method h3{font-size:13px;border-top:2px solid var(--primary);padding-top:8px;margin-bottom:6px}.mm .method p,.mm .method li{font-size:12px;color:var(--muted)}.mm .method ul{padding-left:16px}
 .mm .mm-bd{margin:26px 0 0}.mm .mm-bd h2{font-size:18px;margin:0 0 4px}.mm .mm-bd .bd-sub{margin:0 0 8px;color:var(--muted);font-size:13px}.mm .mm-bd ul{margin:0;padding-left:18px;line-height:1.7}.mm .mm-bd a{color:var(--primary)}.mm .mm-bd .bd-n{color:var(--muted);font-size:13px}
@@ -341,7 +344,7 @@ export const MM_CSS = `
 `;
 
 // The hub and the country hubs do not draw charts, KPI rows, tables or the buy box: they get the stylesheet without those rules.
-const MAP_ONLY_CSS = ['.mm .crumb', '.mm h1', '.mm .kpi', '.mm .take', '.mm .lab', '.mm .grid', '.mm figure', '.mm .at', '.mm .sub', '.mm svg', '.mm .f-c1', '.mm figcaption', '.mm .sowhat', '.mm .scroll', '.mm table', '.mm th', '.mm .num', '.mm td.n', '.mm .heat', '.mm .top', '.mm .big', '.mm .impl', '.mm .buy', '.mm .cols', '.mm .method', '@media (max-width:860px)'];
+const MAP_ONLY_CSS = ['.mm .crumb', '.mm h1', '.mm .kpi', '.mm .take', '.mm .lab', '.mm .grid', '.mm figure', '.mm .at', '.mm .sub', '.mm svg', '.mm .f-c1', '.mm figcaption', '.mm .sowhat', '.mm .scroll', '.mm table', '.mm th', '.mm .num', '.mm td.n', '.mm .heat', '.mm .top', '.mm .big', '.mm .impl', '.mm .buy', '.mm .cta', '.mm .cols', '.mm .method', '@media (max-width:860px)'];
 export const MM_HUB_CSS = MM_CSS.split('\n').filter((l) => !MAP_ONLY_CSS.some((x) => l.startsWith(x))).join('\n');
 
 // CSS of the hub pages: the "View list →" label of each row is CSS generated content, so it is swapped per language.
@@ -350,15 +353,15 @@ export const hubCss = (loc = 'en') => (loc === 'en' ? MM_HUB_CSS : MM_HUB_CSS.re
 // ── buy box ──────────────────────────────────────────────
 const jsJson = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 function buyBox(S, opts) {
-  const loc = opts.loc || 'en', t = ui(loc), N = loc === 'en' ? String : nfl(loc);
+  const loc = opts.loc || 'en', t = ui(loc), N = nfl(loc);
   const n = S.companies, p = S.price_usd, b = opts.buy || {};
   const cols = `<div class="cols">${t.buyCols(S.item_noun === 'service' ? 'service' : 'goods', axTitle(S, loc), S.contacts.with_phone_pct, S.contacts.with_email_pct, S.built).map((x) => `<div>${esc(x)}</div>`).join('')}</div>`;
   const keyword = `List: ${S.country} ${S.segment}`.slice(0, 80);
   if (b.enabled) {
     return `<div class="buy" id="buy"><b style="font-size:20px">${esc(t.buyHead(N(n), p))}</b>${cols}
-<div id="mm-lic" data-base="${esc(String(p))}"></div><button class="btn" type="button" id="mm-buy" disabled>${esc(t.buyBtn(p))}</button><div class="msg" id="mm-msg" role="status"></div>
+<div id="mm-lic" data-base="${esc(String(p))}"></div><button class="btn" type="button" id="mm-buy">${esc(t.buyBtn(p))}</button><div class="msg" id="mm-msg" role="status"></div>
 <div class="sub" style="margin-top:8px">${esc(t.buyNote(S.built))}</div>
-<div class="sub" style="margin-top:6px">${esc(t.refundLine)} <a href="/${loc}/terms#refunds">${esc(t.refundLink)}</a></div>
+<div class="sub" style="margin-top:6px">${esc(t.refundLine)} <a href="/${loc}/refund-policy">${esc(t.refundLink)}</a></div>
 <label class="sub" style="margin-top:6px;font-size:12px;display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" class="kc-waiver" style="margin-top:3px;flex:none"> <span>${esc(t.euLine)}</span></label>${mapCtaHtml(opts.bdLists, loc)}</div>`;
   }
   const msgs = { bad: t.reqBad, ok: t.reqOk, fail: t.reqFail };
@@ -389,7 +392,7 @@ export function renderBody(S, C, opts = {}) {
   const segL = en ? lc(seg) : seg;
   const hubPath = opts.hubPath || `/${loc}/market-maps`;
   const countryPath = `${hubPath}/${countrySlug(S)}`;
-  const so = (k) => (C && C.so_what && C.so_what[k] ? `<p class="sowhat" data-slot="so_what.${k}"><b>${esc(t.soWhat)}</b>${esc(C.so_what[k])}</p>` : '');
+  const so = (k) => (C && C.so_what && C.so_what[k] ? `<p class="sowhat" data-slot="so_what.${k}"><b>${esc(t.soWhat)}</b> ${esc(C.so_what[k])}</p>` : '');
   const tk = C && C.takeaway ? C.takeaway : fallbackTakeaway({ ...S, country: cn, segment: seg }, loc);
   const M = S.meta.mekko || { y_labels: [], y_title: '' }, stages = S.stages.map((s) => s.stage);
   const yT = en ? lc(M.y_title) : D(M.y_title);
@@ -462,7 +465,9 @@ ${showBrands ? `<figure><h3 class="at">${esc(Ti.brands)}</h3><div class="sub">${
   const sec5 = !S.top20.length ? '' : `<section><h2>${num()}${esc(t.sTop)}</h2><div class="scroll top"><table><tr><th class="n">${esc(t.thHash)}</th><th>${esc(t.thCompany)}</th><th>${esc(cap1(ax))}</th><th>${esc(t.thRegion)}</th><th>${esc(t.thScale)}</th>${topProd ? `<th>${prodTh}</th>` : ''}</tr>${top}</table></div></section>`;
   const impl = C && Array.isArray(C.implications) && C.implications.length
     ? `<section data-slot="implications"><h2>${num()}${esc(t.sImpl)}</h2><div class="impl"><ul>${C.implications.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></section>` : '';
-  const sec7 = !S.preview.length ? '' : `<section><h2>${num()}${esc(t.sPreview(N(n)))}</h2><div class="scroll top"><table><tr><th class="n">${esc(t.thRank)}</th><th>${esc(t.thCompany)}</th><th>${esc(cap1(ax))}</th><th>${esc(D('Sub-category'))}</th><th>${esc(t.thRegion)}</th><th>${esc(t.thScale)}</th><th>${prodTh}</th><th>${esc(t.thWebsite)}</th></tr>${prev}</table></div></section>`;
+  // Links down to the buy box: one under the takeaway, one under the free preview rows (the price shows only when the buy box sells).
+  const ctaP = (opts.buy || {}).enabled ? S.price_usd : null;
+  const sec7 = !S.preview.length ? '' : `<section><h2>${num()}${esc(t.sPreview(N(n)))}</h2><div class="scroll top"><table><tr><th class="n">${esc(t.thRank)}</th><th>${esc(t.thCompany)}</th><th>${esc(cap1(ax))}</th><th>${esc(D('Sub-category'))}</th><th>${esc(t.thRegion)}</th><th>${esc(t.thScale)}</th><th>${prodTh}</th><th>${esc(t.thWebsite)}</th></tr>${prev}</table></div><a class="cta" href="#buy" data-cta="preview">${esc(t.ctaPreview(N(n), ctaP))}</a></section>`;
   const groups = dedupe(S.groups.join(', '));
   const left = (S.left_out_roles || []).length ? t.leftOut(S.left_out_roles.join(en ? ' or ' : ' / '), t.noun(nounItems)) : '';
   const regCov = cov(S, 'region');
@@ -476,6 +481,7 @@ ${showBrands ? `<figure><h3 class="at">${esc(Ti.brands)}</h3><div class="sub">${
 <p class="dek">${esc(t.dek(cn, segL, en ? lc(axT) : axT, S.built))}</p>
 <div class="kpis">${kpis}</div>
 <div class="take" data-slot="takeaway"><div class="lab">${esc(t.takeLab)}</div><p>${esc(tk)}</p>${C && C.takeaway && sourcePhrase(S, loc) ? `<p class="sub">${esc(sourcePhrase(S, loc))}</p>` : ''}</div>
+<a class="cta" href="#buy" data-cta="top">${esc(t.ctaTop(N(n), ctaP))}</a>
 ${sec1}${sec2}${sec3}${sec3b}${sec4}${sec5}${impl}${sec7}
 ${buyBox(S, { ...opts, loc })}
 ${listsBlockHtml(opts.bdLists, loc, 'bd-lists mm-bd')}
@@ -518,7 +524,7 @@ ${buyScripts}<script src="/js/nav.js" defer></script>
 export function mapTitle(S, o = {}) { const loc = o.loc || 'en'; return ui(loc).mapTitle(loc === 'en' ? S.segment : (o.segName || S.segment), o.countryName || S.country); }
 export function mapDescription(S, buyOn = false, o = {}) {
   const loc = o.loc || 'en', en = loc === 'en', t = ui(loc);
-  return t.mapDesc(en ? S.companies : nfl(loc)(S.companies), en ? lc(o.segName || S.segment) : (o.segName || S.segment), o.countryName || S.country, en ? lc(axTitle(S, loc)) : axTitle(S, loc), show(S, 'brands'), buyOn, S.price_usd);
+  return t.mapDesc(nfl(loc)(S.companies), en ? lc(o.segName || S.segment) : (o.segName || S.segment), o.countryName || S.country, en ? lc(axTitle(S, loc)) : axTitle(S, loc), show(S, 'brands'), buyOn, S.price_usd);
 }
 
 export function renderDocument(S, C, opts = {}) {

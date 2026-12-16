@@ -38,6 +38,18 @@
       "permanent": true
     },
     {
+      "source": "/:locale/survey",
+      "destination": "/:locale/library",
+      "missing": [{ "type": "host", "value": "studio.kiraresearch.com" }],
+      "permanent": true
+    },
+    {
+      "source": "/:locale/survey/",
+      "destination": "/:locale/library",
+      "missing": [{ "type": "host", "value": "studio.kiraresearch.com" }],
+      "permanent": true
+    },
+    {
       "source": "/report",
       "destination": "/en/library",
       "missing": [{ "type": "host", "value": "studio.kiraresearch.com" }],
@@ -115,6 +127,7 @@
     { "source": "/api/:path*", "destination": "/api/:path*" },
     { "source": "/google1a552fc910acc49f", "destination": "/api/google1a552fc910acc49f" },
     { "source": "/google1a552fc910acc49f.html", "destination": "/api/google1a552fc910acc49f" },
+    { "source": "/mcp", "destination": "/api/mcp" },
 
     {
       "source": "/:path*",
@@ -122,6 +135,9 @@
       "destination": "/studio/:path*"
     },
 
+    { "source": "/ja/refund-policy", "destination": "/en/refund-policy" },
+    { "source": "/ko/refund-policy", "destination": "/en/refund-policy" },
+    { "source": "/zh/refund-policy", "destination": "/en/refund-policy" },
     { "source": "/indexnow.txt", "destination": "/api/indexnow-key" },
     { "source": "/", "destination": "/api/home" },
     { "source": "/sitemap.xml",     "destination": "/api/sitemap" },
@@ -259,6 +275,7 @@
     "api/cron-registry.js": { "maxDuration": 800 },
     "api/cron-geo-econ.js": { "maxDuration": 300 },
     "api/list-buy.js": { "maxDuration": 300 },
+    "api/paddle-webhook.js": { "maxDuration": 300 },
     "api/ssr.js": {
       "maxDuration": 30,
       "includeFiles": "public/en/{reports,insights,experts/transcripts}/_view.html"
@@ -278,6 +295,9 @@
     "api/geo.js": {
       "maxDuration": 30,
       "includeFiles": "public/en/markets/_view.html"
+    },
+    "api/summary-request.js": {
+      "maxDuration": 120
     },
     "api/*.js": {
       "maxDuration": 60,

@@ -79,6 +79,11 @@ export const CONFIG = {
     label: 'Send the daily "new company moves" emails (Kira Data alerts)',
     help: 'Off: nothing is sent and every alert keeps its place, so readers get the moves they missed when you switch it back on. Readers sign up on the moves and corridor pages and confirm by email first.'
   },
+  'summary.pdf_enabled': {
+    group: 'Emails', type: 'bool', default: false,
+    label: 'Free summary PDF by email on locked report pages',
+    help: 'On: locked pages of a report show a small "email me the free summary" form; the reader gets one email with a link to a PDF of the free preview pages (made on the first click). Needs migration 086. Off: the form is hidden and the endpoint answers "paused".'
+  },
   'notify.seq_alerts_enabled': {
     group: 'Emails', type: 'bool', default: true,
     label: 'Weekly "new reports on <country>" alerts (sign-ups + digest)',
@@ -144,6 +149,11 @@ export const CONFIG = {
     label: 'Sell single reports (PayPal checkout)',
     help: 'Off: report pages show "Request access" and coming-soon pages show no price; nothing can be bought. On: report pages show the price and the PayPal button, and coming-soon pages say what the report will cost. Turn it on only after you have read /en/terms and are happy with the refund policy.'
   },
+  'checkout.provider': {
+    group: 'Checkout', type: 'choice', options: ['paypal', 'paddle'], default: 'paypal',
+    label: 'Payment provider for single reports, transcripts and company lists',
+    help: 'paypal: the PayPal button, as today. paddle: Paddle Billing (Paddle is the merchant of record: it charges the buyer, handles sales tax/VAT and issues the invoice); the buy button opens the Paddle checkout. Switch to paddle only after the Paddle keys are in Vercel and a sandbox test purchase worked (project des/paddle-owner-steps-chrome.md). It does not touch subscriptions (they stay on PayPal) and does not move payments already started. If the keys are missing, buying shows an error instead of falling back to PayPal.'
+  },
   'transcripts.public_full': {
     group: 'Checkout', type: 'bool', default: false,
     label: 'Expert-interview transcripts are fully public',
@@ -168,6 +178,11 @@ export const CONFIG = {
     group: 'Checkout', type: 'int', min: 1, max: 1000, default: 60, unit: 'PDFs per billing year',
     label: 'PDF downloads included in the Annual plan',
     help: 'How many different report PDFs an Annual subscriber can download in each yearly billing period. Reading online and the transcripts are unlimited. Downloading the same PDF again in the same period does not count again. A change applies to everyone from their next download.'
+  },
+  'checkout.pack_enabled': {
+    group: 'Checkout', type: 'bool', default: false,
+    label: 'Sell the Market Pack (report + company list of the same market, 20% off the two prices)',
+    help: 'Off: report pages show only the report price. On: a report linked to a market map (and whose list can be built) also offers the Market Pack: the report plus the Excel list of the same country and segment, priced at 80% of the two prices added up (whole dollars, never ending in 9). It needs single-report and list checkout on too, and works with PayPal only: while the Paddle switch is on, the pack is not offered.'
   },
   'checkout.list_enabled': {
     group: 'Checkout', type: 'bool', default: false,

@@ -15,6 +15,8 @@
 // Anything else → the unchanged template, so the client shows "not found" as it did before.
 // ============================================================
 import { coverUrls } from './_lib/cover.js';
+import { cleanLede } from './_lib/lede.js';
+const exOf = (tr) => cleanLede(tr.excerpt);
 import { plannedOf } from './_lib/planned.js';
 import { logGeoHit } from './_lib/geo-hits.js';
 import { keyQuestionsHtml, keyPointsHtml, reportCompaniesHtml, transcriptCompaniesHtml } from './_lib/geo-slots.js';
@@ -157,7 +159,7 @@ async function renderInsight(req, res, loc, slug) {
   const have = LOCALES.filter((l) => trs.some((r) => r.locale === l && r.body));
   const url = `${BASE}/${served}/insights/${base.slug}`;
   const t = L10N[served];
-  const desc = cut(tr.excerpt || tr.lede || tr.body, 200);
+  const desc = cut(exOf(tr) || tr.lede || tr.body, 200);
   const cover = coverUrls(base);
   const minutes = (String(tr.read_time || '').match(/\d+/) || [])[0];
 
@@ -167,7 +169,7 @@ async function renderInsight(req, res, loc, slug) {
     `<div class="art-hero"><div><div class="kick">${base.category ? `<span class="chip">${esc(String(base.category).replace(/-/g, ' '))}</span>` : ''}` +
     `${base.country ? `<span>${esc(titleCase(base.country))}</span>` : ''}${base.industry ? `<span>${esc(base.industry)}</span>` : ''}` +
     `${base.published_at ? `<span>${esc(dateOf(base.published_at))}</span>` : ''}${minutes ? `<span>${esc(minutes)} min</span>` : ''}</div>` +
-    `<h1>${esc(tr.title)}</h1>${tr.excerpt ? `<p class="lede">${esc(tr.excerpt)}</p>` : ''}` +
+    `<h1>${esc(tr.title)}</h1>${tr.excerpt ? `<p class="lede">${esc(exOf(tr))}</p>` : ''}` +
     `<div class="meta"><span>${esc(t.team)}</span></div></div></div></div></div>` +
     `<div class="r-container"><div class="art"><div style="min-width:0"><div class="art-body"><div class="article-body">${tr.body}</div></div></div></div></div><!--/SSR-->`;
 
@@ -219,7 +221,7 @@ async function renderReport(req, res, loc, slug) {
   const have = LOCALES.filter((l) => trs.some((r) => r.locale === l));
   const t = L10N[served];
   const pv = tr.preview && typeof tr.preview === 'object' ? tr.preview : {};
-  const lede = pv.lede ? String(pv.lede) : '';
+  const lede = pv.lede ? cleanLede(String(pv.lede)) : '';
   const url = `${BASE}/${served}/reports/${base.slug}`;
   const desc = lede ? lede.slice(0, 200) : cut(tr.abstract, 200) || 'Market intelligence report from KIRA RESEARCH.';
   const cover = coverUrls(base, served);
@@ -233,7 +235,9 @@ async function renderReport(req, res, loc, slug) {
 
   const content = '<!--SSR--><div class="r-band"><div class="r-container" style="padding-block:14px 0">' +
     `<nav class="r-crumbs" aria-label="Breadcrumb"><a href="/${served}/library">${esc(t.library)}</a>${base.country ? `<span class="sep">›</span><span>${esc(titleCase(base.country))}</span>` : ''}</nav></div></div>` +
-    '<div class="r-container"><div class="rd"><article class="rd-main">' +
+    // .rd is a 3-column grid (rail | main | buy box): keep the same columns as the client render so the text does not
+    // land in the 220px rail and jump when the script re-renders (QC 2026-12-16); the empty aside holds the buy box's place.
+    '<div class="r-container"><div class="rd"><div class="rd-pad" aria-hidden="true"></div><article class="rd-main">' +
       `<div class="rd-eyebrow">${esc(eyebrow)}</div><h1>${esc(tr.title || base.slug)}</h1>` +
       (pv.hook ? `<p class="rd-hook">${esc(pv.hook)}</p>` : '') +
       (lede && tr.abstract ? `<p class="rd-lede">${esc(lede)}</p>` : '') +
@@ -250,7 +254,7 @@ async function renderReport(req, res, loc, slug) {
       (toc.length ? `<section class="rd-sec" id="contents"><h2 class="rd-sec-h">${esc(t.contents(toc.length))}</h2><ol class="rd-contents">${toc.map((r) => `<li><span class="num">${esc(r.num || '')}</span> ${esc(r.name)}</li>`).join('')}</ol></section>` : '') +
       (glossary.length ? `<section class="rd-sec" id="glossary"><h2 class="rd-sec-h">${esc(t.glossary)}</h2><dl class="rd-gloss">${glossary.map((g) => `<div><dt>${esc(g.term)}</dt><dd>${esc(g.definition || '')}</dd></div>`).join('')}</dl></section>` : '') +
       `<p class="rd-note">${esc(t.paid)}</p>` +
-    '</article></div></div><!--/SSR-->';
+    '</article><aside class="rd-aside rd-aside-ph" aria-hidden="true"></aside></div></div><!--/SSR-->';
 
   const ld = [
     { id: 'ld-product', data: {

@@ -10,6 +10,7 @@
 // ============================================================
 
 import { coverUrls, insightCoverUrls } from './_lib/cover.js';
+import { cardText, cleanLede } from './_lib/lede.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -146,7 +147,7 @@ export default async function handler(req, res) {
           pages:    r.pages || null,
           cover:    coverUrls(r, (t && t.locale) || 'en'),
           title:    (t && t.title) || null,
-          excerpt:  lede ? String(lede).slice(0, 180) : null
+          excerpt:  cardText(lede, 180)
         };
       });
     }
@@ -230,7 +231,7 @@ export default async function handler(req, res) {
       availableLocales,
 
       title:          translation.title,
-      excerpt:        translation.excerpt,
+      excerpt:        cleanLede(translation.excerpt),
       lede:           translation.lede,
       body:           translation.body,     // markdown-ish HTML stored in DB
       read_time:      translation.read_time,

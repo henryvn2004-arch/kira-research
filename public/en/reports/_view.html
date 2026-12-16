@@ -76,6 +76,7 @@
     const qs     = new URLSearchParams(window.location.search);
     const paypalReturn = qs.get('paypal');     // 'success' or 'cancel'
     const paypalToken  = qs.get('token');      // PayPal order id when returning
+    const packReturn   = qs.get('pack') === '1'; // back from a Market Pack payment (api/pack-buy.js)
 
     // <html lang>: Chinese is Simplified-only → BCP-47 'zh-Hans'.
     document.documentElement.setAttribute('lang', locale === 'zh' ? 'zh-Hans' : locale);
@@ -86,6 +87,7 @@
     // true  → restores the original PayPal per-report flow (all payment code
     // below is kept intact). Existing buyers keep full access either way.
     let PER_REPORT_PURCHASE = false;   // set from the API (config checkout.single_report_enabled) once the report is loaded
+    let SUMMARY_PDF = false;   // summary.pdf_enabled: email-me-the-free-pages form at the lock
     const WAITLIST_URL = '/en/pricing#waitlist';
     // Month plan on sale (config checkout.subscription_enabled, from the API): the "get access" buttons that
     // used to lead to the early-access form lead to the subscription page instead.
@@ -150,6 +152,7 @@
       if (!r.ok) throw new Error('http ' + r.status);
       data = await r.json();
       PER_REPORT_PURCHASE = !!data.purchaseEnabled;
+      SUMMARY_PDF = !!data.summaryPdf;
       SUBSCRIPTION = data.subscription && data.subscription.enabled ? data.subscription : null;
     } catch (err) {
       if (err && err.message === 'halt') throw err;
@@ -253,16 +256,16 @@
     async function capturePurchase(orderId) {
       // No sign-in needed: the server files the purchase under the payer's PayPal email and, for a guest,
       // returns a one-time token that signs this browser in (see /js/checkout.js).
-      const res = await window.kiraCheckout.finish({ endpoint: '/api/library-buy', orderId, item: 'report', id: slug, name: slug });
+      const res = await window.kiraCheckout.finish({ endpoint: packReturn ? '/api/pack-buy' : '/api/library-buy', orderId, item: 'report', id: slug, name: packReturn ? 'pack:' + slug : slug });
       return res.ok ? { ok: true, guestEmail: res.guestEmail } : { ok: false, error: res.error };
     }
 
-    async function startCheckout(slug, locale) {
-      const res = await window.kiraCheckout.start({ endpoint: '/api/library-buy', body: { slug, locale }, item: 'report', id: slug, name: slug });
+    async function startCheckout(slug, locale, pack) {
+      const res = await window.kiraCheckout.start({ endpoint: pack ? '/api/pack-buy' : '/api/library-buy', body: { slug, locale }, item: 'report', id: slug, name: pack ? 'pack:' + slug : slug });
       if (res.error) {
         const K = window.kiraCheckout;
-        alert(res.error === 'waiver' ? K.t('waiverNeeded', locale) : res.error === 'network' ? K.t('network', locale) : K.t('startFail', locale) + ' (' + res.error + ').');
-        ['buy-btn', 'preview-buy-btn', 'unlock-modal-buy'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = false; });
+        if (res.error !== 'waiver') alert(res.error === 'network' ? K.t('network', locale) : K.t('startFail', locale) + ' (' + res.error + ').');
+        ['buy-btn', 'pack-btn', 'preview-buy-btn', 'unlock-modal-buy'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = false; });
       }
     }
 
@@ -501,7 +504,7 @@
         }).join('') + '</ol></div>';
     }
     function renderRail(toc, owns) {
-      if (!Array.isArray(toc) || !toc.length) return '<aside class="rd-toc" hidden></aside>';
+      if (!Array.isArray(toc) || !toc.length) return '<div class="rd-pad" aria-hidden="true"></div>';   // keeps the 3-column grid
       return '<aside class="rd-toc" aria-label="' + escapeHtml(t('inThisReport')) + '"><h2>' + escapeHtml(t('inThisReport')) + '</h2><ol>' +
         toc.map(r => '<li><button type="button" class="' + ((owns || r.locked === false) ? 'free' : '') + '"' + tocAttrs(r, owns) + '>' +
           '<span class="num">' + escapeHtml(r.num) + '</span><span>' + escapeHtml(r.name) + '</span></button></li>').join('') +
@@ -517,6 +520,35 @@
       return m[type] || m.other || '';
     }
     function trackPv(name, extra) { try { if (window.kiraTrack) window.kiraTrack(name, extra); } catch (_e) { /* tracking never breaks the page */ } }
+    // "Email me the free pages" form, shown at the lock when summary.pdf_enabled is on (off by default).
+    function summaryForm(where) {
+      if (!SUMMARY_PDF) return '';
+      return '<form class="rd-sum" data-where="' + where + '" novalidate>' +
+        '<p class="rd-sum-lead">' + escapeHtml(t('sumLead')) + '</p>' +
+        '<div class="rd-sum-row"><input type="email" name="email" required autocomplete="email" placeholder="' + escapeHtml(t('sumEmail')) + '" aria-label="' + escapeHtml(t('sumEmail')) + '">' +
+        '<input type="text" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true" class="rd-sum-hp">' +
+        '<button type="submit" class="r-btn r-btn-outline">' + escapeHtml(t('sumBtn')) + '</button></div>' +
+        '<p class="rd-sum-msg" role="status" aria-live="polite"></p></form>';
+    }
+    function sumAttr() { try { const a = JSON.parse(localStorage.getItem('kira_attr')); return a && typeof a === 'object' ? a : null; } catch (_e) { return null; } }
+    document.addEventListener('submit', async e => {
+      const f = e.target.closest && e.target.closest('form.rd-sum');
+      if (!f) return;
+      e.preventDefault();
+      const msgEl = f.querySelector('.rd-sum-msg');
+      const btn = f.querySelector('button[type="submit"]');
+      const email = (f.elements.email.value || '').trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msgEl.textContent = t('sumBadEmail'); return; }
+      btn.disabled = true; msgEl.textContent = '';
+      try {
+        const r = await fetch('/api/summary-request', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, slug: data.slug, locale, hp: f.elements.hp.value, attr: sumAttr() }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok) { msgEl.textContent = t('sumDone'); f.elements.email.disabled = true; return; }
+        msgEl.textContent = j.error === 'paused' ? t('sumPaused') : j.error === 'email_invalid' ? t('sumBadEmail') : t('sumErr');
+      } catch (_e) { msgEl.textContent = t('sumErr'); }
+      btn.disabled = false;
+    });
     function renderPreviewFrame(d, currentLocale) {
       const src = '/api/preview-html?slug=' + encodeURIComponent(d.slug) + '&locale=' + encodeURIComponent(currentLocale);
       const cta = PER_REPORT_PURCHASE
@@ -537,7 +569,7 @@
           '<div class="rd-pv-stage"><div class="rd-preview-frame" data-page="0" data-total="' + total + '">' +
             '<iframe src="' + src + '" title="' + escapeHtml(t('previewTitle')) + '" loading="lazy" referrerpolicy="same-origin" width="' + PREVIEW_PAGE_W + '" height="' + (PREVIEW_PAGE_H * PREVIEW_PAGES) + '" scrolling="no"></iframe>' +
             '<div class="rd-pv-lock" hidden><div class="rd-pv-lock-card">' + R.icon('lock') +
-              '<div class="k"></div><h3>' + escapeHtml(t('lockedTitle')) + '</h3><p>' + escapeHtml(t('lockedPage')) + '</p>' + cta + '</div></div>' +
+              '<div class="k"></div><h3>' + escapeHtml(t('lockedTitle')) + '</h3><p>' + escapeHtml(t('lockedPage')) + '</p>' + cta + summaryForm('viewer') + '</div></div>' +
           '</div></div>' +
           '<div class="rd-preview-bar">' +
             '<div class="rd-pv-ctl">' + navBtn(-1, t('prev')) + '<span class="rd-pv-pg">1 / ' + total + '</span>' + navBtn(1, t('next')) +
@@ -773,6 +805,10 @@
           window.kiraCheckout.licenceHtml(d.price, locale) +
           (state.anyLocale ? '<p>' + escapeHtml(t('owned')) + ' (' + escapeHtml((state.ownedLocale || 'en').toUpperCase()) + ')</p>' : '') +
           '<button class="r-btn r-btn-primary r-btn-block" id="buy-btn">' + escapeHtml(t('accessTitle')) + R.icon('arrow') + '</button>' +
+          (d.pack && !state.anyLocale ? '<div class="rd-pack" style="margin-top:14px;padding:12px 14px;border:1px solid var(--border);border-radius:10px">' +
+            '<p style="margin:0 0 4px;font-weight:700;color:var(--text)">' + escapeHtml(t('packTitle')) + ' · <span id="pack-price">$' + d.pack.price + '</span></p>' +
+            '<p class="small" style="margin:0 0 10px">' + escapeHtml(t('packBody').replace('{n}', Number(d.pack.n).toLocaleString('en-US')).replace('{total}', '$' + d.pack.price).replace('{sum}', '$' + (d.pack.reportPrice + d.pack.listPrice))) + '</p>' +
+            '<button class="r-btn r-btn-outline r-btn-block" id="pack-btn" type="button">' + escapeHtml(t('packCta')) + '</button></div>' : '') +
           '<p class="small" style="margin-top:8px">' + escapeHtml(window.kiraCheckout.t('guestNote', locale)) + '</p>' + (window.kiraBuyCopy ? kiraBuyCopy.block('report', { pages: d.pages, exhibits: d.exhibits }) + kiraBuyCopy.why({ hasExhibits: !!d.exhibits }) : '') + incl + subBox + '</div>';
       }
       return '<div class="rd-box rd-access"><h3>' + escapeHtml(t('accessTitle')) + '</h3><p>' + escapeHtml(t('accessBody')) + '</p>' +
@@ -908,9 +944,13 @@
 
       const buyBtn = document.getElementById('buy-btn');
       if (buyBtn) buyBtn.addEventListener('click', () => { buyBtn.disabled = true; startCheckout(d.slug, locale); });
+      const packBtn = document.getElementById('pack-btn');
+      if (packBtn) packBtn.addEventListener('click', () => { packBtn.disabled = true; startCheckout(d.slug, locale, true); });
       window.kiraCheckout.bindLicence(document, (lic) => {
         const pe = document.getElementById('buy-price');
         if (pe) pe.textContent = '$' + window.kiraCheckout.licencePrice(d.price, lic);
+        const pp = document.getElementById('pack-price');
+        if (pp && d.pack) pp.textContent = '$' + window.kiraCheckout.licencePrice(d.pack.price, lic);
       });
       const subscribeBtn = document.getElementById('subscribe-btn');
       if (subscribeBtn) subscribeBtn.addEventListener('click', async () => {
@@ -1030,6 +1070,7 @@
       buyBtn.textContent = PER_REPORT_PURCHASE ? t('accessTitle') + ' — $' + d.price : SUBSCRIPTION ? subCta() : t('requestAccess');
       closeBtn.setAttribute('aria-label', t('close'));
       const foot = modal.querySelector('.unlock-modal-footnote');
+      if (SUMMARY_PDF && foot && !modal.querySelector('form.rd-sum')) foot.insertAdjacentHTML('beforebegin', summaryForm('modal'));
       if (foot) foot.textContent = PER_REPORT_PURCHASE || SUBSCRIPTION ? '' : t('nothingCharged');
       let opener = null;
 
@@ -1061,7 +1102,7 @@
       buyBtn.addEventListener('click', () => {
         if (purchaseState.purchased) { closeModal(); return; }
         if (!PER_REPORT_PURCHASE) { window.location.href = SUBSCRIPTION ? '/' + locale + '/subscription' : WAITLIST_URL; return; }
-        buyBtn.disabled = true;
+        closeModal();   // the EU/UK tick sits in the buy box under the modal: close it so an unticked box can be shown
         startCheckout(d.slug, locale);
       });
     }
