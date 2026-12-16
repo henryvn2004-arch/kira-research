@@ -93,7 +93,7 @@ export async function runTool(name, args, fetchJson = getJson) {
     return text({
       slug: d.slug, title: d.title || d.slug, eyebrow: d.eyebrow || null, country: d.country || null, industry: d.industry || null,
       year: d.year || null, pages: d.pages || null, price_usd: d.price ?? null, published_at: d.published_at || null,
-      locale: d.locale || l, languages: d.availableLocales || [], abstract: d.abstract || null, contents: toc.slice(0, 60),
+      locale: d.locale || l, languages: d.availableLocales || [], abstract: d.abstract || (d.preview && d.preview.lede) || null, contents: toc.slice(0, 60),
       url: `${BASE}/${d.locale || l}/reports/${encodeURIComponent(d.slug)}`,
       note: 'The abstract and the first pages are free to read at the URL; the full report is bought there.',
     });

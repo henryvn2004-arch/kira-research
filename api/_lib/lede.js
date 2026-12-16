@@ -28,3 +28,6 @@ export function cutWords(s, n) {
 }
 
 export const cardText = (s, n) => (s == null || s === '' ? null : cutWords(cleanLede(s), n));
+
+// A preview with text cut from the finished report (lede or paragraphs).
+export const hasPreviewText = (pv) => !!(pv && typeof pv === 'object' && (pv.lede || (Array.isArray(pv.paragraphs) && pv.paragraphs.length)));

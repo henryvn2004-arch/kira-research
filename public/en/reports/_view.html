@@ -944,6 +944,17 @@
 
       const buyBtn = document.getElementById('buy-btn');
       if (buyBtn) buyBtn.addEventListener('click', () => { buyBtn.disabled = true; startCheckout(d.slug, locale); });
+      // Phones: the buy box sits about three screens down, so a bar at the bottom shows the price and jumps to it
+      // (QC 2026-12-16). Hidden on wide screens (css .rd-sticky) and while the buy box itself is on screen.
+      document.querySelectorAll('.rd-sticky').forEach(el => el.remove());
+      if (buyBtn) {
+        const bar = document.createElement('div');
+        bar.className = 'rd-sticky';
+        bar.innerHTML = '<b>$' + escapeHtml(String(d.price)) + '</b><button class="r-btn r-btn-primary" type="button">' + escapeHtml(t('accessTitle')) + '</button>';
+        bar.querySelector('button').addEventListener('click', () => { buyBtn.scrollIntoView({ behavior: 'smooth', block: 'center' }); buyBtn.focus({ preventScroll: true }); });
+        document.body.appendChild(bar);
+        if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => bar.classList.toggle('off', e.isIntersecting))).observe(buyBtn.closest('.rd-access') || buyBtn);
+      }
       const packBtn = document.getElementById('pack-btn');
       if (packBtn) packBtn.addEventListener('click', () => { packBtn.disabled = true; startCheckout(d.slug, locale, true); });
       window.kiraCheckout.bindLicence(document, (lic) => {

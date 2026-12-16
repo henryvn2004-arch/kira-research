@@ -13,7 +13,7 @@
 // ============================================================
 
 import { coverUrls, insightCoverUrls } from './_lib/cover.js';
-import { cardText, cleanLede } from './_lib/lede.js';
+import { cardText, cleanLede, hasPreviewText } from './_lib/lede.js';
 import { sectorOf } from './_lib/sectors.js';
 import { getConfig } from './_lib/config.js';
 import { REPORT_PRICE_DEFAULT, SUBSCRIPTION_MONTH_PRICE } from './_lib/pricing.js';
@@ -288,7 +288,10 @@ export default async function handler(req, res) {
       // Translation content (may be null if no rows)
       title:          translation?.title    || null,
       eyebrow:        translation?.eyebrow  || null,
-      abstract:       translation?.abstract || null,  // public 200-300 word summary, indexed by Google
+      // The stored abstract predates the current report pipeline (77 EN rows, none in JA/KO/ZH) and can contradict the
+      // report's own numbers (dairy-vietnam-2026: $1.4 bn / 38% vs $6 bn / 48% in the report, QC 2026-12-16). The preview
+      // is cut from the finished report, so it wins; the abstract is only a fallback for a report without one.
+      abstract:       hasPreviewText(translation?.preview) ? null : (translation?.abstract || null),
       preview:        translation?.preview && typeof translation.preview === 'object' ? { ...translation.preview, lede: cleanLede(translation.preview.lede) } : (translation?.preview || null),
       toc:            translation?.toc      || [],
       toc_json:       translation?.toc_json       || null, // [{section, page_ref}]
