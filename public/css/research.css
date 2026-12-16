@@ -262,7 +262,14 @@ html.rd-pv-noscroll, html.rd-pv-noscroll body { overflow: hidden; }
 .rd-contents li button { background: none; border: 0; padding: 0; font: inherit; text-align: left; color: var(--text); cursor: pointer; }
 
 .rd-aside { position: sticky; top: 84px; display: grid; gap: 16px; }
-.rd-aside-ph { min-height: 560px; }   /* server-rendered page: reserves the buy box until the script fills it */
+.rd-aside-ph { min-height: 560px; }
+.rd-sticky { display: none; }
+@media (max-width: 900px) {
+  .rd-sticky { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--border); box-shadow: 0 -4px 16px rgba(15,23,42,.08); }
+  .rd-sticky b { font-size: 20px; }
+  .rd-sticky.off { display: none; }
+  body:has(.rd-sticky:not(.off)) { padding-bottom: 72px; }
+}   /* server-rendered page: reserves the buy box until the script fills it */
 .rd-mcover { display: none; }
 .rd-cover { position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 9; background: linear-gradient(160deg, #0F2A5C, #1A66F0); box-shadow: var(--elevation-md); }
 .rd-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
