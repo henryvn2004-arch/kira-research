@@ -8,7 +8,7 @@
     { title: 'Customers', items: [['/en/admin/users', 'Users'], ['/en/admin/leads', 'Leads'], ['/en/admin/waitlist', 'Waitlist'], ['/en/admin/crm', 'CRM']] },
     { title: 'Revenue', items: [['/en/admin/transactions', 'Transactions'], ['/en/admin/funnel', 'Funnel']] },
     { title: 'Content', items: [['/en/admin/reports', 'Reports'], ['/en/admin/insights', 'Insights'], ['/en/admin/topics', 'Topics'], ['/en/admin/transcripts', 'Transcripts'], ['/en/admin/geo', 'GEO'], ['/en/admin/aggregators', 'Aggregators'], ['/en/admin/companies', 'Companies'], ['/en/admin/chains', 'Chains'], ['/en/admin/moves', 'Moves']] },
-    { title: 'Operations', items: [['/en/admin/pipeline', 'Pipeline'], ['/en/admin/health', 'Health'], ['/en/admin/access', 'Admin access'], ['/en/admin/audit', 'Audit'], ['/en/admin/config', 'Settings']] }
+    { title: 'Operations', items: [['/en/admin/ops', 'Operations'], ['/en/admin/pipeline', 'Pipeline'], ['/en/admin/health', 'Health'], ['/en/admin/access', 'Admin access'], ['/en/admin/audit', 'Audit'], ['/en/admin/config', 'Settings']] }
   ];
   var ph = document.getElementById('admin-nav');
   if (!ph) return;

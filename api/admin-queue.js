@@ -23,8 +23,8 @@ const ADMIN_EMAILS         = (process.env.ADMIN_EMAILS || '')
   .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
 const WORK = ['pending', 'en_done', 'ja_done', 'ko_done', 'zh_backfill'];
-const IN_PROGRESS = ['en_in_progress', 'ja_in_progress', 'ko_in_progress', 'zh_in_progress'];
-const PRIOR = { en_in_progress: 'pending', ja_in_progress: 'en_done', ko_in_progress: 'ja_done', zh_in_progress: 'ko_done' };
+const IN_PROGRESS = ['en_in_progress', 'tr_in_progress', 'ja_in_progress', 'ko_in_progress', 'zh_in_progress'];
+const PRIOR = { en_in_progress: 'pending', tr_in_progress: 'en_done', ja_in_progress: 'en_done', ko_in_progress: 'ja_done', zh_in_progress: 'ko_done' };
 const RETRY_TARGETS = new Set(WORK);
 // stuck / stalled thresholds come from owner settings (pipeline.stale_minutes, pipeline.stalled_hours)
 

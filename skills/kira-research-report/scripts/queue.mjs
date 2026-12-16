@@ -28,15 +28,19 @@ const KEY = (process.env.SUPABASE_SERVICE_KEY || process.env.KIRA_SUPABASE_SERVI
 const LANGS = process.env.QUEUE_TARGET_LANGUAGES || 'en,ja,ko,zh';
 
 // picked status → [claim status, stage]; order = pick priority (most advanced first, backfill last)
+// 2026-12-14: JA, KO and ZH translate in parallel in ONE stage `tr` (claim status `tr_in_progress`). en_done is its normal
+// entry; ja_done / ko_done only exist for rows that were in flight under the old sequential flow and now go through `tr` too
+// (the stage skips every language whose file already exists and passes the gates). The old *_in_progress statuses are no
+// longer claimed, but stale ones from before the change are still recovered (PRIOR).
 const ROUTE = [
-  ['ko_done',     'zh_in_progress', 'zh'],
-  ['ja_done',     'ko_in_progress', 'ko'],
-  ['en_done',     'ja_in_progress', 'ja'],
+  ['ko_done',     'tr_in_progress', 'tr'],
+  ['ja_done',     'tr_in_progress', 'tr'],
+  ['en_done',     'tr_in_progress', 'tr'],
   ['pending',     'en_in_progress', 'en'],
   ['zh_backfill', 'zh_in_progress', 'zh_backfill'],
 ];
-const PRIOR = { en_in_progress: 'pending', ja_in_progress: 'en_done', ko_in_progress: 'ja_done', zh_in_progress: 'ko_done' };
-const STAGE_OF = { en_in_progress: 'en', ja_in_progress: 'ja', ko_in_progress: 'ko', zh_in_progress: 'zh' };
+const PRIOR = { en_in_progress: 'pending', tr_in_progress: 'en_done', ja_in_progress: 'en_done', ko_in_progress: 'ja_done', zh_in_progress: 'ko_done' };
+const STAGE_OF = { en_in_progress: 'en', tr_in_progress: 'tr', ja_in_progress: 'ja', ko_in_progress: 'ko', zh_in_progress: 'zh' };
 
 if (!URL || !KEY) { console.error('queue: SUPABASE_URL / SUPABASE_SERVICE_KEY missing'); process.exit(2); }
 
@@ -59,7 +63,7 @@ const secondsSince = (iso) => (iso ? Math.max(0, Math.round((Date.now() - Date.p
 async function recover() {
   const STALE_MIN = await getConfig('pipeline.stale_minutes');
   const cutoff = new Date(Date.now() - STALE_MIN * 60000).toISOString();
-  const rows = await sb(`report_queue?status=in.(en_in_progress,ja_in_progress,ko_in_progress,zh_in_progress)&or=(claimed_at.is.null,claimed_at.lt.${cutoff})&select=*`);
+  const rows = await sb(`report_queue?status=in.(en_in_progress,tr_in_progress,ja_in_progress,ko_in_progress,zh_in_progress)&or=(claimed_at.is.null,claimed_at.lt.${cutoff})&select=*`);
   let n = 0;
   for (const r of rows) {
     const strike2 = /auto-recovered/.test(r.error_log || '');
