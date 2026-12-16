@@ -15,7 +15,7 @@
 // Anything else → the unchanged template, so the client shows "not found" as it did before.
 // ============================================================
 import { coverUrls } from './_lib/cover.js';
-import { cleanLede } from './_lib/lede.js';
+import { cleanLede, hasPreviewText } from './_lib/lede.js';
 const exOf = (tr) => cleanLede(tr.excerpt);
 import { plannedOf } from './_lib/planned.js';
 import { logGeoHit } from './_lib/geo-hits.js';
@@ -36,10 +36,10 @@ async function sb(p) {
 }
 
 const L10N = {
-  en: { execSummary: 'Executive summary', contents: (n) => `Table of contents · ${n} sections`, details: 'Report details', published: 'Published', pages: 'Pages', format: 'Format', glossary: 'Glossary', library: 'Library', insights: 'Insights', soon: 'Coming soon', planned: 'Planned contents', plannedNote: 'Planned before research starts. Page titles can change as the evidence comes in.', answer: 'What this report will answer', team: 'KIRA Research team', moreReport: 'Read the full report', paid: 'The full report is available to subscribers and buyers. The executive summary above is free to read.' },
-  ja: { execSummary: 'エグゼクティブサマリー', contents: (n) => `目次 · ${n} セクション`, details: 'レポート情報', published: '発行', pages: 'ページ数', format: '形式', glossary: '用語集', library: 'ライブラリ', insights: 'インサイト', soon: '近日公開', planned: '予定している構成', plannedNote: '調査を始める前の計画です。調査の結果に応じてページ名が変わることがあります。', answer: 'このレポートで答える問い', team: 'KIRA Research チーム', moreReport: 'レポート全文を読む', paid: 'レポート全文は購読者・購入者向けです。上のエグゼクティブサマリーは無料で読めます。' },
-  ko: { execSummary: '요약', contents: (n) => `목차 · ${n}개 섹션`, details: '보고서 정보', published: '발행', pages: '페이지', format: '형식', glossary: '용어집', library: '라이브러리', insights: '인사이트', soon: '곧 공개', planned: '예정된 구성', plannedNote: '조사를 시작하기 전의 계획입니다. 조사 결과에 따라 페이지 제목이 바뀔 수 있습니다.', answer: '이 보고서가 답하는 질문', team: 'KIRA Research 팀', moreReport: '전체 보고서 보기', paid: '전체 보고서는 구독자와 구매자에게 제공됩니다. 위의 요약은 무료로 읽을 수 있습니다.' },
-  zh: { execSummary: '执行摘要', contents: (n) => `目录 · ${n} 个章节`, details: '报告信息', published: '发布', pages: '页数', format: '格式', glossary: '术语表', library: '资料库', insights: '洞察', soon: '即将发布', planned: '计划章节', plannedNote: '研究开始前的计划，页面标题可能随研究证据调整。', answer: '本报告将回答的问题', team: 'KIRA Research 团队', moreReport: '阅读完整报告', paid: '完整报告面向订阅用户和购买者。上方执行摘要可免费阅读。' },
+  en: { code: 'Code', market: 'Market', industry: 'Industry', year: 'Year', execSummary: 'Executive summary', contents: (n) => `Table of contents · ${n} sections`, details: 'Report details', published: 'Published', pages: 'Pages', format: 'Format', glossary: 'Glossary', library: 'Library', insights: 'Insights', soon: 'Coming soon', planned: 'Planned contents', plannedNote: 'Planned before research starts. Page titles can change as the evidence comes in.', answer: 'What this report will answer', team: 'KIRA Research team', moreReport: 'Read the full report', paid: 'The full report is sold on this page. The executive summary above is free to read.' },
+  ja: { code: 'コード', market: '市場', industry: '業界', year: '年', execSummary: 'エグゼクティブサマリー', contents: (n) => `目次 · ${n} セクション`, details: 'レポート情報', published: '発行', pages: 'ページ数', format: '形式', glossary: '用語集', library: 'ライブラリ', insights: 'インサイト', soon: '近日公開', planned: '予定している構成', plannedNote: '調査を始める前の計画です。調査の結果に応じてページ名が変わることがあります。', answer: 'このレポートで答える問い', team: 'KIRA Research チーム', moreReport: 'レポート全文を読む', paid: 'レポート全文はこのページで購入できます。上のエグゼクティブサマリーは無料で読めます。' },
+  ko: { code: '코드', market: '시장', industry: '산업', year: '연도', execSummary: '요약', contents: (n) => `목차 · ${n}개 섹션`, details: '보고서 정보', published: '발행', pages: '페이지', format: '형식', glossary: '용어집', library: '라이브러리', insights: '인사이트', soon: '곧 공개', planned: '예정된 구성', plannedNote: '조사를 시작하기 전의 계획입니다. 조사 결과에 따라 페이지 제목이 바뀔 수 있습니다.', answer: '이 보고서가 답하는 질문', team: 'KIRA Research 팀', moreReport: '전체 보고서 보기', paid: '전체 보고서는 이 페이지에서 구매할 수 있습니다. 위의 요약은 무료로 읽을 수 있습니다.' },
+  zh: { code: '编号', market: '市场', industry: '行业', year: '年份', execSummary: '执行摘要', contents: (n) => `目录 · ${n} 个章节`, details: '报告信息', published: '发布', pages: '页数', format: '格式', glossary: '术语表', library: '资料库', insights: '洞察', soon: '即将发布', planned: '计划章节', plannedNote: '研究开始前的计划，页面标题可能随研究证据调整。', answer: '本报告将回答的问题', team: 'KIRA Research 团队', moreReport: '阅读完整报告', paid: '完整报告可在本页购买。上方执行摘要可免费阅读。' },
 };
 
 const dateOf = (iso) => (iso ? String(iso).slice(0, 10) : '');
@@ -221,6 +221,7 @@ async function renderReport(req, res, loc, slug) {
   const have = LOCALES.filter((l) => trs.some((r) => r.locale === l));
   const t = L10N[served];
   const pv = tr.preview && typeof tr.preview === 'object' ? tr.preview : {};
+  if (hasPreviewText(pv)) tr.abstract = null;   // the preview is cut from the report itself; see api/library-report.js
   const lede = pv.lede ? cleanLede(String(pv.lede)) : '';
   const url = `${BASE}/${served}/reports/${base.slug}`;
   const desc = lede ? lede.slice(0, 200) : cut(tr.abstract, 200) || 'Market intelligence report from KIRA RESEARCH.';
@@ -246,10 +247,10 @@ async function renderReport(req, res, loc, slug) {
         (published ? `<dt>${esc(t.published)}</dt><dd>${esc(published)}</dd>` : '') +
         (base.pages ? `<dt>${esc(t.pages)}</dt><dd>${esc(base.pages)}</dd>` : '') +
         `<dt>${esc(t.format)}</dt><dd>PDF</dd>` +
-        (base.code ? `<dt>Code</dt><dd>${esc(base.code)}</dd>` : '') +
-        (base.country ? `<dt>Market</dt><dd>${esc(titleCase(base.country))}</dd>` : '') +
-        (base.industry ? `<dt>Industry</dt><dd>${esc(base.industry)}</dd>` : '') +
-        (base.year ? `<dt>Year</dt><dd>${esc(base.year)}</dd>` : '') +
+        (base.code ? `<dt>${esc(t.code)}</dt><dd>${esc(base.code)}</dd>` : '') +
+        (base.country ? `<dt>${esc(t.market)}</dt><dd>${esc(titleCase(base.country))}</dd>` : '') +
+        (base.industry ? `<dt>${esc(t.industry)}</dt><dd>${esc(base.industry)}</dd>` : '') +
+        (base.year ? `<dt>${esc(t.year)}</dt><dd>${esc(base.year)}</dd>` : '') +
       '</dl></section>' +
       (toc.length ? `<section class="rd-sec" id="contents"><h2 class="rd-sec-h">${esc(t.contents(toc.length))}</h2><ol class="rd-contents">${toc.map((r) => `<li><span class="num">${esc(r.num || '')}</span> ${esc(r.name)}</li>`).join('')}</ol></section>` : '') +
       (glossary.length ? `<section class="rd-sec" id="glossary"><h2 class="rd-sec-h">${esc(t.glossary)}</h2><dl class="rd-gloss">${glossary.map((g) => `<div><dt>${esc(g.term)}</dt><dd>${esc(g.definition || '')}</dd></div>`).join('')}</dl></section>` : '') +

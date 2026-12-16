@@ -8,6 +8,18 @@
     if (!st) return;
     put('pr-report', rng(st.report));
     put('pr-transcript', rng(st.transcript));
+    // Transcripts not on sale yet (checkout.transcript_enabled off): no price the reader cannot pay (QC 2026-12-16).
+    if (st.transcript && st.transcript.enabled === false) {
+      const L = (location.pathname.match(/^\/(en|ja|ko|zh)\//) || [, 'en'])[1];
+      const SOON = { en: ['Soon', 'NOT ON SALE YET · SUMMARY FREE TO READ'], ja: ['近日販売', '販売準備中 · 要約は無料で閲覧可'], ko: ['판매 예정', '판매 준비 중 · 요약 무료 열람'], zh: ['即将发售', '尚未发售 · 摘要可免费阅读'] }[L];
+      const el = document.getElementById('pr-transcript');
+      const block = el && el.closest('.price-block');
+      if (block) {
+        const cur = block.querySelector('.currency'); if (cur) cur.remove();
+        el.textContent = SOON[0];
+        const meta = block.querySelector('.price-meta'); if (meta) { meta.removeAttribute('data-i18n'); meta.textContent = SOON[1]; }
+      }
+    }
     put('pr-list', rng(st.list));
     put('cmp-r', st.report && st.report.from);
     put('cmp-t', st.transcript && st.transcript.from);

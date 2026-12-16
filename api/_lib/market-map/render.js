@@ -362,7 +362,7 @@ function buyBox(S, opts) {
 <div id="mm-lic" data-base="${esc(String(p))}"></div><button class="btn" type="button" id="mm-buy">${esc(t.buyBtn(p))}</button><div class="msg" id="mm-msg" role="status"></div>
 <div class="sub" style="margin-top:8px">${esc(t.buyNote(S.built))}</div>
 <div class="sub" style="margin-top:6px">${esc(t.refundLine)} <a href="/${loc}/refund-policy">${esc(t.refundLink)}</a></div>
-<label class="sub" style="margin-top:6px;font-size:12px;display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" class="kc-waiver" style="margin-top:3px;flex:none"> <span>${esc(t.euLine)}</span></label>${mapCtaHtml(opts.bdLists, loc)}</div>`;
+<label class="sub" style="margin-top:6px;font-size:12px;display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" class="kc-waiver" style="margin-top:3px;flex:none"> <span>${esc(t.euLine)}</span></label></div>`;   // no BizDirect link next to a live buy button: it sent buyers away (QC 2026-12-16)
   }
   const msgs = { bad: t.reqBad, ok: t.reqOk, fail: t.reqFail };
   return `<div class="buy" id="buy"><b style="font-size:20px">${esc(t.buyHead(N(n), null))}</b>${cols}
@@ -484,9 +484,9 @@ ${showBrands ? `<figure><h3 class="at">${esc(Ti.brands)}</h3><div class="sub">${
 <a class="cta" href="#buy" data-cta="top">${esc(t.ctaTop(N(n), ctaP))}</a>
 ${sec1}${sec2}${sec3}${sec3b}${sec4}${sec5}${impl}${sec7}
 ${buyBox(S, { ...opts, loc })}
-${listsBlockHtml(opts.bdLists, loc, 'bd-lists mm-bd')}
 ${sec8}
 ${citeHtml(t.citeTitle(seg, cn), S.built, opts.canonical || `${BASE}/${loc}/market-maps/${S.meta?.slug}`, loc)}
+${listsBlockHtml(opts.bdLists, loc, 'bd-lists mm-bd')}
 <div id="report-alert" data-country="${esc(countrySlug(S))}" data-industry=""></div><script src="/js/report-alert.js" defer></script>
 <div class="foot"><span>KIRA Research · Know first. Move first.</span><span>${bdCredit(loc)} · ${esc(t.snap(S.built))}</span></div>
 </main>`;
