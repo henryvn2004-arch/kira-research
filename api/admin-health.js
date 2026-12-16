@@ -135,7 +135,7 @@ export default async function handler(req, res) {
     });
 
     // Batch runner: judged by finished stages, not by a heartbeat (see header comment).
-    const WORK = new Set(['pending', 'en_done', 'ja_done', 'ko_done', 'zh_backfill', 'en_in_progress', 'ja_in_progress', 'ko_in_progress', 'zh_in_progress']);
+    const WORK = new Set(['pending', 'en_done', 'ja_done', 'ko_done', 'zh_backfill', 'en_in_progress', 'tr_in_progress', 'ja_in_progress', 'ko_in_progress', 'zh_in_progress']);
     const work_left = queue.filter(r => WORK.has(r.status)).length;
     const runnerH = lastOk[0] ? hoursSince(lastOk[0].at) : null;
     const STALLED_H = await getConfig('pipeline.stalled_hours');

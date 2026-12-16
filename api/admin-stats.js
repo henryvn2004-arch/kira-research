@@ -70,8 +70,8 @@ function tally(rows, field) {
 // The queue lives in Postgres (report_queue + report_queue_events, migration 031);
 // the runner logs one event per stage. Returns null if the tables are unreadable so
 // the dashboard simply hides the card. Cached 60 s per warm instance.
-const WORK_STATES = new Set(['pending', 'en_done', 'ja_done', 'ko_done', 'zh_backfill', 'en_in_progress', 'ja_in_progress', 'ko_in_progress', 'zh_in_progress']);
-const IN_PROGRESS = new Set(['en_in_progress', 'ja_in_progress', 'ko_in_progress', 'zh_in_progress']);
+const WORK_STATES = new Set(['pending', 'en_done', 'ja_done', 'ko_done', 'zh_backfill', 'en_in_progress', 'tr_in_progress', 'ja_in_progress', 'ko_in_progress', 'zh_in_progress']);
+const IN_PROGRESS = new Set(['en_in_progress', 'tr_in_progress', 'ja_in_progress', 'ko_in_progress', 'zh_in_progress']);
 // stuck / stalled thresholds come from owner settings (pipeline.stale_minutes, pipeline.stalled_hours)
 let pipelineCache = { at: 0, value: null };
 

@@ -15,20 +15,24 @@ This prompt is **machine-agnostic**: it derives its working directory from git, 
 **1 fire = 1 row, carried through every stage to `done`** (Step 6 chains the stages, 2026-10-07). Each stage is still its own claim + archive save, so a fire that dies mid-way leaves the row at the last finished stage and the next fire resumes it. Three stages per row before publish (four when `target_languages` includes `zh` — Phase S4):
 
 ```
-target_languages without zh (legacy "en,ja,ko"):
-pending → [Fire A: EN gen] → en_done → [Fire B: JA translate] → ja_done → [Fire C: KO translate + publish] → done
+target_languages with zh (default "en,ja,ko,zh"):
+pending → [Stage A: EN gen] → en_done → [Stage T: JA + KO + ZH translate IN PARALLEL, then publish all 4] → done
 
-target_languages with zh (default "en,ja,ko,zh" since 2026-10-05):
-pending → [Fire A] → en_done → [Fire B] → ja_done → [Fire C: KO translate, NO publish] → ko_done → [Fire D: ZH translate + publish all 4] → done
+target_languages without zh (legacy "en,ja,ko"):
+pending → [Stage A] → en_done → [Stage T: JA + KO in parallel, then publish en ja ko] → done
 
 ZH backfill of an already-published report (owner sets status zh_backfill):
-zh_backfill → [Fire E: ZH translate + publish ZH only, en/ja/ko untouched] → done
-                                                                              ↘ error (any fire)
+zh_backfill → [Stage E: ZH translate + publish ZH only, en/ja/ko untouched] → done
+                                                                              ↘ error (any stage)
+
+In flight from the old sequential flow (still honoured): ja_done / ko_done → Stage T too (it skips every language whose file already exists and passes its gate).
 ```
+
+*Changed 2026-12-14:* the JA, KO and ZH translations all read only `en.html` (JA does not feed KO, KO does not feed ZH), so they now run as three subagents at the same time in ONE stage (`tr`, claim status `tr_in_progress`) instead of three stages one after another. The old Stage B (JA), C (KO) and D (ZH + publish) no longer exist as separate stages; their procedures (Steps 4, 5, 5Z) are reused by Stage T as the per-language prompt and gate.
 
 Why split: a single fire that did EN + JA + KO + publish was running 60-150 min on heavy topics. JA and KO translation subagents are **output-cap bound** (a 67KB en.html ≈ 18K tokens, sat trên Sonnet's 32K per-response output cap). Splitting per locale + chunking the translation per top-level `<div class="page">` (Section 4 + 5 below) makes each fire <30 min and survivable.
 
-Each stage runs in a fresh subagent with the chunked per-page protocol, so the fire's own context stays small even when it chains four stages. A full four-language report takes about 60–100 minutes. Throughput = number of Routine fires per day (`cloud_routine.md`).
+Each stage runs in fresh subagents with the chunked per-page protocol, so the fire's own context stays small. A full four-language report now takes about 45–90 minutes (EN gen, then the slowest of the three translations). Throughput = number of Routine fires per day (`cloud_routine.md`).
 
 ---
 
@@ -39,9 +43,8 @@ The cron fire itself (this orchestrating session) runs on the account-default mo
 | Stage | Subagent work | `model` to pass | Time cap | Why |
 |---|---|---|---|---|
 | A (EN gen) | Step 3 | **`opus`** | 90 min | EN report is the sellable product — synthesis depth matters, keep top model |
-| B (JA translate) | Step 4 | **`opus`** | 75 min | Owner, 2026-10-07: the whole pipeline runs on Opus; JA/KO/ZH buyers read the translation, not the EN |
-| C (KO translate) | Step 5 | **`opus`** | 75 min | Same as JA |
-| D (ZH translate + publish) / E (ZH backfill) | Step 5Z | **`opus`** | 75 min | Same as JA; same chunked per-page protocol |
+| T (JA + KO + ZH translate, in parallel) | Steps 4.2 / 5.1 / 5Z.1, three subagents started in ONE message with `run_in_background: true` | **`opus`** (all three) | **90 min** for the whole stage (the slowest language) | Owner, 2026-10-07: the whole pipeline runs on Opus; JA/KO/ZH buyers read the translation, not the EN. Each language is its own subagent, so the per-language output-cap protection (chunked per-page) is unchanged |
+| E (ZH backfill) | Step 5Z | **`opus`** | 75 min | Same chunked per-page protocol, one subagent |
 
 Stale-claim threshold (Step 0.5) stays 150 min — above every cap.
 
@@ -103,7 +106,7 @@ fire automatically reclaims any orphaned slug.
 
 `queue.mjs recover` finds rows whose status ends in `_in_progress` AND `claimed_at` is empty OR older than **150 minutes** (well above the 90-min EN stage timeout).
 
-- **Strike-1** (error_log does NOT contain `auto-recovered`): revert to the prior stage (`en_in_progress`→`pending`, `ja_in_progress`→`en_done`, `ko_in_progress`→`ja_done`, `zh_in_progress`→`ko_done`, or `zh_backfill` when the row carries the `zh-backfill` token / a filled `output_paths`), clear `claimed_at`, append `auto-recovered <iso>` to `error_log`.
+- **Strike-1** (error_log does NOT contain `auto-recovered`): revert to the prior stage (`en_in_progress`→`pending`, `tr_in_progress`→`en_done` — languages already saved to the archive are reused by the next Stage T run —, old-flow `ja_in_progress`→`en_done`, `ko_in_progress`→`ja_done`, `zh_in_progress`→`ko_done`, or `zh_backfill` when the row carries the `zh-backfill` token / a filled `output_paths`), clear `claimed_at`, append `auto-recovered <iso>` to `error_log`.
 - **Strike-2** (already recovered once, stuck again): real bug. Status → `error`, note `second-strike auto-recover skipped`, left for manual review.
 
 Idempotent: nothing stale → `recovered=0`. No commit is involved.
@@ -171,6 +174,18 @@ node skills/kira-research-report/scripts/review-moves.mjs apply <temp-file.json>
 
 ---
 
+## Step 0.9: Catch up missing cover images (2026-12-14)
+
+A cover that failed earlier (e.g. the OpenAI credit ran out: 20 reports published 2026-12-05 to 12-14 had none) is never retried by the publish step, and the commentary insights are written without one. When `OPENAI_API_KEY` is set, run in the background while Step 1 onwards continues:
+
+```bash
+node skills/kira-research-report/scripts/backfill-covers.mjs --limit 6 --jobs 2
+```
+
+It draws covers for published reports without `cover_url` first, then insights (newest first), at most 6 per fire. Not fatal: note `covers: <ok>/<tried>` (or the error) in the fire summary and never fail the row over it. Skip silently when the key is missing.
+
+---
+
 ## Step 1: Find work — stage routing
 
 Step 1 and Step 2 are ONE command, because claiming is an atomic compare-and-swap in the database:
@@ -179,17 +194,17 @@ Step 1 and Step 2 are ONE command, because claiming is an atomic compare-and-swa
 node skills/kira-research-report/scripts/queue.mjs next --model opus
 ```
 
-It picks the most-advanced row (`ko_done` > `ja_done` > `en_done` > `pending` > `zh_backfill`; inside a status: highest `priority`, then oldest) and prints ONE JSON line `{id, topic, country, industry, year, target_languages, stage, picked_status, claim_status, output_paths, error_log, has_zh}`, or `none`.
+It picks the most-advanced row (`ko_done` > `ja_done` > `en_done` > `pending` > `zh_backfill`; inside a status: highest `priority`, then oldest; `ko_done`/`ja_done` are leftovers of the old sequential flow) and prints ONE JSON line `{id, topic, country, industry, year, target_languages, stage, picked_status, claim_status, output_paths, error_log, has_zh}`, or `none`.
 
 1. `none` → output `No work in queue` and EXIT cleanly.
-2. `stage` = `zh` with `picked_status` `ko_done` → **Stage D**; `zh_backfill` → **Stage E**; `ko` → **Stage C**; `ja` → **Stage B**; `en` → **Stage A**.
-3. `has_zh` is `HAS_ZH` (Stage C branches on it).
+2. `stage` = `tr` (claimed from `en_done`, `ja_done` or `ko_done`) → **Stage T**; `zh_backfill` → **Stage E**; `en` → **Stage A**.
+3. `has_zh` is `HAS_ZH` (Stage T translates ZH only when true).
 
 The row is already claimed (`claim_status`, `claimed_at` set, an event logged); skip the old Step 2 below. Pass the model the stage will use (see Model routing) so the Pipeline page shows it.
 
-**Why most-advanced first**: drains rows toward `done` instead of starting new EN gens while half-done rows sit around. Also gives a natural pipeline — once steady-state, every 4 consecutive fires complete 1 four-language report (3 for legacy `en,ja,ko` rows). Backfill is lowest priority: it only uses fires the new-report pipeline leaves idle.
+**Why most-advanced first**: drains rows toward `done` instead of starting new EN gens while half-done rows sit around. A new report is two stages: A, then T. Backfill is lowest priority: it only uses fires the new-report pipeline leaves idle.
 
-**`zh` in `target_languages`** = the comma-split list contains `zh` (e.g. `"en,ja,ko,zh"`). Read it once here as `HAS_ZH=true|false`; Stage C branches on it.
+**`zh` in `target_languages`** = the comma-split list contains `zh` (e.g. `"en,ja,ko,zh"`). Read it once here as `HAS_ZH=true|false`; Stage T branches on it.
 
 **Status values in `report_queue`** (no DB constraint; keep the strings exact):
 
@@ -198,15 +213,14 @@ The row is already claimed (`claim_status`, `claimed_at` set, an event logged); 
 | `pending` | not yet started |
 | `hold` | parked by the owner; the runner never picks it. Flip to `pending` to release |
 | `en_in_progress` | a fire is generating EN (or claimed and died — see `claimed_at`) |
-| `en_done` | EN HTML+PDF generated + saved to the private archive; awaiting JA |
-| `ja_in_progress` | a fire is translating JA (or claimed and died) |
-| `ja_done` | JA HTML+PDF generated + saved to the private archive; awaiting KO (+ publish when no `zh`) |
-| `ko_in_progress` | a fire is translating KO (+ publishing when no `zh`) (or claimed and died) |
-| `ko_done` | (`zh` rows only) KO HTML generated + saved to the private archive, nothing published yet; awaiting ZH + publish |
-| `zh_in_progress` | a fire is translating ZH + publishing (Fire D), or backfilling ZH (Fire E) (or claimed and died) |
+| `en_done` | EN HTML+PDF generated + saved to the private archive; awaiting Stage T (JA + KO + ZH in parallel, then publish) |
+| `tr_in_progress` | a fire is running Stage T: three translation subagents in parallel, then publish (or claimed and died; recovery goes back to `en_done`) |
+| `ja_done` / `ko_done` | (legacy, old sequential flow) JA resp. KO saved to the private archive; nothing new is written to these statuses, but rows already there are picked up by Stage T, which skips the languages already present |
+| `ja_in_progress` / `ko_in_progress` | (legacy) never claimed any more; only a stale one from before 2026-12-14 can still exist and is recovered by Step 0.5 |
+| `zh_in_progress` | a fire is backfilling ZH (Stage E) (or claimed and died); legacy: old-flow ZH + publish |
 | `zh_backfill` | already-published report queued for a ZH-only backfill (set by the owner; `target_languages` gets `,zh` appended, `error_log` gets the `zh-backfill` marker, `output_paths` stays filled; `queue.mjs next` adds the marker itself) |
 | `done` | every language in `target_languages` + Supabase published; terminal success |
-| `error` | a stage failed (or strike-2 auto-recovery escalated); see `error_log`; terminal failure (manual reset to `pending` / `en_done` / `ja_done` / `ko_done` / `zh_backfill` to retry) |
+| `error` | a stage failed (or strike-2 auto-recovery escalated); see `error_log`; terminal failure (manual reset to `pending` / `en_done` / `zh_backfill` to retry; `en_done` re-runs only the translations that are missing) |
 | `in_progress` | (legacy) treat as `error` and skip — old single-fire-all-stages format |
 
 **Companion column `claimed_at`** (Phase Q.4): ISO 8601 UTC timestamp set
@@ -226,7 +240,7 @@ Nothing to do here. The claim is atomic (`UPDATE … WHERE status = <picked stat
 
 ---
 
-## Step 2.5 (every stage except A): restore the row's saved artifacts
+## Step 2.5 (every stage except A, including Stage T): restore the row's saved artifacts
 
 A fresh session has no `outputs/` folder (it is git-ignored). Before any stage past A, fetch what the earlier fires saved:
 
@@ -300,11 +314,37 @@ node skills/kira-research-report/scripts/archive-batch.mjs push ${id} --msg "bat
 node skills/kira-research-report/scripts/queue.mjs advance ${id} en_done --model opus
 ```
 
-Go to Step 6 (summary), which chains to JA.
+Go to Step 6 (summary), which chains to Stage T (JA + KO + ZH in parallel).
 
 ---
 
-## Step 4 (Stage B only): JA translate (chunked)
+## Step 4T (Stage T only): JA + KO + ZH in parallel, then publish
+
+**Inputs:** Step 2.5 has restored the row's folder. `LANGS_T` = `ja ko` plus `zh` when `HAS_ZH`. `PAGE_COUNT` of en.html comes from §4.1 (same 8-80 bounds). `PUBLISH_LANGS` = `en ` + `LANGS_T`.
+
+**T.1 — Reuse what exists (idempotent re-run).** For each language in `LANGS_T`, if `${id}/<lang>.html` already exists (restored from the archive after an earlier fire, or an old-flow `ja_done` / `ko_done` row), run that language's validation gate (§4.3 JA, §5.2 KO, §5Z.2 ZH) on the HTML alone (a missing PDF is fine: 5.3b renders it). Passes → the language is `DONE`, do not translate it again. Fails or file absent → it is `TODO` (the subagent overwrites the file; its shell Write replaces any partial). All languages `DONE` → skip to T.4.
+
+**T.2 — Spawn all `TODO` languages at once.** In ONE message, make one `Agent` call per `TODO` language (two or three calls together), each with `subagent_type: "general-purpose"`, `model: "opus"` and `run_in_background: true`. The prompt of each is the per-language prompt below (JA §4.2, KO §5.1, ZH §5Z.1); each subagent writes ONLY its own `${id}/<lang>.html` + `${id}/<lang>.pdf`. They never read each other's output. Wait for the completion notices.
+
+**T.3 — Wait, then gate each language.** **Hard time cap for the whole stage: 90 minutes** from the spawn (the slowest language decides). As each subagent returns, run its gate (§4.3 JA, §5.2 KO, §5Z.2 ZH, unchanged, including the PDF checks). A language that has not returned by the cap is stopped and counts as failed with `<lang> translate timeout 90m`. When all are done, build `FAILED` = the languages whose gate failed, each with its reason (e.g. `ja page count 15/22`, `zh source tag drift`).
+
+- **`FAILED` non-empty** → keep what passed. Save to the private archive (passed languages and partial files), then fail the row with a message that names every failed language and its reason:
+
+  ```bash
+  node skills/kira-research-report/scripts/archive-batch.mjs push ${id} --msg "batch: partial translations for ${id} (ok: <langs>; failed: <langs>)"
+  node skills/kira-research-report/scripts/queue.mjs fail ${id} "T: failed ja (page count 15/22); ko ok; zh ok" --model opus
+  ```
+
+  Nothing is published. A retry (the admin Pipeline button "Retry translations", or status reset to `en_done`) re-runs Stage T and, by T.1, redoes only the failed languages.
+- **`FAILED` empty** → T.4.
+
+**T.4 — Archive, publish, finish.** Publish all languages through §5.3 with `PUBLISH_LANGS="en ja ko zh"` (`"en ja ko"` for rows without `zh`), exactly as before (5.3a-5.3d; 5.3d does the archive push, the commit message `batch: complete ${id} (EN+JA+KO+ZH, published)` resp. `(EN+JA+KO, published)`, and `queue.mjs advance ${id} done`). The ZH tuple uses the zh `<title>`, `naming.eyebrow.zh` and the preview / toc of zh.html like the other locales. Go to Step 6.
+
+The three per-language procedures follow. Their "Stage B / C / D" and "Fire" wording is historical: read it as "this language inside Stage T". Their own 75-min caps are replaced by the 90-min stage cap above, and their own queue advances (`ja_done`, `ko_done`) and separate publish are NOT run: T.3 / T.4 do that once for all languages.
+
+---
+
+## Step 4 (JA translation procedure, used by Stage T): chunked
 
 The EN HTML at `skills/kira-research-report/outputs/batch/${id}/en.html` is the input. We split it into pages, translate per-page, and re-assemble. **This avoids the single-Write output-cap that crashed `2026-vn-fintech`.**
 
@@ -346,7 +386,7 @@ Spawn ONE subagent for JA translation **with `model: "opus"`** (see Model routin
 >
 > Pre-Write each page: confirm publisher aliases inside source tags are NOT translated (`[Kira estimates]` must NOT become `[KIRA推計]`; `[BPS 2024]` must NOT become `[インドネシア統計庁 2024]`). Inline English descriptive clauses inside tags (e.g. `[Kira estimates · computed from active-user-share above]`) MAY have the descriptive tail translated to Japanese while preserving the `[<Alias>` prefix — the alias still resolves against the SOURCE KEY.
 
-**Hard time cap: 75 minutes** (longer reports = more page chunks). If subagent has not returned by then → failure path with `error_log: JA translate timeout 75m`. Partial ja.html (if exists) stays on disk for inspection.
+**Time cap:** the 90-minute Stage T cap (Step 4T, T.3) applies to the whole stage; a JA subagent that has not returned by then is stopped and reported as `ja translate timeout 90m`. Partial ja.html stays on disk for inspection.
 
 ### 4.3 — Parent-side validation gate (post-return)
 
@@ -358,20 +398,11 @@ Spawn ONE subagent for JA translation **with `model: "opus"`** (see Model routin
    - **Fail-gate**: a publisher alias itself was Japanized (e.g. `[BPS 2024]` → `[インドネシア統計庁 2024]`), or any EN alias disappeared entirely.
 5. **Font shell (the PDF renderer has no CJK system fonts):** `grep -c 'Noto+Sans+JP' ja.html` must be ≥ 1 and `<html lang="ja"` present; if the inlined CSS has no `--font-cjk`, `'Noto Sans JP'` must also appear in the font stacks (translator_jp.md §0). Missing → fix the shell and re-render; never publish a PDF of boxes. Quick look: `pdftoppm -r 40 -f 4 -l 4 -png ja.pdf /tmp/p4` and open it.
 
-If any check fails → failure path. Otherwise:
-
-- Save to the private archive, then advance the queue to `ja_done` (this also clears `claimed_at`):
-
-```bash
-node skills/kira-research-report/scripts/archive-batch.mjs push ${id} --msg "batch: JA done for ${id}"
-node skills/kira-research-report/scripts/queue.mjs advance ${id} ja_done --model opus
-```
-
-Go to Step 6, which chains to KO.
+If any check fails → this language is `FAILED` (Step 4T, T.3). If all pass the language is OK; the archive save and the queue advance happen once for all languages in T.3 / T.4 (never `advance … ja_done` any more).
 
 ---
 
-## Step 5 (Stage C only): KO translate (+ auto-publish when no `zh`)
+## Step 5 (KO translation procedure, used by Stage T; the publish step 5.3 is shared)
 
 ### 5.1 — KO chunked translation
 
@@ -381,20 +412,11 @@ Forbidden-term grep for KO swaps the JP-specific transliterations for KO-specifi
 
 ### 5.2 — KO validation gate (same as 4.3 with ja→ko; check 5 uses `Noto+Sans+KR`, `lang="ko"` and `'Noto Sans KR'`)
 
-If it fails → failure path. If it passes:
-
-- **`HAS_ZH` (row's `target_languages` contains `zh`)** → Fire C ends here, **nothing is published** (all 4 languages go live together in Fire D). Save to the private archive, advance the queue to `ko_done`, go to Step 6:
-
-  ```bash
-  node skills/kira-research-report/scripts/archive-batch.mjs push ${id} --msg "batch: KO done for ${id}"
-  node skills/kira-research-report/scripts/queue.mjs advance ${id} ko_done --model opus
-  ```
-
-- **No `zh`** (legacy `en,ja,ko` rows) → proceed to 5.3 publish with `PUBLISH_LANGS="en ja ko"`. Do NOT save yet — publish in the same fire (5.3d saves).
+If it fails → this language is `FAILED` (Step 4T, T.3). If it passes the language is OK; nothing is published or advanced here. Stage T publishes all languages together in T.4 via 5.3 (`PUBLISH_LANGS="en ja ko zh"`, or `"en ja ko"` for rows without `zh`).
 
 ### 5.3 — Auto-publish to Supabase
 
-This is the original Step 6a/6b/6c/6d from pre-Q.1, generalized to a locale list (Phase S4). Reproduced here for self-containment. Used by Fire C (no `zh`, `PUBLISH_LANGS="en ja ko"`) and Fire D (`PUBLISH_LANGS="en ja ko zh"`). Fire E (ZH backfill) publishes through **5Z.4** instead — it must not touch `living_reports` or the other locales.
+This is the original Step 6a/6b/6c/6d from pre-Q.1, generalized to a locale list (Phase S4). Reproduced here for self-containment. Used by Stage T (`PUBLISH_LANGS="en ja ko zh"`, or `"en ja ko"` for rows without `zh`). Fire E (ZH backfill) publishes through **5Z.4** instead — it must not touch `living_reports` or the other locales.
 
 Every write below is idempotent per `(report, locale)`: the SQL upserts on `living_reports.slug` and `report_translations (report_id, locale)`, and the Storage uploads use `x-upsert: true`. Re-running a publish (after a partial failure, or for one extra locale) overwrites, never duplicates.
 
@@ -437,7 +459,7 @@ SELECT new_report.id, t.locale, t.title, t.eyebrow, t.preview::jsonb, t.toc::jso
        new_report.id::text || '/' || t.locale || '.pdf',
        'published', now()
 FROM new_report
-CROSS JOIN (VALUES ('en', ...), ('ja', ...), ('ko', ...), ('zh', ...)) AS t(locale, title, eyebrow, preview, toc)  -- one tuple per locale in PUBLISH_LANGS ('zh' only in Fire D)
+CROSS JOIN (VALUES ('en', ...), ('ja', ...), ('ko', ...), ('zh', ...)) AS t(locale, title, eyebrow, preview, toc)  -- one tuple per locale in PUBLISH_LANGS ('zh' only when the row has zh)
 ON CONFLICT (report_id, locale) DO UPDATE SET
   title = EXCLUDED.title, eyebrow = EXCLUDED.eyebrow,
   preview = EXCLUDED.preview, toc = EXCLUDED.toc,
@@ -472,7 +494,7 @@ done
 Then upload with the helper:
 
 ```bash
-for loc in ${PUBLISH_LANGS}; do   # "en ja ko" (Fire C) or "en ja ko zh" (Fire D)
+for loc in ${PUBLISH_LANGS}; do   # "en ja ko" (row without zh) or "en ja ko zh"
   node skills/kira-research-report/scripts/upload-pdf.mjs \
     "skills/kira-research-report/outputs/batch/${id}/${loc}.pdf" \
     "${REPORT_ID}" \
@@ -635,8 +657,8 @@ Stores the plain text of `en/ja/ko/zh.html` in `content_fulltext_reports` (reads
 **5.3d — Save to the private archive, then finalize the queue row.**
 
 ```bash
-node skills/kira-research-report/scripts/archive-batch.mjs push ${id} --msg "batch: complete ${id} (EN+JA+KO, published)"      # Fire C
-# Fire D (use instead): --msg "batch: complete ${id} (EN+JA+KO+ZH, published)"
+node skills/kira-research-report/scripts/archive-batch.mjs push ${id} --msg "batch: complete ${id} (EN+JA+KO, published)"      # row without zh
+# row with zh (use instead): --msg "batch: complete ${id} (EN+JA+KO+ZH, published)"
 # --paths = one reports-pdfs/<report_id>/<locale>.pdf per locale in PUBLISH_LANGS, pipe-separated
 node skills/kira-research-report/scripts/queue.mjs advance ${id} done --paths "reports-pdfs/<report_id>/en.pdf|reports-pdfs/<report_id>/ja.pdf|reports-pdfs/<report_id>/ko.pdf|reports-pdfs/<report_id>/zh.pdf" --model opus
 ```
@@ -647,14 +669,14 @@ Keep the `batch: complete ${id} (` prefix exactly: throughput is measured with `
 
 ---
 
-## Step 5Z (Stage D and Stage E): ZH translate + publish
+## Step 5Z (ZH translation procedure, used by Stage T and Stage E): ZH translate + publish
 
-Stage D = a `ko_done` row (new report; EN/JA/KO are saved to the private archive, nothing published yet) → translate ZH, then publish all four languages via 5.3. Stage E = a `zh_backfill` row (report already published in EN/JA/KO) → translate ZH, then publish ZH only via 5Z.4. **Steps 5Z.0-5Z.2 (inputs, translation, validation) are identical for D and E; only the publish branch (5Z.3) differs.**
+In Stage T the ZH subagent and gate (5Z.0-5Z.2) run in parallel with JA and KO and publishing is done once by T.4 (5.3); 5Z.3 below is only about Stage E. Stage E = a `zh_backfill` row (report already published in EN/JA/KO) → translate ZH, then publish ZH only via 5Z.4. **Steps 5Z.0-5Z.2 (inputs, translation, validation) are identical for T and E; only the publish branch (5Z.3) differs.**
 
 ### 5Z.0 — Inputs (Stage E pre-checks)
 
 - `skills/kira-research-report/outputs/batch/${id}/en.html` must exist (Step 2.5 restores it from the private archive). Missing → failure path with `error_log: en.html missing for zh stage`.
-- Stage E only: `REPORT_ID` = the UUID segment of the first path in the row's `output_paths` (`reports-pdfs/<report_id>/en.pdf`). If `output_paths` is empty, look the report up by `naming.json`'s `slug` (`SELECT id FROM living_reports WHERE slug = …`). Neither available → failure path with `error_log: zh backfill: report_id unknown`. Never create a new `living_reports` row in Stage E.
+- Stage E only (in Stage T there is no `report_id` yet; 5.3a creates it): `REPORT_ID` = the UUID segment of the first path in the row's `output_paths` (`reports-pdfs/<report_id>/en.pdf`). If `output_paths` is empty, look the report up by `naming.json`'s `slug` (`SELECT id FROM living_reports WHERE slug = …`). Neither available → failure path with `error_log: zh backfill: report_id unknown`. Never create a new `living_reports` row in Stage E.
 - Count `PAGE_COUNT` on en.html exactly as §4.1 (same 8-80 bounds).
 
 ### 5Z.1 — ZH chunked translation
@@ -668,7 +690,7 @@ Spawn ONE `general-purpose` subagent **with `model: "opus"`** (see Model routing
 
 Same chunked protocol (one Write for the shell, one Edit per top-level page, `<div class="page[" ]`), same PDF render (body `{"html": <zh.html>, "filename": "zh.pdf"}` via `scripts/render-one.mjs`), output `${id}/zh.html` + `${id}/zh.pdf`.
 
-**Hard time cap: 75 minutes.** Not returned by then → failure path with `error_log: ZH translate timeout 75m`. Partial zh.html stays on disk.
+**Time cap:** Stage E 75 minutes (`ZH translate timeout 75m` → failure path). In Stage T the 90-minute stage cap of Step 4T applies instead. Partial zh.html stays on disk.
 
 ### 5Z.2 — ZH validation gate (post-return)
 
@@ -699,7 +721,7 @@ Any other check failing → failure path (`error_log: zh page count Y/X`, `zh so
 
 ### 5Z.3 — Publish branch
 
-- **Stage D** → run **5.3** (5.3a-5.3d) with `PUBLISH_LANGS="en ja ko zh"`. The ZH tuple: `title` ← zh `<title>`, `eyebrow` ← `naming.eyebrow.zh`, `preview` / `toc` from zh.html, exactly like the other locales. Commit message `batch: complete ${id} (EN+JA+KO+ZH, published)`.
+- **Stage T** → not here: T.4 runs **5.3** with `PUBLISH_LANGS="en ja ko zh"` once every language passed (ZH tuple: `title` ← zh `<title>`, `eyebrow` ← `naming.eyebrow.zh`, `preview` / `toc` from zh.html).
 - **Stage E** → run **5Z.4** below.
 
 ### 5Z.4 — ZH-only publish (Stage E backfill)
@@ -745,14 +767,15 @@ node skills/kira-research-report/scripts/queue.mjs advance ${id} done --paths "<
 ```
 KIRA batch fire complete.
   ID: ${id}
-  Stage advanced: <pending→en_done | en_done→ja_done | ja_done→done | ja_done→ko_done | ko_done→done | zh_backfill→done>
+  Stage advanced: <pending→en_done | en_done→done (Stage T) | zh_backfill→done | Stage T failed: en_done→error>
   Topic: ${topic}
-  Status now: <en_done | ja_done | ko_done | done>
+  Status now: <en_done | done | error>
   Published locales: <none | en ja ko | en ja ko zh | zh (backfill)>
-  Next pending: ${count} pending + ${count} en_done + ${count} ja_done + ${count} ko_done + ${count} zh_backfill in queue
+  Translated in parallel: <ja ko zh | ja ko | reused: <langs>>
+  Next pending: ${count} pending + ${count} en_done + ${count} zh_backfill in queue (+ legacy ja_done / ko_done)
 ```
 
-**Chain to the next stage (2026-10-07).** If the row is not yet `done` (status `en_done`, `ja_done` or `ko_done`), claim its next stage with `node skills/kira-research-report/scripts/queue.mjs next --id ${id} --model opus` (only this row; `none` means another fire took it, so stop) and continue at the step for that stage. Stop chaining when the row reaches `done`, when a stage fails (Step 7), or when the fire has run more than 150 minutes (leave the row at its finished stage; the next fire resumes it). Print the summary block once per stage. Never pick up a second row in the same fire.
+**Chain to the next stage (2026-10-07).** If the row is not yet `done` (status `en_done`, or a legacy `ja_done` / `ko_done`), claim its next stage (Stage T) with `node skills/kira-research-report/scripts/queue.mjs next --id ${id} --model opus` (only this row; `none` means another fire took it, so stop) and continue at the step for that stage. Stop chaining when the row reaches `done`, when a stage fails (Step 7), or when the fire has run more than 150 minutes (leave the row at its finished stage; the next fire resumes it). A normal new report is two chained stages: A, then T. Print the summary block once per stage. Never pick up a second row in the same fire.
 
 **Push conflicts.** Several fires can now be in flight on different rows. `archive-batch.mjs push` fetches `kira-pipeline` `main` and retries up to 4 times when another fire pushed first, so there is nothing to do by hand; each fire only writes its own `report-archive/batch/<id>/` folder.
 
@@ -764,10 +787,10 @@ Mark the row failed (status `error`, `claimed_at` cleared, `error_log` set, a fa
 
 ```bash
 node skills/kira-research-report/scripts/queue.mjs fail ${id} "<stage + one-line reason>" --model <model>
-# e.g. "EN gen timeout 90m" · "JA section count 15/22" · "KO render-pdf 500" · "ZH translate timeout 75m"
+# e.g. "EN gen timeout 90m" · "T: failed ja (page count 15/22); ko ok; zh ok" · "T: failed ko (render-pdf 500)" · "ZH translate timeout 75m" (Stage E)
 ```
 
-For a Stage E row the existing `zh-backfill` token is kept automatically and `output_paths` is untouched (the EN/JA/KO paths are still live); for a partial failure that DID produce PDFs, add `--paths "<what exists>"`. Optionally `node skills/kira-research-report/scripts/archive-batch.mjs push ${id} --msg "batch: error on ${id} stage <A|B|C|D|E>"` to keep the partial HTML for inspection.
+For a Stage E row the existing `zh-backfill` token is kept automatically and `output_paths` is untouched (the EN/JA/KO paths are still live); for a partial failure that DID produce PDFs, add `--paths "<what exists>"`. Optionally `node skills/kira-research-report/scripts/archive-batch.mjs push ${id} --msg "batch: error on ${id} stage <A|T|E>"` to keep the partial HTML for inspection.
 
 Print 1-line error summary + exit.
 
@@ -782,14 +805,15 @@ Print 1-line error summary + exit.
 | `/api/render-pdf` returns 401 | PDF_RENDER_SECRET missing or wrong. Set status=error with `render-pdf 401 (check env)`. |
 | Skill fails at orchestrator (no blueprint match) | Topic is malformed. status=error with `no route from orchestrator`. |
 | Translator overflows page char cap | Per translator_jp/ko/zh.md, trim padding + adverbs; if still over, drop a `<strong>` not a number/source tag. Validation gate doesn't enforce char caps — that's the translator's job. |
-| Anti-positioning leak found | Validation gate in Step 4.3/5.2/5Z.2 catches this — sets status=error, flag for manual review. |
+| Anti-positioning leak found | Validation gate in Step 4.3/5.2/5Z.2 catches this — fails that language (row ends in status=error, flag for manual review). |
 | EN section count mismatch | Set status=error with `EN section count <Y>/<X>`. Do NOT advance to JA. PDF (if any) stays on disk for inspection. |
-| JA/KO/ZH page count mismatch | Means subagent dropped pages mid-translation (output cap hit). Set status=error with `<lang> page count <Y>/<X>`. Manually re-run after chunking fix. |
-| JA/KO/ZH source tag set is not superset of EN | Translator localized a tag (e.g. `[BPS 2024]` → `[インドネシア統計庁 2024]` / `[印尼统计局 2024]`). status=error with `<lang> source tag drift`. |
+| JA/KO/ZH page count mismatch | Means subagent dropped pages mid-translation (output cap hit). That language is `FAILED` in Stage T (`<lang> page count <Y>/<X>`); the others are kept. Re-run Stage T. |
+| JA/KO/ZH source tag set is not superset of EN | Translator localized a tag (e.g. `[BPS 2024]` → `[インドネシア統計庁 2024]` / `[印尼统计局 2024]`). that language fails with `<lang> source tag drift`. |
 | ZH renders as boxes / Japanese glyph shapes | zh.html is missing `lang="zh-Hans"` or the Noto Sans SC `<link>` (translator_zh.md §0). Gate 5Z.2 #7 should have caught it; fix the shell and re-render. |
-| Timeout (90m EN, 75m JA/KO/ZH) | Subagent likely hung on API call. status=error with `<stage> timeout <N>m`. |
-| Stage B/D/E picked but en.html missing | Edge case (someone deleted file). status=error with `en.html missing for <ja|zh> stage`. |
-| Stage D picked but ko.html missing | status=error with `ko.html missing for zh stage`; reset to `ja_done` after checking. |
+| Timeout (90m EN, 90m for Stage T as a whole, 75m Stage E) | Subagent likely hung on API call. status=error with `<stage> timeout <N>m`; in Stage T name the language(s) that timed out and keep the ones that passed (archive push first). |
+| One or two languages fail in Stage T | Archive push the passing ones, then `fail` the row naming each failed language + reason (Step 4T, T.3). Nothing is published. Retry (`en_done`) redoes only the missing languages. |
+| Stage T/E picked but en.html missing | Edge case (someone deleted file). status=error with `en.html missing for <tr|zh> stage`. |
+| Stage T stale (fire died) | After 150 min Step 0.5 sends `tr_in_progress` back to `en_done`; languages already archived are reused (T.1). |
 
 ---
 
@@ -856,3 +880,9 @@ Also clarified §4.3 validation #4 (source-tag superset) — a descriptive tail 
 - **Watchdog**: hard 45-min per-stage timeout; partial output stays for inspection.
 - **Status enum extended** in queue.csv: added `en_done`, `ja_done`, `en_in_progress`, `ja_in_progress`, `ko_in_progress`. Old `in_progress` rows treated as error.
 - **Legacy single-fire format**: if you encounter an `in_progress` row from before this phase, treat as error and skip.
+
+## Parallel translation changelog (2026-12-14)
+
+- **JA, KO and ZH now translate at the same time** in one stage `tr` (claim status `tr_in_progress`, Step 4T): three Opus subagents started in one message with `run_in_background`, 90-min cap for the stage, then the unchanged per-language gates, then one publish of all languages (5.3). Old stages B, C and D are gone; Stage E (ZH backfill) is unchanged.
+- **Crash / failure recovery:** a stale `tr_in_progress` goes back to `en_done`; a gate failure keeps the passing languages in the private archive and fails the row naming the failed languages; a re-run skips every language whose HTML exists and passes its gate. Rows left at `ja_done` / `ko_done` by the old flow also enter Stage T.
+- `queue.mjs`: `en_done`, `ja_done`, `ko_done` all claim `tr_in_progress` (stage `tr`); `PRIOR[tr_in_progress] = en_done`. The admin Pipeline page lists `tr_in_progress` as running and offers one "Retry translations" button.
