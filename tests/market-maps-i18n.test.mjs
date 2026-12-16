@@ -259,7 +259,7 @@ test('buy box: same price rule in every language, request form posts the page la
     const S = mockStats();
     const on = renderDocument(S, null, { loc, buy: { enabled: true }, canonical: `https://kiraresearch.com/${loc}/market-maps/vietnam/soft-drinks` });
     assert.match(on, /id="mm-buy"/); assert.ok(on.includes('$' + S.price_usd)); assert.match(on, /data-msgs="/);
-    assert.ok(on.includes(`/${loc}/terms#refunds`), `${loc}: refund line next to the buy button`);
+    assert.ok(on.includes(`/${loc}/refund-policy`), `${loc}: refund line next to the buy button`);
     assert.match(on, /7/);
     assert.ok(on.includes('market-map-buy.js'));
     const off = renderDocument(S, null, { loc, buy: { enabled: false } });

@@ -91,7 +91,7 @@
     const r = reason(kind, d);
     return '<div class="bc" data-bc="' + esc(kind) + '">' +
       (r ? '<p class="bc-why">' + esc(S.whyPrice) + ' ' + esc(r) + '</p>' : '') +
-      '<p>' + esc(S.refund) + ' <a href="/' + L + '/terms#refunds">' + esc(S.refundLink) + '</a></p>' +
+      '<p>' + esc(S.refund) + ' <a href="/' + L + '/refund-policy">' + esc(S.refundLink) + '</a></p>' +
       '<label class="bc-eu bc-waiver"><input type="checkbox" class="kc-waiver"> <span>' + esc(S.eu) + '</span></label></div>';
   }
 

@@ -30,6 +30,7 @@
 // ============================================================
 
 import { coverUrls } from './_lib/cover.js';
+import { cardText } from './_lib/lede.js';
 import { SECTORS, sectorOf } from './_lib/sectors.js';
 import { soonRows, soonFacets } from './_lib/soon.js';
 
@@ -193,7 +194,7 @@ export default async function handler(req, res) {
         cover:    coverUrls(r, t ? t.locale : 'en'),
         title:    (t && t.title) || null,
         hook:     hook,
-        excerpt:  (lede ? String(lede).slice(0, 240) : null),
+        excerpt:  cardText(lede, 240),
         locale:   t ? t.locale : null,
         hasTranslation: !!t
       };

@@ -42,10 +42,10 @@ test('JA/KO/ZH terms and privacy exist, with the refund anchor and the English-p
   assert.doesNotMatch(vercel, /"source": "\/(ja|ko|zh)\/(terms|privacy)"/);
 });
 
-test('buy copy: refund line + terms link + required withdrawal tick in every language', () => {
+test('buy copy: refund line + refund-policy link + required withdrawal tick in every language', () => {
   const src = readFileSync(new URL('../public/js/buy-copy.js', import.meta.url), 'utf8');
   assert.match(src, /class="kc-waiver"/);
-  assert.match(src, /\/terms#refunds/);
+  assert.match(src, /\/refund-policy/);
   for (const loc of ['en', 'ja', 'ko', 'zh']) assert.match(src, new RegExp(`\\n    ${loc}: \\{`));
   const mm = readFileSync(new URL('../api/_lib/market-map/render.js', import.meta.url), 'utf8');
   assert.match(mm, /kc-waiver/);
