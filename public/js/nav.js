@@ -92,7 +92,7 @@
           <a href="https://studio.kiraresearch.com/" class="kira-studio" data-i18n="nav.studio" style="display:none">Studio</a>
           <a href="${localPath('/library')}" class="nav-cta" data-i18n="nav.browseCta">Explore the library →</a>
         </div>
-        <button class="nav-burger" id="kira-nav-burger" aria-label="Toggle menu">
+        <button class="nav-burger" id="kira-nav-burger" aria-label="Toggle menu" aria-expanded="false" aria-controls="kira-mobile-nav">
           <span></span><span></span><span></span>
         </button>
       </div>
@@ -112,8 +112,11 @@
     <a href="${localPath('/library')}" data-i18n="nav.library">Library</a>
     <a href="${localPath('/experts/')}" data-i18n="nav.experts">Transcripts</a>
     <a href="${localPath('/market-maps')}" data-i18n="nav.marketMap">Market Map</a>
+    <a href="${localPath('/insights')}" data-i18n="nav.insights">Insights</a>
+    <a href="${localPath('/pricing')}" data-i18n="nav.pricing">Pricing</a>
     <a href="${localPath('/profile')}" class="kira-my-library" data-i18n="nav.myLibrary" style="display:none">My Library</a>
     <a href="https://studio.kiraresearch.com/" class="kira-studio" data-i18n="nav.studio" style="display:none">Studio</a>
+    <a href="${localPath('/library')}" class="mobile-cta" data-i18n="nav.browseCta">Explore the library →</a>
   </div>
 </div>`;
 
@@ -328,16 +331,15 @@
     const burger = document.getElementById('kira-nav-burger');
     const mnav = document.getElementById('kira-mobile-nav');
     if (burger && mnav) {
-      burger.addEventListener('click', () => {
-        mnav.classList.toggle('open');
-        document.body.style.overflow = mnav.classList.contains('open') ? 'hidden' : '';
-      });
-      mnav.addEventListener('click', e => {
-        if (e.target.tagName === 'A') {
-          mnav.classList.remove('open');
-          document.body.style.overflow = '';
-        }
-      });
+      const setOpen = (open) => {
+        mnav.classList.toggle('open', open);
+        burger.classList.toggle('open', open);            // the three bars turn into an X (css .nav-burger.open)
+        burger.setAttribute('aria-expanded', open ? 'true' : 'false');
+        document.body.style.overflow = open ? 'hidden' : '';
+      };
+      burger.addEventListener('click', () => setOpen(!mnav.classList.contains('open')));
+      mnav.addEventListener('click', e => { if (e.target.tagName === 'A') setOpen(false); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && mnav.classList.contains('open')) setOpen(false); });
     }
 
     // Reveal auth-gated nav links if a Supabase session marker is present in

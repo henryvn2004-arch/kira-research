@@ -115,32 +115,36 @@
 
   // ── start: buy click -> PayPal ───────────────────────────
   // The EU/UK withdrawal acknowledgement (checkbox .kc-waiver, drawn by buy-copy.js / the list page) must be ticked.
-  function waiverOk() {
+  // Unticked: the buy buttons stay clickable (a disabled button with no reason reads as broken, QC 2026-12-16); the click
+  // scrolls to the box and shows the reason in red right under it. Ticking the box clears the message.
+  function waiverOk(loc) {
     var cb = document.querySelector('.kc-waiver');
-    if (cb && cb.checked) return true;
-    if (cb) { try { cb.scrollIntoView({ behavior: 'smooth', block: 'center' }); cb.focus(); } catch (_e) { /* ignore */ } }
+    if (!cb || cb.checked) { hideWaiverErr(); return true; }
+    var box = cb.closest('label') || cb.parentNode;
+    var err = document.getElementById('kc-waiver-err');
+    if (!err) {
+      err = document.createElement('div');
+      err.id = 'kc-waiver-err'; err.setAttribute('role', 'alert');
+      err.style.cssText = 'color:#b42318;font-size:12px;font-weight:600;margin:6px 0 0';
+      box.parentNode.insertBefore(err, box.nextSibling);
+    }
+    err.textContent = t('waiverNeeded', loc);
+    cb.setAttribute('aria-invalid', 'true'); cb.setAttribute('aria-describedby', 'kc-waiver-err');
+    try { cb.scrollIntoView({ behavior: 'smooth', block: 'center' }); cb.focus({ preventScroll: true }); } catch (_e) { /* ignore */ }
     return false;
   }
-
-  // The three main buy buttons stay disabled until the box is ticked (other entry points, e.g. the locked-page dialog,
-  // are caught by waiverOk() when clicked).
-  var BUY_IDS = ['buy-btn', 'pack-btn', 'tv-buy', 'mm-buy'];
-  function syncWaiver(enable) {
+  function hideWaiverErr() {
+    var err = document.getElementById('kc-waiver-err');
+    if (err) err.remove();
     var cb = document.querySelector('.kc-waiver');
-    if (!cb) return;
-    BUY_IDS.forEach(function (id) {
-      var b = document.getElementById(id);
-      if (!b) return;
-      if (!cb.checked) b.disabled = true; else if (enable) b.disabled = false;   // only a tick change re-enables; later DOM changes never do
-    });
+    if (cb) cb.removeAttribute('aria-invalid');
   }
-  if (typeof document.addEventListener === 'function') document.addEventListener('change', function (e) { if (e.target && e.target.classList && e.target.classList.contains('kc-waiver')) syncWaiver(true); });
-  try { new MutationObserver(function () { syncWaiver(false); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (_e) { /* old browser: start() still checks the tick */ }
-  if (typeof document.addEventListener === 'function') document.addEventListener('DOMContentLoaded', function () { syncWaiver(false); });
+  var BUY_IDS = ['buy-btn', 'pack-btn', 'tv-buy', 'mm-buy'];
+  if (typeof document.addEventListener === 'function') document.addEventListener('change', function (e) { if (e.target && e.target.classList && e.target.classList.contains('kc-waiver') && e.target.checked) hideWaiverErr(); });
 
   async function start(o) {
     track('buy_click', { it: o.item });
-    if (!waiverOk()) return { error: 'waiver', message: t('waiverNeeded', o.body && (o.body.locale || o.body.loc)) };
+    if (!waiverOk(o.body && (o.body.locale || o.body.loc))) return { error: 'waiver', message: t('waiverNeeded', o.body && (o.body.locale || o.body.loc)) };
     try {
       var s = await session();
       var headers = { 'Content-Type': 'application/json' };
@@ -190,7 +194,7 @@
       var id = (ev.data && ev.data.transaction_id) || paddleTxn;
       location.href = location.pathname + '?paypal=success&token=' + encodeURIComponent(id);   // (name kept: see comment above)
     } else if (ev.name === 'checkout.closed' && !paddleDone) {
-      BUY_IDS.concat(['preview-buy-btn', 'unlock-modal-buy']).forEach(function (id) { var el = document.getElementById(id); var cb = document.querySelector('.kc-waiver'); if (el && (!cb || cb.checked)) el.disabled = false; });
+      BUY_IDS.concat(['preview-buy-btn', 'unlock-modal-buy']).forEach(function (id) { var el = document.getElementById(id); if (el) el.disabled = false; });
       track('paddle_closed', {});
     }
   }
@@ -263,16 +267,14 @@
     return t ? { 'X-Guest-Token': t } : {};
   }
 
-  // ?buy=1 (links in our emails): bring the buy button into view and focus it (the waiver tick if the button is still
-  // disabled by it). Nothing is charged or started; the query string is left untouched.
+  // ?buy=1 (links in our emails): bring the buy button into view and focus it. Nothing is charged or started; the query string is left untouched.
   function focusBuy(id) {
     try {
       if (new URLSearchParams(location.search).get('buy') !== '1') return false;
       var b = document.getElementById(id);
       if (!b) return false;
       b.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      var cb = document.querySelector('.kc-waiver');
-      (b.disabled && cb ? cb : b).focus({ preventScroll: true });
+      b.focus({ preventScroll: true });
       return true;
     } catch (_e) { return false; }
   }

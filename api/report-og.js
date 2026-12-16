@@ -13,6 +13,7 @@
 // A person who lands here anyway is sent on to the real page.
 // ============================================================
 import { coverUrls } from './_lib/cover.js';
+import { cleanLede } from './_lib/lede.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -50,7 +51,7 @@ export default async function handler(req, res) {
       const t = trs.find(r => r.locale === locale) || trs[0];
       if (t) {
         if (t.title) title = t.title;
-        if (t.preview && typeof t.preview === 'object' && t.preview.lede) description = String(t.preview.lede).slice(0, 200);
+        if (t.preview && typeof t.preview === 'object' && t.preview.lede) description = String(cleanLede(t.preview.lede)).slice(0, 200);
       }
       const c = coverUrls(base, t ? t.locale : 'en');
       if (c) {

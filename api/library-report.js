@@ -13,6 +13,7 @@
 // ============================================================
 
 import { coverUrls, insightCoverUrls } from './_lib/cover.js';
+import { cardText, cleanLede } from './_lib/lede.js';
 import { sectorOf } from './_lib/sectors.js';
 import { getConfig } from './_lib/config.js';
 import { REPORT_PRICE_DEFAULT, SUBSCRIPTION_MONTH_PRICE } from './_lib/pricing.js';
@@ -168,7 +169,7 @@ export default async function handler(req, res) {
             country:   i.country,
             industry:  i.industry,
             title:     t.title,
-            excerpt:   t.excerpt,
+            excerpt:   cardText(t.excerpt, 300),
             read_time: t.read_time,
             published_at: i.published_at,
             cover:     insightCoverUrls(i, t.locale),
@@ -288,7 +289,7 @@ export default async function handler(req, res) {
       title:          translation?.title    || null,
       eyebrow:        translation?.eyebrow  || null,
       abstract:       translation?.abstract || null,  // public 200-300 word summary, indexed by Google
-      preview:        translation?.preview  || null,
+      preview:        translation?.preview && typeof translation.preview === 'object' ? { ...translation.preview, lede: cleanLede(translation.preview.lede) } : (translation?.preview || null),
       toc:            translation?.toc      || [],
       toc_json:       translation?.toc_json       || null, // [{section, page_ref}]
       preview_tables: translation?.preview_tables || null, // [{title, source, html}]

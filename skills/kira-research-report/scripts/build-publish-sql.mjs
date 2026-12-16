@@ -24,6 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { reportPrice } from '../../../api/_lib/pricing.js';
+import { cleanLede } from '../../../api/_lib/lede.js';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const id = arg('id');
@@ -59,7 +60,7 @@ function extract(loc) {
   if (!hook) throw new Error(loc + ': no exhibit page for the hook');
   const kicker = text((hook.match(/<p class="page-kicker">([\s\S]*?)<\/p>/) || [])[1] || '');
   const take = text((hook.match(/<div class="takeaway">([\s\S]*?)<\/div>/) || [])[1] || '');
-  const lede = noTags([kicker, take].filter(Boolean).join(' '));
+  const lede = cleanLede(noTags([kicker, take].filter(Boolean).join(' ')));   // no 'The tension:' kicker label on cards
   const cards = [...hook.matchAll(/<div style="font-size:\s*12\.5px[^"]*">([\s\S]*?)<\/div>/g)].map(m => noTags(text(m[1])));
   // Hook pages with a commentary column instead of cards: take its first two paragraphs.
   const commentary = (hook.match(/<div class="commentary">([\s\S]*?)<\/div>/) || [])[1] || '';
