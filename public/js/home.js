@@ -29,19 +29,10 @@
   const svg = p => '<svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
   const reportHref = it => '/' + locale + '/reports/' + encodeURIComponent(it.slug);
 
-  // Headline numbers count up to the live value (no motion if the reader asked for less)
-  const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Headline numbers: set once, no count-up (a count-up showed "8 markets" next to copy that says 15, QC 2026-12-16).
   function setStat(key, n) {
-    document.querySelectorAll('[data-stat="' + key + '"]').forEach(el => {
-      if (still || !n || !window.requestAnimationFrame) { el.textContent = n; return; }
-      const t0 = performance.now(), dur = 900;
-      const step = now => {
-        const p = Math.min(1, (now - t0) / dur);
-        el.textContent = Math.round(n * (1 - Math.pow(1 - p, 3)));
-        if (p < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
-    });
+    if (n == null) return;
+    document.querySelectorAll('[data-stat="' + key + '"]').forEach(el => { el.textContent = Number(n).toLocaleString('en-US'); });
   }
   setStat('markets', MARKETS.asean.length + MARKETS.apac.length);
 
@@ -81,8 +72,8 @@
       const r = await fetch('/api/library-list?locale=' + locale + '&limit=24&sort=recent&status=all');
       const d = await r.json();
       const items = (d.items || []).filter(i => !i.soon), f = d.facets || {};
-      const total = f.totalPublished != null ? f.totalPublished + (f.totalSoon || 0) : d.total;
-      setStat('reports', total);
+      // Published reports only: coming-soon topics are not reports yet (QC 2026-12-16: "2462" when 253 were out).
+      setStat('reports', f.totalPublished != null ? f.totalPublished : d.total);
       const withCover = items.filter(i => i.cover);
 
       // Latest reports: newest four

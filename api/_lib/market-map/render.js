@@ -227,7 +227,7 @@ function concentration(S, loc = 'en') {
 // ── text helpers: action titles and fallbacks, all from the numbers ──
 // loc = 'en' keeps the English wording of the approved page; ja / ko / zh use the per-language templates of i18n.js.
 export function titles(S, loc = 'en') {
-  const t = ui(loc), en = loc === 'en', fmt = en ? String : nfl(loc);
+  const t = ui(loc), en = loc === 'en', fmt = nfl(loc);
   const st = (s) => (en ? lc(s) : lab(loc, s)), nm = (s) => (en ? s : lab(loc, s));
   const f = S.findings, ax = axWord(S, loc), M = S.meta.mekko || null;
   const byLarge = (S.tiers_by_stage || []).slice();
@@ -238,7 +238,7 @@ export function titles(S, loc = 'en') {
   const hm = S.heatmap && S.heatmap.densest;
   const goods = M && M.y_title === 'Sub-category' && !!S.marimekko;
   const sub = (s) => (en ? lc(s) : s);
-  return {
+  const T = {
     marimekko: goods
       ? t.tMekkoGoods(st(f.top_stage.stage), ax, f.top_stage.pct, sub(f.top_sub.name), f.top_sub.pct)
       : t.tMekko(st(f.top_stage.stage), ax, f.top_stage.pct, f.large_pct),
@@ -251,6 +251,8 @@ export function titles(S, loc = 'en') {
     certs: S.certifications && S.certifications[0] ? t.tCerts(S.certifications[0].name, countText(S.certifications[0], loc, fmt)) : '',
     origins: S.origins && S.origins[0] ? t.tOrigins(S.origins[0].name, countText(S.origins[0], loc, fmt)) : '',
   };
+  if (en) for (const k of Object.keys(T)) T[k] = cap1(T[k]);   // titles are sentences: "Other service types is…", not "other…"
+  return T;
 }
 
 // "BizDirect Asia company database, November 2026" (the source of the company count), '' when the date is unusable.
@@ -261,7 +263,7 @@ export function fallbackTakeaway(S, loc = 'en') {
   const f = S.findings, geo = show(S, 'region') && f.top_region;
   const goodsSub = S.meta.mekko && S.meta.mekko.y_title === 'Sub-category' && S.marimekko;
   const stg = en ? cap1(lc(f.top_stage.stage)) : lab(loc, f.top_stage.stage);
-  return t.takeaway(en ? S.companies : nfl(loc)(S.companies), en ? lc(S.segment) : S.segment, S.country, stg, axWord(S, loc), f.top_stage.pct,
+  return t.takeaway(nfl(loc)(S.companies), en ? lc(S.segment) : S.segment, S.country, stg, axWord(S, loc), f.top_stage.pct,
     goodsSub ? (en ? lc(f.top_sub.name) : f.top_sub.name) : '', goodsSub ? f.top_sub.pct : 0, geo ? (en ? f.top_region.region : lab(loc, f.top_region.region)) : '', geo ? f.top_region.pct : 0, f.small_pct, f.large_pct, sourcePhrase(S, loc));
 }
 
@@ -351,15 +353,15 @@ export const hubCss = (loc = 'en') => (loc === 'en' ? MM_HUB_CSS : MM_HUB_CSS.re
 // ── buy box ──────────────────────────────────────────────
 const jsJson = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
 function buyBox(S, opts) {
-  const loc = opts.loc || 'en', t = ui(loc), N = loc === 'en' ? String : nfl(loc);
+  const loc = opts.loc || 'en', t = ui(loc), N = nfl(loc);
   const n = S.companies, p = S.price_usd, b = opts.buy || {};
   const cols = `<div class="cols">${t.buyCols(S.item_noun === 'service' ? 'service' : 'goods', axTitle(S, loc), S.contacts.with_phone_pct, S.contacts.with_email_pct, S.built).map((x) => `<div>${esc(x)}</div>`).join('')}</div>`;
   const keyword = `List: ${S.country} ${S.segment}`.slice(0, 80);
   if (b.enabled) {
     return `<div class="buy" id="buy"><b style="font-size:20px">${esc(t.buyHead(N(n), p))}</b>${cols}
-<div id="mm-lic" data-base="${esc(String(p))}"></div><button class="btn" type="button" id="mm-buy" disabled>${esc(t.buyBtn(p))}</button><div class="msg" id="mm-msg" role="status"></div>
+<div id="mm-lic" data-base="${esc(String(p))}"></div><button class="btn" type="button" id="mm-buy">${esc(t.buyBtn(p))}</button><div class="msg" id="mm-msg" role="status"></div>
 <div class="sub" style="margin-top:8px">${esc(t.buyNote(S.built))}</div>
-<div class="sub" style="margin-top:6px">${esc(t.refundLine)} <a href="/${loc}/terms#refunds">${esc(t.refundLink)}</a></div>
+<div class="sub" style="margin-top:6px">${esc(t.refundLine)} <a href="/${loc}/refund-policy">${esc(t.refundLink)}</a></div>
 <label class="sub" style="margin-top:6px;font-size:12px;display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" class="kc-waiver" style="margin-top:3px;flex:none"> <span>${esc(t.euLine)}</span></label>${mapCtaHtml(opts.bdLists, loc)}</div>`;
   }
   const msgs = { bad: t.reqBad, ok: t.reqOk, fail: t.reqFail };
@@ -390,7 +392,7 @@ export function renderBody(S, C, opts = {}) {
   const segL = en ? lc(seg) : seg;
   const hubPath = opts.hubPath || `/${loc}/market-maps`;
   const countryPath = `${hubPath}/${countrySlug(S)}`;
-  const so = (k) => (C && C.so_what && C.so_what[k] ? `<p class="sowhat" data-slot="so_what.${k}"><b>${esc(t.soWhat)}</b>${esc(C.so_what[k])}</p>` : '');
+  const so = (k) => (C && C.so_what && C.so_what[k] ? `<p class="sowhat" data-slot="so_what.${k}"><b>${esc(t.soWhat)}</b> ${esc(C.so_what[k])}</p>` : '');
   const tk = C && C.takeaway ? C.takeaway : fallbackTakeaway({ ...S, country: cn, segment: seg }, loc);
   const M = S.meta.mekko || { y_labels: [], y_title: '' }, stages = S.stages.map((s) => s.stage);
   const yT = en ? lc(M.y_title) : D(M.y_title);
@@ -522,7 +524,7 @@ ${buyScripts}<script src="/js/nav.js" defer></script>
 export function mapTitle(S, o = {}) { const loc = o.loc || 'en'; return ui(loc).mapTitle(loc === 'en' ? S.segment : (o.segName || S.segment), o.countryName || S.country); }
 export function mapDescription(S, buyOn = false, o = {}) {
   const loc = o.loc || 'en', en = loc === 'en', t = ui(loc);
-  return t.mapDesc(en ? S.companies : nfl(loc)(S.companies), en ? lc(o.segName || S.segment) : (o.segName || S.segment), o.countryName || S.country, en ? lc(axTitle(S, loc)) : axTitle(S, loc), show(S, 'brands'), buyOn, S.price_usd);
+  return t.mapDesc(nfl(loc)(S.companies), en ? lc(o.segName || S.segment) : (o.segName || S.segment), o.countryName || S.country, en ? lc(axTitle(S, loc)) : axTitle(S, loc), show(S, 'brands'), buyOn, S.price_usd);
 }
 
 export function renderDocument(S, C, opts = {}) {

@@ -264,7 +264,7 @@
       const res = await window.kiraCheckout.start({ endpoint: pack ? '/api/pack-buy' : '/api/library-buy', body: { slug, locale }, item: 'report', id: slug, name: pack ? 'pack:' + slug : slug });
       if (res.error) {
         const K = window.kiraCheckout;
-        alert(res.error === 'waiver' ? K.t('waiverNeeded', locale) : res.error === 'network' ? K.t('network', locale) : K.t('startFail', locale) + ' (' + res.error + ').');
+        if (res.error !== 'waiver') alert(res.error === 'network' ? K.t('network', locale) : K.t('startFail', locale) + ' (' + res.error + ').');
         ['buy-btn', 'pack-btn', 'preview-buy-btn', 'unlock-modal-buy'].forEach(id => { const el = document.getElementById(id); if (el) el.disabled = false; });
       }
     }
@@ -504,7 +504,7 @@
         }).join('') + '</ol></div>';
     }
     function renderRail(toc, owns) {
-      if (!Array.isArray(toc) || !toc.length) return '<aside class="rd-toc" hidden></aside>';
+      if (!Array.isArray(toc) || !toc.length) return '<div class="rd-pad" aria-hidden="true"></div>';   // keeps the 3-column grid
       return '<aside class="rd-toc" aria-label="' + escapeHtml(t('inThisReport')) + '"><h2>' + escapeHtml(t('inThisReport')) + '</h2><ol>' +
         toc.map(r => '<li><button type="button" class="' + ((owns || r.locked === false) ? 'free' : '') + '"' + tocAttrs(r, owns) + '>' +
           '<span class="num">' + escapeHtml(r.num) + '</span><span>' + escapeHtml(r.name) + '</span></button></li>').join('') +
@@ -1102,7 +1102,7 @@
       buyBtn.addEventListener('click', () => {
         if (purchaseState.purchased) { closeModal(); return; }
         if (!PER_REPORT_PURCHASE) { window.location.href = SUBSCRIPTION ? '/' + locale + '/subscription' : WAITLIST_URL; return; }
-        buyBtn.disabled = true;
+        closeModal();   // the EU/UK tick sits in the buy box under the modal: close it so an unticked box can be shown
         startCheckout(d.slug, locale);
       });
     }

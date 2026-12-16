@@ -29,6 +29,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { svgClassRules } from './lib/css-rules.mjs';
 import { elementEnd, splitPages, text } from './lib/report-pages.mjs';
+import { cleanLede } from '../../../api/_lib/lede.js';
 
 const LOCALES = ['en', 'ja', 'ko', 'zh'];
 // クロード / 클로드 only when not part of a longer word (ワークロード = workload).
@@ -215,7 +216,7 @@ for (const loc of Object.keys(parsed)) {
   const prefix = cover.split(/[:：]/)[0].trim();
   if (loc === 'en') minutes = Math.max(1, Math.round(plain.split(' ').length / 200));
   // The page's own sub-headline; failing that, the first paragraph of its commentary.
-  const lede = built[0].sub || text(grab(body, /<p>([\s\S]*?)<\/p>/) || '');
+  const lede = cleanLede(built[0].sub || text(grab(body, /<p>([\s\S]*?)<\/p>/) || ''));   // no 'The tension:' kicker label
   if (lede.length > 500) log.warnings.push(`lede ${lede.length} chars (limit 500)`);
   const joined = `${prefix}${COLON[loc]}${built[0].h1}`;
 
