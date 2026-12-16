@@ -35,6 +35,18 @@ async function sb(path) {
   return r.json();
 }
 
+// Every row of a list read. PostgREST caps one response at 1,000 rows (the project's max-rows), so a
+// `limit=20000` alone silently returns the first 1,000; page with offset until a short page comes back.
+async function sbAll(path) {
+  const PAGE = 1000, out = [];
+  for (let off = 0; off < 50000; off += PAGE) {
+    const rows = await sb(`${path}&limit=${PAGE}&offset=${off}&order=id`);
+    out.push(...rows);
+    if (rows.length < PAGE) break;
+  }
+  return out;
+}
+
 // Row count without reading rows. null when the table or column is not there.
 export async function count(path, mode = 'exact') {
   try {
@@ -120,7 +132,7 @@ export default async function handler(req, res) {
       count('living_reports?status=eq.published'),
       count(`living_reports?status=eq.published&published_at=gte.${d1}`),
       count(`living_reports?status=eq.published&published_at=gte.${d7}`),
-      safe(sb('report_queue?select=status&limit=20000')),
+      safe(sbAll('report_queue?select=status')),
       safe(sb('expert_transcripts?select=created_at&order=created_at.desc&limit=1')),
       count(`expert_transcripts?created_at=gte.${d1}`),
       count(`expert_transcripts?created_at=gte.${d7}`),
@@ -130,13 +142,13 @@ export default async function handler(req, res) {
       safe(sb('company_events?select=reviewed_at&reviewed_by=eq.routine&order=reviewed_at.desc.nullslast&limit=1')),
       safe(sb('topics?select=signals&signals->planned->>planned_at=not.is.null&order=signals->planned->>planned_at.desc&limit=1')),
       safe(sb('job_runs?select=job,ok,detail,at&order=at.desc&limit=400')),
-      safe(sb('living_reports?select=id,slug&status=eq.published&limit=5000')),
-      safe(sb('report_translations?select=id:report_id,locale&status=eq.published&limit=20000')),
-      safe(sb('expert_transcripts?select=id,slug&status=eq.published&limit=5000')),
-      safe(sb('expert_transcript_translations?select=id:transcript_id,locale&status=eq.published&limit=20000')),
-      safe(sb('topics?select=status&limit=20000')),
-      safe(sb('insights?select=status,category&limit=20000')),
-      safe(sb('company_events?select=status&limit=20000')),
+      safe(sbAll('living_reports?select=id,slug&status=eq.published')),
+      safe(sbAll('report_translations?select=id:report_id,locale&status=eq.published')),
+      safe(sbAll('expert_transcripts?select=id,slug&status=eq.published')),
+      safe(sbAll('expert_transcript_translations?select=id:transcript_id,locale&status=eq.published')),
+      safe(sbAll('topics?select=status')),
+      safe(sbAll('insights?select=status,category')),
+      safe(sbAll('company_events?select=status')),
       count('market_maps'),
       count('market_maps?indexable=eq.true'),
       count('entities'),
