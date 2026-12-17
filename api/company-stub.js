@@ -14,8 +14,10 @@ import { createClient } from '@supabase/supabase-js';
 import { normaliseName, makeSlug } from './_lib/company/normalize.js';
 import { SUPPORTED_COUNTRIES } from './_lib/company/config.js';
 import { requireAdmin } from './_lib/admin-auth.js';
+import { companiesOn, goneJson } from './_lib/company-pages.js';
 
 export default async function handler(req, res) {
+  if (!companiesOn()) { goneJson(res); return; }
   if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
   // Writes entities: admin only (was open to anyone; security audit H4).
   const gate = await requireAdmin(req);

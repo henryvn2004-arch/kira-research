@@ -33,6 +33,7 @@ import { getConfig } from './_lib/config.js';
 import { i18nCurrent } from './_lib/market-map/gate.js';
 import { INVESTOR_SLUG, HOST_SLUG } from './_lib/moves/alerts.js';
 import { movesOn } from './_lib/moves/public.js';
+import { companiesOn } from './_lib/company-pages.js';
 import { listHubs, tradeIndex, tradeTopicIndexable, topicSlug, countries, slugOf } from './_lib/geo.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
@@ -302,7 +303,7 @@ async function buildLocale(locale) {
 
   // 4) Company pages — EN-only URL pattern (JA/KO rewrites to same _view template)
   //    Only include EN locale to avoid duplicate sitemap entries for the same content.
-  if (locale === 'en') {
+  if (locale === 'en' && companiesOn()) {
     // Join entities to get per-company country_code for correct URL paths
     const companyQs = 'select=slug,updated_at,entities!inner(country_code)&order=updated_at.desc&limit=5000';
     const { rows: companies } = await sb(`company_reports?${companyQs}`);

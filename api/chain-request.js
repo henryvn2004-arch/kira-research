@@ -1,3 +1,4 @@
+import { companiesOn, goneJson } from './_lib/company-pages.js';
 // ============================================================
 // KIRA RESEARCH — api/chain-request.js
 // Public POST. A reader searched Kira Chain for a product that has no chain yet.
@@ -17,6 +18,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const clean = (s, max) => (typeof s === 'string' ? s : '').trim().slice(0, max);
 
 export default async function handler(req, res) {
+  if (!companiesOn()) { goneJson(res); return; }
   res.setHeader('Access-Control-Allow-Methods', 'POST,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(204).end();

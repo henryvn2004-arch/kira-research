@@ -34,6 +34,7 @@ const ADMIN_EMAILS   = (process.env.ADMIN_EMAILS || '')
 import { tr, noun as nounOf } from './email-i18n.js';
 import { renderMail, unsubHeaders } from './email-layout.js';
 import { emailCrosssellForSlug } from './bizdirect-crosssell.js';
+import { companiesOn } from './company-pages.js';
 
 // Addresses that hard-bounced or marked us as spam (email_suppressions, filled by /api/email-webhook).
 // Sending to them again hurts the domain's reputation. Fails open: if the lookup breaks, mail still goes out.
@@ -152,7 +153,7 @@ export async function sendPurchaseReceipt({
   if (isList) blocks.push({ small: listNote });
   if (downloadUrl && !isList) blocks.push({ small: `${tr(L, 'receipt.pdfDirect')}: ${downloadUrl}` });
   blocks.push({ small: tr(L, 'refund') }, { small: tr(L, 'receipt.questions') });
-  const xs = crosssell || await emailCrosssellForSlug(kind, slug, L);   // W6: BizDirect list of the same segment, when there is one
+  const xs = companiesOn() ? (crosssell || await emailCrosssellForSlug(kind, slug, L)) : null;   // W6: BizDirect list of the same segment, when there is one
   if (xs && xs.url && xs.label) blocks.push({ link: xs });
   const { html, text } = renderMail({ loc: L, blocks });
   return resendSend({ to: buyerEmail, subject, html, text });
@@ -385,7 +386,7 @@ export async function sendTopicPublishedEmail({ to, title, url, locale = 'en', p
   blocks.push({ cta: { url: buyUrl, label: p ? tr(locale, 'pub.cta', { price: p }) : tr(locale, 'pub.free') } });
   if (p) blocks.push({ small: `${tr(locale, 'pub.free')}: ${url}` });
   blocks.push({ small: p ? tr(locale, 'pub.reason', { price: p }) : tr(locale, 'chain.once') }, { small: tr(locale, 'refund') });
-  if (crosssell && crosssell.url && crosssell.label) blocks.push({ link: crosssell });   // W6: one last line, only when BizDirect has a list for the segment
+  if (companiesOn() && crosssell && crosssell.url && crosssell.label) blocks.push({ link: crosssell });   // W6: one last line, only when BizDirect has a list for the segment
   const { html, text } = renderMail({ loc: locale, blocks, unsubUrl });
   return resendSend({ to, subject: tr(locale, 'pub.subject', { title }), html, text, headers: unsubHeaders(unsubUrl) });
 }
