@@ -360,9 +360,35 @@ export const hubCss = (loc = 'en') => (loc === 'en' ? MM_HUB_CSS : MM_HUB_CSS.re
 const maxDate = (items) => (items || []).reduce((m, i) => (i && i.built && i.built > m ? i.built : m), '');
 const citeHtml = (title, date, url, loc = 'en') => { const t = ui(loc); return citeBlock({ heading: t.cite, copy: t.copyCite, copied: t.copied, citation: citationText(title, date, url, loc) }); };
 
+// ── no contact routes and no named-company list on a public map page (Paddle review, owner 2026-12-17) ──
+// The page describes the market's structure only: how to reach companies (phone, chat apps, email, "first contact")
+// and the ranked list of named companies are left out. Commentary sentences that talk about contact routes are dropped;
+// a slot left empty falls back to the text built from the numbers.
+export const CONTACT_RE = /\b(phones?|telephone|calls?|calling|whatsapp|zalo|kakao(talk)?|wechat|viber|telegram|messenger|messaging|e-?mails?|contacts?(?! lens)|outreach|reach out)\b|電話|メール|連絡|コンタクト|전화|이메일|메일|연락|카카오|电话|邮件|邮箱|联系|聯繫|聯絡|微信/i;
+const hasContact = (x) => CONTACT_RE.test(String(x)) || /\bLINE\b/.test(String(x));   // LINE the app, not "product line"
+const en_sp = (x) => (/[。！？]/.test(x) ? '' : ' ');
+const dropContactSentences = (x) => {
+  if (typeof x !== 'string') return x;
+  if (!hasContact(x)) return x;
+  return x.split(/(?<=[.!?])\s+|(?<=[。！？])/).filter((s) => s && !hasContact(s)).join(en_sp(x)).trim();
+};
+export function scrubCommentary(C) {
+  if (!C || typeof C !== 'object') return C;
+  const out = {};
+  for (const [k, v] of Object.entries(C)) {
+    if (k === 'channels' || k === 'top20' || k === 'top') continue;
+    if (Array.isArray(v)) out[k] = v.filter((x) => !hasContact(x));
+    else if (v && typeof v === 'object') { const o = {}; for (const [k2, v2] of Object.entries(v)) { if (k2 === 'channels' || k2 === 'top20' || k2 === 'top') continue; const y = dropContactSentences(v2); if (y) o[k2] = y; } out[k] = o; }
+    else { const y = dropContactSentences(v); if (y) out[k] = y; }
+  }
+  return out;
+}
+
 // ── page body ────────────────────────────────────────────
 // opts: { loc, hubPath, canonical, segName (translated segment title), countryName (translated country) }
 export function renderBody(S, C, opts = {}) {
+  C = scrubCommentary(C);
+  S = { ...S, channels: [], top20: [] };   // no contact-route chart, no named-company table
   { // one sub-category holding 90%+ of the companies: single-colour mekko and heatmap say nothing, so show the stage bar alone
     const M0 = S.meta.mekko, rows = S.marimekko || [];
     if (M0 && M0.y_title === 'Sub-category' && rows.length && S.companies) {
