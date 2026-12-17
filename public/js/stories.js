@@ -112,10 +112,10 @@
         "zh": "向董事会汇报新市场"
       },
       "body": {
-        "en": "Builds the board paper on the report's sourced figures and market map, so every number can be traced back to where it came from.",
-        "ja": "出典付きの数値と市場マップを取締役会資料の土台にし、すべての数字を根拠までたどれるようにします。",
-        "ko": "출처가 명시된 수치와 시장 지도를 이사회 자료의 토대로 삼아, 모든 숫자를 근거까지 추적할 수 있게 합니다.",
-        "zh": "以附有来源的数据和市场图谱作为董事会材料的基础，每一个数字都能追溯到出处。"
+        "en": "Builds the board paper on the report's sourced figures and competitor analysis, so every number can be traced back to where it came from.",
+        "ja": "出典付きの数値と競合分析を取締役会資料の土台にし、すべての数字を根拠までたどれるようにします。",
+        "ko": "출처가 명시된 수치와 경쟁 분석을 이사회 자료의 토대로 삼아, 모든 숫자를 근거까지 추적할 수 있게 합니다.",
+        "zh": "以附有来源的数据和竞争分析作为董事会材料的基础，每一个数字都能追溯到出处。"
       }
     },
     {
