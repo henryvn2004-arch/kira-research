@@ -11,6 +11,7 @@ import { LOCALES, HREFLANG, BASE, esc, loadStatic } from './_lib/ssr.js';
 import { loadBase, loadCountry } from './_lib/econ/load.js';
 import { orgLdTag } from './_lib/org-ld.js';
 import { econPage } from './_lib/econ/page.js';
+import { movesOn } from './_lib/moves/public.js';
 
 const FILE = 'public/en/data/_econ.html';
 const URLP = '/en/data/_econ';
@@ -34,6 +35,24 @@ export function fillEcon(html, loc, slug, page) {
   return out;
 }
 
+const GONE = {
+  en: { lang: 'en', h: 'This page has been removed', p: 'Company moves are no longer published on KIRA Research.', a: 'Browse the research library' },
+  ja: { lang: 'ja', h: 'このページは削除されました', p: '企業の動きはKIRA Researchでの公開を終了しました。', a: 'リサーチライブラリを見る' },
+  ko: { lang: 'ko', h: '이 페이지는 삭제되었습니다', p: '기업 동향은 더 이상 KIRA Research에 게시되지 않습니다.', a: '리서치 라이브러리 보기' },
+  zh: { lang: 'zh-Hans', h: '此页面已删除', p: 'KIRA Research 已不再发布企业动态。', a: '浏览研究库' },
+};
+export function gonePage(loc = 'en') {
+  const t = GONE[loc] || GONE.en, l = GONE[loc] ? loc : 'en';
+  return `<!doctype html><html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t.h)} | KIRA Research</title><meta name="robots" content="noindex,follow"><link rel="stylesheet" href="/css/kira.css"><style>.mm{max-width:1120px;margin:0 auto;padding:40px 16px}.mm h1{font-size:28px}.mm a{color:var(--primary)}</style></head><body><main class="mm"><h1>${esc(t.h)}</h1><p class="dek">${esc(t.p)} <a href="/${l}/library">${esc(t.a)} →</a></p></main><script src="/js/nav.js" defer></script></body></html>`;
+}
+function gone(res, loc) {
+  res.setHeader('X-Robots-Tag', 'noindex, follow');
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=3600');
+  res.status(410).send(gonePage(loc));
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.status(405).json({ error: 'method_not_allowed' }); return; }
   const url = new URL(req.url, `https://${req.headers.host || 'x'}`);
@@ -53,6 +72,8 @@ export default async function handler(req, res) {
       if (data) { out = fillEcon(html, loc, data.country.slug, econPage(data, loc)); ok = true; }
     }
   } catch (e) { console.error('[econ-page]', slug, e.message); }
+  // Not a country = the company-moves feed or a corridor page: removed while moves are off.
+  if (!ok && !movesOn()) { gone(res, loc); return; }
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
   // Vercel CDN: 1 hour fresh, a day stale while it refreshes. Pages that did not render stay out of the CDN.

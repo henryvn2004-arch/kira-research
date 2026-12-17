@@ -12,7 +12,6 @@
   const R = window.kiraR;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const LENS = ['JP', 'KR', 'TW', 'CN', 'SG', 'HK', 'US'];
-  const CORRIDOR = { JP: 'japan', KR: 'south-korea', TW: 'taiwan', SG: 'singapore', CN: 'china' };
   const SRC = { aseanstats: 'ASEANstats', bkpm: 'BKPM (Indonesia)', boj: 'Bank of Japan', psa_openstat: 'Philippine Statistics Authority',
     tw_mac: 'Taiwan, Investment Commission', vn_nso: 'Viet Nam National Statistics Office', vn_customs: 'Viet Nam Customs', singstat: 'SingStat', worldbank_wdi: 'World Bank', ecb: 'European Central Bank',
     opendosm: 'Department of Statistics Malaysia', bnm: 'Bank Negara Malaysia' };
@@ -533,9 +532,6 @@
           scales: { y: { ticks: { callback: (v) => persons(v) } }, x: { ticks: { maxTicksLimit: 8 } } } } }));
     }
 
-    if (lens && CORRIDOR[lens] && lens !== code) {
-      h += '<div class="ed-links"><a class="r-btn r-btn-outline" href="/' + L + '/data/' + CORRIDOR[lens] + '-in-' + (D.countries.find((x) => x.code === code) || {}).slug + '">' + esc(T.corridor(nm(lens), C)) + '</a></div>';
-    }
     { const cc = D.countries.find((x) => x.code === code); if (cc && cc.facts) h += '<div class="ed-links"><a class="r-btn r-btn-outline" href="/' + L + '/markets/' + esc(cc.slug) + '">' + esc(T.factsC(C)) + '</a></div>'; }
     h += '<div id="dd-moves"></div>';
     el.innerHTML = h;

@@ -32,6 +32,7 @@ import { mapsOn } from './_lib/bizdirect-cite.js';
 import { getConfig } from './_lib/config.js';
 import { i18nCurrent } from './_lib/market-map/gate.js';
 import { INVESTOR_SLUG, HOST_SLUG } from './_lib/moves/alerts.js';
+import { movesOn } from './_lib/moves/public.js';
 import { listHubs, tradeIndex, tradeTopicIndexable, topicSlug, countries, slugOf } from './_lib/geo.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
@@ -257,8 +258,8 @@ async function buildLocale(locale) {
     for (const c of countries) {
       if (countryIndexable(cov, c.code)) urls.push(urlEntry({ subPath: `data/${slugOf(c.name)}`, locale, changefreq: 'weekly', priority: '0.6' }));
     }
-    if (moves.length) urls.push(urlEntry({ subPath: 'data/moves', locale, changefreq: 'daily', priority: '0.5' }));
-    for (const [inv, invSlug] of Object.entries(INVESTOR_SLUG)) {
+    if (movesOn() && moves.length) urls.push(urlEntry({ subPath: 'data/moves', locale, changefreq: 'daily', priority: '0.5' }));
+    for (const [inv, invSlug] of movesOn() ? Object.entries(INVESTOR_SLUG) : []) {
       for (const [host, hostSlug] of Object.entries(HOST_SLUG)) {
         if (inv === host) continue;
         const n = moves.filter((m) => m.host_country === host && m.investor_country === inv).length;
