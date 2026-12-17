@@ -18,3 +18,15 @@ test('certification and channel titles follow the same rule', () => {
   assert.match(titles(S({ certifications: [{ name: 'ISO 9001', n: 30, lb: true }] })).certs, /\(at least 30 companies\)/);
   assert.match(titles(S({ channels: [{ name: 'online', n: 9 }] })).channels, /\(9 companies\)/);
 });
+
+test('"largest" never names a leftover bucket such as "Other service types" (QC 2026-12-16)', () => {
+  const st = [{ stage: 'Dental', n: 63, pct: 24 }, { stage: 'Dental implant', n: 34, pct: 13 }, { stage: 'Other service types', n: 136, pct: 52 }];
+  const s = S({ companies: 260, findings: { top_stage: { stage: 'Other service types', pct: 52 }, small_pct: 19, large_pct: 49 }, stages: st });
+  const t = titles(s).marimekko;
+  assert.match(t, /^Dental is the largest/);
+  assert.ok(!/other/i.test(t));
+  // only leftovers: keep the stored finding
+  assert.match(titles(S({ findings: { top_stage: { stage: 'Other', pct: 90 }, small_pct: 1, large_pct: 1 }, stages: [{ stage: 'Other', n: 9, pct: 90 }] })).marimekko, /^Other is the largest/);
+  // ja/ko/zh use the same pick
+  for (const l of ['ja', 'ko', 'zh']) assert.ok(!/Other service/.test(titles(s, l).marimekko));
+});
