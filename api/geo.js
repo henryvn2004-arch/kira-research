@@ -22,7 +22,9 @@ import {
 } from './_lib/geo.js';
 import { T, countryName, companyDataHtml } from './_lib/geo-i18n.js';
 import { logGeoHit } from './_lib/geo-hits.js';
-import { answerBlock, claimItem, modelledNote, whoDecidesHtml } from './_lib/geo-html.js';
+import { answerBlock, claimItem, modelledNote, whoDecidesHtml, offerBox } from './_lib/geo-html.js';
+import { keyFactsOffer } from './_lib/geo-offer.js';
+import { monthYear } from './_lib/cite.js';
 import { citeBlock, citationText } from './_lib/cite.js';
 import { rankAnswers, isEstimate } from './_lib/geo-rank.js';
 
@@ -96,8 +98,8 @@ async function renderHub(req, res, loc, countrySlug, segment) {
     byIntent.get(g).push(a);
   }
   const intents = [...byIntent.keys()].sort((x, y) => INTENT_ORDER.indexOf(x) - INTENT_ORDER.indexOf(y));
-  const own = ownRows.length ? `<section id="kira-estimates"><h2>${esc(L.ownFigures)}</h2>${ownRows.map((a) => answerBlock(a, titles, L, vl)).join('')}</section>` : '';
-  const qa = own + intents.map((i) => `<section id="${esc(i)}"><h2>${esc(L.intents[i] || i)}</h2>${byIntent.get(i).map((a) => answerBlock(a, titles, L, vl)).join('')}</section>`).join('');
+  const own = ownRows.length ? `<section id="kira-estimates"><h2>${esc(L.ownFigures)}</h2>${ownRows.map((a) => answerBlock(a, titles, L, vl, 'h3', { attr: false })).join('')}</section>` : '';
+  const qa = own + intents.map((i) => `<section id="${esc(i)}"><h2>${esc(L.intents[i] || i)}</h2>${byIntent.get(i).map((a) => answerBlock(a, titles, L, vl, 'h3', { attr: false })).join('')}</section>`).join('');
 
   const docSlugs = [...new Set(slugs.filter(Boolean))];
   const repSlugs = docSlugs.filter((s) => known.reports.has(s));
@@ -149,10 +151,12 @@ async function renderHub(req, res, loc, countrySlug, segment) {
     trSlugs.map((s) => `<li>${esc(L.kInterview)} <a href="/${vl}/experts/transcripts/${esc(s)}">${esc(titles.transcripts.get(s) || known.transcripts.get(s))}</a></li>`).join('') +
     insItems.join('') + '</ul></section>';
 
+  const offer = repSlugs.length ? await keyFactsOffer(repSlugs).catch(() => null) : null;   // never blocks the page
   const market = repSlugs.length ? `<section id="market-data"><div id="hub-market" data-report="${esc(repSlugs[0])}"></div></section>` : '';
   const content = '<!--SSR-->' +
     crumbs([{ name: L.library, href: `/${vl}/library` }, { name: cName }, { name: segName }]) +
     `<h1>${esc(h1)}</h1><p class="geo-meta">${esc(L.metaHub(updated, rows.length))}</p>` +
+    `<p class="geo-note">${esc(L.attrOnce(updated ? monthYear(updated, vl) : ''))}</p>` + offerBox(offer, L, vl) +
     qa + market + decide + trade + who + related + citeFor(L, vl, h1, updated, path) + '<!--/SSR-->';
 
   const ld = [
