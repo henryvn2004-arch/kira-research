@@ -18,6 +18,7 @@
   const state = { status: '', analysis: '', type: '', country: '', sector: '', industry: '', year: '', q: '', sort: 'recent', page: 1 };
   const ui = { expanded: {}, collapsed: {}, find: {} };
   let facets = null, lastTotal = 0;
+  const SKELETON = '<div class="sk-row" aria-hidden="true"></div>'.repeat(6);   // placeholders until the first list arrives
 
   // ── State from URL ──
   const u0 = new URLSearchParams(location.search);
@@ -125,7 +126,7 @@
         '<div class="lib2-bar"><div class="lib2-count"></div>' +
           '<label class="lib2-sort">' + esc(t('sort')) + ' <select class="r-select" data-sort>' +
             '<option value="recent">' + esc(t('sortLatest')) + '</option><option value="oldest">' + esc(t('sortOldest')) + '</option></select></label></div>' +
-        '<div class="lib2-rows"></div>' +
+        '<div class="lib2-rows">' + SKELETON + '</div>' +
         '<nav class="pager" aria-label="Pages"></nav>' +
       '</section>' +
     '</div>' +
@@ -222,16 +223,26 @@
       '<div class="acts"><button type="button" class="r-btn r-btn-primary" data-clear>' + esc(t('clearFilters')) + '</button>' +
       '<a class="r-btn r-btn-outline" href="/' + locale + '/library">' + esc(t('browseAll')) + '</a></div></div>';
   }
+  // Page links, not buttons: crawlers follow <a href="?page=N"> (the other query params stay). syncUrl() has already
+  // written the current filters into location.search when this runs, so the links keep them.
+  function pageHref(n) {
+    const u = new URLSearchParams(location.search);
+    if (n > 1) u.set('page', String(n)); else u.delete('page');
+    return location.pathname + (u.toString() ? '?' + u : '');
+  }
   function pagerHtml(pages) {
     if (pages <= 1) return '';
     const p = state.page, set = new Set([1, pages, p - 1, p, p + 1].filter(n => n >= 1 && n <= pages));
     const nums = [...set].sort((a, b) => a - b);
-    let out = '<button type="button" data-page="' + (p - 1) + '"' + (p === 1 ? ' disabled' : '') + ' aria-label="' + esc(t('prev')) + '">' + '<span style="transform:scaleX(-1);display:inline-flex">' + ic('chev') + '</span></button>';
+    const step = (n, off, label, inner) => off
+      ? '<a aria-disabled="true" aria-label="' + esc(label) + '">' + inner + '</a>'
+      : '<a href="' + esc(pageHref(n)) + '" data-page="' + n + '" aria-label="' + esc(label) + '">' + inner + '</a>';
+    let out = step(p - 1, p === 1, t('prev'), '<span style="transform:scaleX(-1);display:inline-flex">' + ic('chev') + '</span>');
     nums.forEach((n, i) => {
       if (i && n - nums[i - 1] > 1) out += '<span class="gap">…</span>';
-      out += '<button type="button" data-page="' + n + '"' + (n === p ? ' aria-current="page"' : '') + '>' + n + '</button>';
+      out += '<a href="' + esc(pageHref(n)) + '" data-page="' + n + '"' + (n === p ? ' aria-current="page"' : '') + '>' + n + '</a>';
     });
-    return out + '<button type="button" data-page="' + (p + 1) + '"' + (p === pages ? ' disabled' : '') + ' aria-label="' + esc(t('next')) + '">' + ic('chev') + '</button>';
+    return out + step(p + 1, p === pages, t('next'), ic('chev'));
   }
 
   // Search with no (or few) library hits: planned topics, or a placeholder topic for a
@@ -309,13 +320,20 @@
     if (g && GROUPS.includes(g)) { ui.find[g] = e.target.value.slice(0, 40); renderFilters(); }
   });
   app.addEventListener('click', e => {
+    const a = e.target.closest('a[data-page]');
+    if (a) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;   // let "open in new tab" work
+      e.preventDefault();
+      const n = parseInt(a.dataset.page, 10);
+      if (n >= 1) { state.page = n; load(); app.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      return;
+    }
     const b = e.target.closest('button, [data-close]');
     if (!b) return;
     if (b.matches('.lib2-active [data-filter]')) return setFilter(b.dataset.filter, b.value);
     if (b.hasAttribute('data-clear')) return clearAll();
     if (b.matches('.fgrp-head')) { const g = b.parentElement.dataset.group; if (GROUPS.includes(g)) { ui.collapsed[g] = !ui.collapsed[g]; renderFilters(); } return; }
     if (b.dataset.more && GROUPS.includes(b.dataset.more)) { ui.expanded[b.dataset.more] = !ui.expanded[b.dataset.more]; renderFilters(); return; }
-    if (b.dataset.page) { const n = parseInt(b.dataset.page, 10); if (n >= 1) { state.page = n; load(); app.scrollIntoView({ behavior: 'smooth', block: 'start' }); } return; }
     if (b.dataset.open) return openSheet(b.dataset.open);
     if (b.hasAttribute('data-applysort')) {
       const v = (app.querySelector('input[name="msort"]:checked') || {}).value;

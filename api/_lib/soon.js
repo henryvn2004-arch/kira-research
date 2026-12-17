@@ -2,7 +2,7 @@
 // Used by api/library-list.js when the page asks for status=all or status=soon.
 //
 //   soonRows(f)    one page of topics shaped like library rows ({ soon: true, ... }), plus the total
-//   soonFacets()   counts for the sidebar (market, sector, year, stage, analysis), cached for 10 minutes
+//   soonFacets(q)  counts for the sidebar (market, sector, year, stage, analysis), cached for 10 minutes (not when q is set)
 //
 // Filters mirror the published ones where the data allows it: market, sector (tax_industries.sector,
 // migration 055), year, stage (competency stage: explore/enter/expand = XPL/ENT/XPN),
@@ -64,13 +64,14 @@ export async function soonRows(f) {
 }
 
 let cache = null;   // { at, data } — warm function instances reuse it; the CDN caches the response too
-export async function soonFacets() {
-  if (cache && Date.now() - cache.at < 600000) return cache.data;
+export async function soonFacets(q) {
+  if (!q && cache && Date.now() - cache.at < 600000) return cache.data;   // only the unfiltered counts are cached
+  const where = q ? `${BASE}&title=ilike.${encodeURIComponent(`*${q}*`)}` : BASE;
   const all = [];
   // PostgREST returns at most 1000 rows a request: read the queue in pages (about 1,900 topics today).
   for (let off = 0; off < 8000; off += 1000) {
     const { rows } = await sb(
-      `topics?${BASE}&order=slug.asc&limit=1000&offset=${off}` +
+      `topics?${where}&order=slug.asc&limit=1000&offset=${off}` +
       '&select=year,competency_key,tax_countries(name),tax_industries(sector),tax_competencies(stage)'
     );
     all.push(...rows);
@@ -85,6 +86,6 @@ export async function soonFacets() {
     bump(data.stages, r.tax_competencies && CODE_OF[r.tax_competencies.stage]);
     bump(data.analyses, r.competency_key);
   });
-  cache = { at: Date.now(), data };
+  if (!q) cache = { at: Date.now(), data };
   return data;
 }

@@ -43,6 +43,32 @@ const L10N = {
   zh: { code: '编号', market: '市场', industry: '行业', year: '年份', execSummary: '执行摘要', contents: (n) => `目录 · ${n} 个章节`, details: '报告信息', published: '发布', pages: '页数', format: '格式', glossary: '术语表', library: '资料库', insights: '洞察', soon: '即将发布', planned: '计划章节', plannedNote: '研究开始前的计划，页面标题可能随研究证据调整。', answer: '本报告将回答的问题', team: 'KIRA Research 团队', moreReport: '阅读完整报告', paid: '完整报告可在本页购买。上方执行摘要可免费阅读。' },
 };
 
+// Server-rendered "not found" page for a slug that is no report / topic / insight / transcript (sent with HTTP 404).
+const NF = {
+  report:     { en: ['Report not found', 'This report is not in the library yet.', 'Back to the library', 'library'],
+                ja: ['レポートが見つかりません', 'このレポートはまだライブラリにありません。', 'ライブラリに戻る', 'library'],
+                ko: ['보고서를 찾을 수 없습니다', '이 보고서는 아직 라이브러리에 없습니다.', '라이브러리로 돌아가기', 'library'],
+                zh: ['未找到报告', '该报告尚未收录于报告库。', '返回报告库', 'library'] },
+  insight:    { en: ['Insight not found', 'This insight may have been moved or retired.', 'View all insights', 'insights/'],
+                ja: ['インサイトが見つかりません', 'このインサイトは移動または終了した可能性があります。', 'インサイト一覧へ', 'insights/'],
+                ko: ['인사이트를 찾을 수 없습니다', '이 인사이트는 이동되었거나 종료되었을 수 있습니다.', '인사이트 전체 보기', 'insights/'],
+                zh: ['未找到洞察', '该洞察可能已被移动或下线。', '查看全部洞察', 'insights/'] },
+  transcript: { en: ['Transcript not found', 'It may have been moved or retired.', 'Browse all transcripts', 'experts/transcripts/'],
+                ja: ['Transcript not found', 'It may have been moved or retired.', 'Browse all transcripts', 'experts/transcripts/'],
+                ko: ['Transcript not found', 'It may have been moved or retired.', 'Browse all transcripts', 'experts/transcripts/'],
+                zh: ['Transcript not found', 'It may have been moved or retired.', 'Browse all transcripts', 'experts/transcripts/'] },
+};
+export function notFoundHtml(template, type, loc) {
+  const [title, body, back, path] = (NF[type] || NF.report)[loc] || NF[type].en;
+  const href = type === 'transcript' ? `/en/${path}` : `/${loc}/${path}`;
+  const content = '<!--SSR--><div class="r-container"><div class="r-empty" style="margin-block:64px">' +
+    `<h1 style="font-size:1.4rem">${esc(title)}</h1><p>${esc(body)}</p><a class="r-btn r-btn-outline" href="${esc(href)}">${esc(back)}</a></div></div><!--/SSR-->`;
+  return fillTemplate(template, {
+    locale: loc, title: `${title} | KIRA Research`, description: body, canonical: `${BASE}${href}`,
+    robots: 'noindex,follow', hreflang: [], content,
+  });
+}
+
 const dateOf = (iso) => (iso ? String(iso).slice(0, 10) : '');
 const cut = (s, n) => { const t = plain(s); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
 
@@ -356,7 +382,7 @@ export default async function handler(req, res) {
     res.setHeader('X-Robots-Tag', 'noindex');
     res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=600');
     res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=600, stale-while-revalidate=600');
-    res.status(404).send(await loadTemplate(tplType, req));
+    res.status(404).send(notFoundHtml(await loadTemplate(tplType, req), tplType, loc));
   } catch (err) {
     console.error('[ssr]', type, slug, err.message);
     // Never take the page down because of this function: serve the plain template.
