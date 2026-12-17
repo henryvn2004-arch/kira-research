@@ -13,7 +13,7 @@
   if (!root) return;
 
   // Chips: markets and sectors with the most published articles.
-  const MARKETS = ['vietnam', 'indonesia', 'malaysia', 'thailand', 'philippines', 'singapore', 'japan'];
+  const MARKETS = ['vietnam', 'indonesia', 'malaysia', 'thailand', 'philippines', 'singapore', 'japan', 'south-korea', 'taiwan', 'australia', 'new-zealand', 'cambodia', 'laos', 'myanmar', 'brunei'];   // every market with published insights (QC 2026-12-16)
   const SECTORS = ['fintech', 'tourism', 'retail', 'fmcg', 'healthcare'];
   const SECTOR_LABEL = { fmcg: 'FMCG' };
   const ALLOWED = new Set(MARKETS.concat(SECTORS));

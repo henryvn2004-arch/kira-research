@@ -97,6 +97,8 @@ export default async function handler(req, res) {
       where.push(
         `or=(category.ilike.${encodeURIComponent(category)},` +
         `country.ilike.${encodeURIComponent(category)},` +
+        // rows keep both spellings ("south korea" and "south-korea"), so a hyphenated chip value matches the spaced one too
+        (category.includes('-') ? `country.ilike.${encodeURIComponent(category.replace(/-/g, ' '))},` : '') +
         `industry.ilike.${encodeURIComponent(category)})`
       );
     }

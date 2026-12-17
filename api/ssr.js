@@ -19,6 +19,7 @@ import { cleanLede, hasPreviewText } from './_lib/lede.js';
 const exOf = (tr) => cleanLede(tr.excerpt);
 import { plannedOf } from './_lib/planned.js';
 import { logGeoHit } from './_lib/geo-hits.js';
+import { fixEyebrow } from './_lib/eyebrow.js';
 import { keyQuestionsHtml, keyPointsHtml, reportCompaniesHtml, transcriptCompaniesHtml } from './_lib/geo-slots.js';
 import { loadTranscript, splitFree, sourcesFor, sb as sbT } from './_lib/transcripts.js';
 import {
@@ -257,11 +258,11 @@ async function renderReport(req, res, loc, slug) {
     ? `<p>${esc(tr.abstract)}</p>`
     : (lede ? `<p><strong>${esc(lede)}</strong></p>` : '') + (Array.isArray(pv.paragraphs) ? pv.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('') : '');
   const glossary = (Array.isArray(tr.glossary_json) ? tr.glossary_json : []).filter((g) => g && g.term);
-  const eyebrow = tr.eyebrow || [titleCase(base.country), base.industry, base.year].filter(Boolean).join(' · ');
+  const eyebrow = fixEyebrow(tr.eyebrow, base.analysis) || [titleCase(base.country), base.industry, base.year].filter(Boolean).join(' · ');
   const published = dateOf(tr.published_at || base.published_at);
 
   const content = '<!--SSR--><div class="r-band"><div class="r-container" style="padding-block:14px 0">' +
-    `<nav class="r-crumbs" aria-label="Breadcrumb"><a href="/${served}/library">${esc(t.library)}</a>${base.country ? `<span class="sep">›</span><span>${esc(titleCase(base.country))}</span>` : ''}</nav></div></div>` +
+    `<nav class="r-crumbs" aria-label="Breadcrumb"><a href="/${served}/library">${esc(t.library)}</a>${base.country ? `<span class="sep">›</span><a href="/${served}/library?country=${encodeURIComponent(String(base.country).toLowerCase())}">${esc(titleCase(base.country))}</a>` : ''}${base.industry ? `<span class="sep">›</span><a href="/${served}/library?industry=${encodeURIComponent(String(base.industry).toLowerCase())}">${esc(base.industry)}</a>` : ''}</nav></div></div>` +
     // .rd is a 3-column grid (rail | main | buy box): keep the same columns as the client render so the text does not
     // land in the 220px rail and jump when the script re-renders (QC 2026-12-16); the empty aside holds the buy box's place.
     '<div class="r-container"><div class="rd"><div class="rd-pad" aria-hidden="true"></div><article class="rd-main">' +

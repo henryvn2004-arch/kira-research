@@ -25,9 +25,22 @@ export function parseLists(json) {
     const title = String(x.title == null ? '' : x.title).replace(/\s+/g, ' ').trim().slice(0, 160);
     const n = Number(x.n);
     if (!title) continue;
-    out.push({ url: x.url, title, role: x.role ? String(x.role).slice(0, 40) : '', n: Number.isFinite(n) && n > 0 ? Math.round(n) : 0 });
+    out.push({ url: x.url, title, term: x.term_slug ? String(x.term_slug).slice(0, 80) : '', role: x.role ? String(x.role).slice(0, 40) : '', n: Number.isFinite(n) && n > 0 ? Math.round(n) : 0 });
   }
   return out.sort((a, b) => b.n - a.n).slice(0, 3);
+}
+
+// A list belongs to a segment only when the list's term (term_slug, else the last path piece of its URL) and the segment key share
+// their words: "coffee-roasters" fits "coffee", "cad-cam-crowns" does not fit "dental-clinics". The partner answer may be a looser
+// match than ours (QC 2026-12-16: dental clinics map linked to a crowns list), so we re-check here and show nothing otherwise.
+const stem = (w) => w.replace(/(ies)$/, 'y').replace(/(es|s)$/, '');
+const words = (s) => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map(stem);
+export function sameSegment(row, segment) {
+  const term = (row && row.term) || String(((row && row.url) || '').split('?')[0].split('#')[0].split('/').filter(Boolean).pop() || '');
+  const a = words(term), b = words(segment);
+  if (!a.length || !b.length) return false;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  return short.every((w) => long.includes(w));
 }
 
 export async function getBizdirectLists(country, segment, { fetchImpl = globalThis.fetch, now = Date.now } = {}) {
@@ -41,7 +54,12 @@ export async function getBizdirectLists(country, segment, { fetchImpl = globalTh
     const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
     try {
       const r = await fetchImpl(`${API}?country=${encodeURIComponent(country)}&segment=${encodeURIComponent(segment)}&limit=3`, { signal: ctl.signal, headers: { Accept: 'application/json' } });
-      if (r.ok) { rows = parseLists(await r.json()); ttl = OK_TTL; }
+      if (r.ok) {
+        const j = await r.json();
+        const said = j && j.segment != null ? String(j.segment) : '';
+        rows = said && said !== segment ? [] : parseLists(j).filter((x) => sameSegment(x, segment));
+        ttl = OK_TTL;
+      }
     } finally { clearTimeout(timer); }
   } catch (_e) { rows = []; }
   if (cache.size >= MAX_CACHE) cache.clear();

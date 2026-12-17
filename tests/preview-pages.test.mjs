@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { splitPages, pickPreviewPages, buildPreview, enforcePreview, previewCap } from '../api/_lib/preview-pages.js';
+import { splitPages, pickPreviewPages, buildPreview, enforcePreview, previewCap, previewMeta } from '../api/_lib/preview-pages.js';
 
 const page = (cls, tag, h1, inner = '') =>
   `<div class="page ${cls}"><div class="page-inner"><div class="page-header"><div class="page-section-tag">${tag}</div></div>` +
@@ -110,4 +110,19 @@ test('forced first-N keeps the old behaviour', () => {
   const { pick } = buildPreview(report(), { firstN: 5 });
   assert.deepEqual(pick.free, [0, 1, 2, 3, 4]);
   assert.equal(titles(report()).length, 15);
+});
+
+test('previewMeta: keeps the printed folio of each page, cover and closing without one', () => {
+  // The report template prints "NNN / TTT" on each numbered page; the viewer must show those numbers.
+  const folio = (n) => `<div class="page-section-counter">${n}</div>`;
+  const html = `<!DOCTYPE html><html lang="en"><head></head><body>` +
+    `<div class="page cover"><h1 class="page-h1">Cover</h1></div>` +
+    `<div class="page exec"><h1 class="page-h1">Executive summary</h1>${folio('001 / 040')}</div>` +
+    `<div class="page body"><h1 class="page-h1">Body</h1>${folio('002 / 040')}</div>` +
+    `<div class="page closing"><h1 class="page-h1">Closing</h1></div>` +
+    `</body></html>`;
+  const parts = splitPages(html);
+  const meta = previewMeta(parts, pickPreviewPages(parts.pages));
+  assert.equal(meta.of, 40);
+  assert.deepEqual(meta.pages.map(p => p.n ?? null), [null, 1, 2, null]);
 });
