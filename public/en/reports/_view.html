@@ -519,6 +519,9 @@
       const m = t('pvTypes') || {};
       return m[type] || m.other || '';
     }
+    // The number printed on the page ("003 / 040"). A page without a printed number shows none ('');
+    // previews built before printed folios were recorded fall back to the file position.
+    function pageNo(p) { return p.n != null ? p.n : (p.folio ? '' : p.src + 1); }
     function trackPv(name, extra) { try { if (window.kiraTrack) window.kiraTrack(name, extra); } catch (_e) { /* tracking never breaks the page */ } }
     // "Email me the free pages" form, shown at the lock when summary.pdf_enabled is on (off by default).
     function summaryForm(where) {
@@ -610,7 +613,8 @@
         const lock = wrap.querySelector('.rd-pv-lock');
         if (lock) {
           lock.hidden = !locked;
-          lock.querySelector('.k').textContent = t('pageOf', cur.src + 1, pageTotal) + (cur.type ? ' · ' + typeLabel(cur.type) : '');
+          const no = pageNo(cur);
+          lock.querySelector('.k').textContent = [no === '' ? '' : t('pageOf', no, pageTotal), cur.type ? typeLabel(cur.type) : ''].filter(Boolean).join(' · ');
           const h3 = lock.querySelector('h3');
           h3.textContent = cur.title || t('lockedTitle');
         }
@@ -618,7 +622,7 @@
         wrap.style.height = Math.round(PREVIEW_PAGE_H * scale) + 'px';
         iframe.style.transform = 'translateY(' + (-top * scale) + 'px) scale(' + scale + ')';
         const pg = box.querySelector('.rd-pv-pg');
-        if (pg) pg.textContent = (cur.src + 1) + ' / ' + pageTotal;
+        if (pg) pg.textContent = pageNo(cur) === '' ? '– / ' + pageTotal : pageNo(cur) + ' / ' + pageTotal;
         box.querySelectorAll('.rd-pv-strip button').forEach(b => b.classList.toggle('on', Number(b.dataset.pos) === page));
         box.querySelectorAll('[data-pv="-1"]').forEach(b => { b.disabled = page === 0; });
         box.querySelectorAll('[data-pv="1"]').forEach(b => { b.disabled = page === total - 1; });
@@ -657,7 +661,7 @@
       if (!meta || !stamped.length) return;                       // uncurated file: keep the first-5 behaviour
       const freeSet = new Set(meta.free);
       const bySrc = meta.pages.filter(p => p.i !== meta.cover)
-        .map(p => ({ src: Number(p.i) | 0, free: freeSet.has(p.i), type: String(p.t || ''), title: String(p.h || '') }));
+        .map(p => ({ src: Number(p.i) | 0, free: freeSet.has(p.i), type: String(p.t || ''), title: String(p.h || ''), n: p.n != null ? Number(p.n) : null, folio: meta.of != null }));
       if (!bySrc.some(p => p.free)) return;
       // Free pages first (the viewer opens on the executive summary), then the locked ones in report order.
       const seq = bySrc.filter(p => p.free).concat(bySrc.filter(p => !p.free));
@@ -665,7 +669,7 @@
       syncTocFlags(meta.free);
       wrap.dataset.total = String(seq.length);
       wrap.dataset.page = '0';
-      wrap.dataset.all = String(meta.total);
+      wrap.dataset.all = String(meta.of || meta.total);
       const nFree = seq.filter(p => p.free).length;
       trackPv('preview_page', { pg: seq[0].src + 1, via: 'load' });
       const note = box.querySelector('.rd-pv-note');
@@ -674,7 +678,7 @@
       if (strip) {
         strip.innerHTML = bySrc.map(p =>
           '<button type="button" data-pos="' + seq.indexOf(p) + '" class="' + (p.free ? 'free' : 'locked') + '">' +
-          '<span class="n">' + (p.src + 1) + '</span><span class="h">' + escapeHtml(p.title || typeLabel(p.type)) + '</span>' +
+          '<span class="n">' + pageNo(p) + '</span><span class="h">' + escapeHtml(p.title || typeLabel(p.type)) + '</span>' +
           (p.free ? '' : R.icon('lock')) + '</button>').join('');
         strip.hidden = false;
       }
@@ -846,7 +850,7 @@
       const crumbs = '<nav class="r-crumbs" aria-label="Breadcrumb">' +
         '<a href="/' + locale + '/library">' + escapeHtml(t('library')) + '</a>' +
         (d.country ? '<span class="sep">›</span><a href="/' + locale + '/library?country=' + encodeURIComponent(d.country.toLowerCase()) + '">' + escapeHtml(R.country(d.country)) + '</a>' : '') +
-        (d.sector ? '<span class="sep">›</span><a href="/' + locale + '/library?sector=' + encodeURIComponent(d.sector) + '">' + escapeHtml(t('sector_' + d.sector)) + '</a>' : '') +
+        (d.industry ? '<span class="sep">›</span><a href="/' + locale + '/library?industry=' + encodeURIComponent(d.industry.toLowerCase()) + '">' + escapeHtml(d.industry) + '</a>' : '') +   // the report's own industry, not its broader sector (QC 2026-12-16: "Technology & media" over a data-center report)
       '</nav>';
       const eyebrow = d.eyebrow || [R.country(d.country), d.industry].filter(Boolean).join(' · ');
 
@@ -919,7 +923,7 @@
               (d.analysis ? '<dt>' + escapeHtml(t('analysis')) + '</dt><dd>' + escapeHtml(R.analysis(d.analysis)) + '</dd>' : '') +
             '</dl><h3 style="margin-top:16px">' + escapeHtml(t('language')) + '</h3>' + renderLangLinks(d.slug, locale, d.availableLocales || []) + '</div>' +
             '<div class="rd-box"><div class="rd-tags">' +
-              (d.sector ? '<a href="/' + locale + '/library?sector=' + encodeURIComponent(d.sector) + '">' + escapeHtml(t('sector_' + d.sector)) + '</a>' : '') +
+              (d.industry ? '<a href="/' + locale + '/library?industry=' + encodeURIComponent(d.industry.toLowerCase()) + '">' + escapeHtml(d.industry) + '</a>' : '') +
               (d.country ? '<a href="/' + locale + '/library?country=' + encodeURIComponent(d.country.toLowerCase()) + '">' + escapeHtml(R.country(d.country)) + '</a>' : '') +
             '</div></div>' +
             '<div class="rd-box"><h3>' + escapeHtml(t('citeThis')) + '</h3><p class="rd-cite">' + escapeHtml(citation) + '</p><div class="rd-share">' +
