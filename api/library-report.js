@@ -14,6 +14,7 @@
 
 import { coverUrls, insightCoverUrls } from './_lib/cover.js';
 import { cardText, cleanLede, hasPreviewText } from './_lib/lede.js';
+import { fixEyebrow } from './_lib/eyebrow.js';
 import { sectorOf } from './_lib/sectors.js';
 import { getConfig } from './_lib/config.js';
 import { REPORT_PRICE_DEFAULT, SUBSCRIPTION_MONTH_PRICE } from './_lib/pricing.js';
@@ -287,7 +288,7 @@ export default async function handler(req, res) {
 
       // Translation content (may be null if no rows)
       title:          translation?.title    || null,
-      eyebrow:        translation?.eyebrow  || null,
+      eyebrow:        fixEyebrow(translation?.eyebrow, base.analysis) || null,
       // The stored abstract predates the current report pipeline (77 EN rows, none in JA/KO/ZH) and can contradict the
       // report's own numbers (dairy-vietnam-2026: $1.4 bn / 38% vs $6 bn / 48% in the report, QC 2026-12-16). The preview
       // is cut from the finished report, so it wins; the abstract is only a fallback for a report without one.

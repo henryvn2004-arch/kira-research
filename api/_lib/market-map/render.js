@@ -224,12 +224,32 @@ function concentration(S, loc = 'en') {
   return svg(W, H, b.join(''), t.concAria, t.concDesc);
 }
 
+// "Other service types", "Other", "Not stated"... are leftovers, never "the largest" category (QC 2026-12-16). Falls back to the stored
+// finding when there are no other stages. The share is recomputed from the stage counts the same way the stats file does (n / companies).
+const LEFTOVER = /^(other|others|not stated|not rated|unclassified|unknown|n\/a)\b/i;
+export function topStage(S) {
+  const f = S.findings.top_stage;
+  if (!f || !LEFTOVER.test(String(f.stage || ''))) return f;
+  const rows = (S.stages || []).filter((x) => x && x.n > 0 && !LEFTOVER.test(String(x.stage || '')));
+  if (!rows.length) return f;
+  const b = rows.reduce((a, x) => (x.n > a.n ? x : a), rows[0]);
+  return { stage: b.stage, pct: b.pct != null ? b.pct : Math.round((100 * b.n) / (S.companies || 1)) };
+}
+const topSub = (S) => {
+  const f = S.findings.top_sub;
+  if (!f || !LEFTOVER.test(String(f.name || ''))) return f;
+  const rows = ((S.heatmap && S.heatmap.rows) || []).filter((x) => x && x.total > 0 && !LEFTOVER.test(String(x.sub_category || '')));
+  if (!rows.length) return f;
+  const b = rows.reduce((a, x) => (x.total > a.total ? x : a), rows[0]);
+  return { name: b.sub_category, pct: Math.round((100 * b.total) / (S.companies || 1)) };
+};
+
 // ── text helpers: action titles and fallbacks, all from the numbers ──
 // loc = 'en' keeps the English wording of the approved page; ja / ko / zh use the per-language templates of i18n.js.
 export function titles(S, loc = 'en') {
   const t = ui(loc), en = loc === 'en', fmt = nfl(loc);
   const st = (s) => (en ? lc(s) : lab(loc, s)), nm = (s) => (en ? s : lab(loc, s));
-  const f = S.findings, ax = axWord(S, loc), M = S.meta.mekko || null;
+  const f = { ...S.findings, top_stage: topStage(S), top_sub: topSub(S) }, ax = axWord(S, loc), M = S.meta.mekko || null;
   const byLarge = (S.tiers_by_stage || []).slice();
   const best = byLarge.length ? byLarge.reduce((a, r) => (r.Large.pct > a.Large.pct ? r : a), byLarge[0]) : null;
   const pool = byLarge.filter((r) => r.n >= 10);
@@ -260,7 +280,7 @@ export function sourcePhrase(S, loc = 'en') { const dt = monthYear(S && S.built,
 
 export function fallbackTakeaway(S, loc = 'en') {
   const t = ui(loc), en = loc === 'en';
-  const f = S.findings, geo = show(S, 'region') && f.top_region;
+  const f = { ...S.findings, top_stage: topStage(S), top_sub: topSub(S) }, geo = show(S, 'region') && f.top_region;
   const goodsSub = S.meta.mekko && S.meta.mekko.y_title === 'Sub-category' && S.marimekko;
   const stg = en ? cap1(lc(f.top_stage.stage)) : lab(loc, f.top_stage.stage);
   return t.takeaway(nfl(loc)(S.companies), en ? lc(S.segment) : S.segment, S.country, stg, axWord(S, loc), f.top_stage.pct,
