@@ -1435,7 +1435,7 @@ test.describe('market maps', () => {
     expect(res.status()).toBe(200);
     expect(await page.locator('meta[name="robots"]').getAttribute('content')).toContain('noindex');
     await expect(page.locator('h1').first()).toBeVisible();
-    await expect(page.locator('#mm-req')).toBeVisible();           // request form while checkout.list_enabled is off
+    await expect(page.locator('#mm-req')).toHaveCount(0);          // no request form or buy box on a free overview
     expect(await page.locator('#mm-root').innerText()).not.toMatch(/[^\s@]+@[^\s@]+\.[a-z]{2,}/i);   // no contacts in the page
   });
 
@@ -1471,10 +1471,10 @@ test.describe('market maps', () => {
     expect(Array.isArray((await r.json()).items)).toBe(true);
   });
 
-  test('buying a list is closed while checkout.list_enabled is off', async ({ request }) => {
+  test('buying a list is closed for good', async ({ request }) => {
     const r = await request.post('/api/list-buy?action=create', { data: { slug: 'vietnam/soft-drinks' } });
-    expect(r.status()).toBe(403);
-    expect((await r.json()).error).toBe('checkout_closed');
+    expect(r.status()).toBe(410);
+    expect((await r.json()).error).toBe('not_available');
   });
 
   test('download needs a valid token', async ({ request }) => {

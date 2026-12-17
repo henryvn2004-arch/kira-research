@@ -120,7 +120,8 @@ test('map page: English output is the approved wording', async () => {
   assert.match(r.body, /<html lang="en">/);
   assert.match(r.body, /Vietnam soft drinks: who is in the market, where they sit and how big they are/);
   assert.match(r.body, /Executive takeaway/); assert.match(r.body, /EN-TAKEAWAY/);
-  assert.match(r.body, /Excel list: 280 companies/);
+  assert.doesNotMatch(r.body, /Excel|\$\d|Phone|Email|mm-buy|mm-req/);
+  assert.match(r.body, /href="https:\/\/www\.bizdirectasia\.com\/" rel="noopener">Company profiles for this segment are available on BizDirect Asia →/);
   assert.equal(canonical(r.body), 'https://kiraresearch.com/en/market-maps/vietnam/soft-drinks');
 });
 
@@ -132,8 +133,8 @@ test('ja map page: translated chrome, segment title, country, commentary; no Eng
   assert.match(html, /<h1>ベトナムの清涼飲料:/);
   assert.match(html, /JA-TAKEAWAY/); assert.match(html, /JA-SOWHAT/); assert.match(html, /JA-IMPL1/);
   assert.doesNotMatch(html, /EN-TAKEAWAY|EN-SOWHAT|EN-IMPL/);
-  for (const en of ['Executive takeaway', 'Structure of the mapped', 'Scale and concentration', 'Cite this page', 'Scope and method', 'Preview of the Excel list', 'Request this list', 'So what', 'Leading companies']) assert.ok(!html.includes(en), `English "${en}" on the ja page`);
-  assert.match(html, /マッピング対象企業の構成/); assert.match(html, /規模と集中度/); assert.match(html, /このリストをリクエスト/);
+  for (const en of ['Executive takeaway', 'Structure of the mapped', 'Scale and concentration', 'Cite this page', 'Scope and method', 'So what', 'Leading companies']) assert.ok(!html.includes(en), `English "${en}" on the ja page`);
+  assert.match(html, /マッピング対象企業の構成/); assert.match(html, /規模と集中度/); assert.doesNotMatch(html, /Excel|\$\d|電話/); assert.match(html, /BizDirect Asiaでご覧いただけます/);
   assert.match(html, /ブランドオーナー／メーカー/);          // stage names of the stats file are translated
   assert.match(html, /<a href="\/ja\/market-maps">マーケットマップ<\/a>/);
   assert.match(html, /\/ja\/market-maps\/vietnam"/);
@@ -202,9 +203,9 @@ test('hub: ja hub uses translated titles, family names and country names; index 
   assert.match(h, /<h3>清涼飲料<\/h3>/); assert.match(h, />飲料<\/span>/); assert.match(h, /<a href="\/ja\/market-maps\/vietnam">ベトナム<\/a>/);
   assert.match(h, /<h3>Instant noodles<\/h3>/);              // no translation: English title as the fallback
   assert.match(h, /href="\/ja\/market-maps\/vietnam\/soft-drinks"/);
-  assert.match(h, /280社/); assert.match(h, /電話61%/);
+  assert.match(h, /280社/); assert.doesNotMatch(h, /電話|\$\d/);
   assert.ok(!/Refine by|Browse by country|Largest|Clear all/.test(h));
-  assert.match(ja.body, /content:"リストを見る →"/);
+  assert.match(ja.body, /content:"マップを見る →"/);
   // filter links keep the English family text as the key (URL stays stable) and the language prefix
   assert.match(h, /href="\/ja\/market-maps\?industry=Beverages#?[^"]*"/);
   // ko hub: one translated map but its commentary is stale -> noindex; zh: nothing translated -> noindex
@@ -217,7 +218,7 @@ test('hub: ja hub uses translated titles, family names and country names; index 
 });
 
 test('hub with nothing published: localised empty states and no hreflang', () => {
-  for (const [loc, text] of [['ja', '企業リストを準備中です'], ['ko', '기업 리스트를 준비하고 있습니다'], ['zh', '企业名单筹备中']]) {
+  for (const [loc, text] of [['ja', 'マーケットマップを準備中です'], ['ko', '마켓 맵을 준비하고 있습니다'], ['zh', '市场地图筹备中']]) {
     const m = hub.hubModel({ items: [] }, hub.parseParams({}));
     const html = renderHub(m, hub.parseParams({}), { loc });
     assert.match(html, new RegExp(text)); assert.match(html, new RegExp(`href="/${loc}/library"`));
@@ -242,7 +243,7 @@ test('plain hub stays small in every language (4,000 rows, 50 on a page)', () =>
 test('country hub: ja groups carry translated family names and counts', async () => {
   const r = await call(handler, { type: 'country', loc: 'ja', country: 'vietnam' });
   const h = noStyle(r.body);
-  assert.match(h, /<h1>ベトナムの企業リスト:2セグメントをマッピング<\/h1>/);
+  assert.match(h, /<h1>ベトナムのマーケットマップ:2セグメントをマッピング<\/h1>/);
   assert.match(h, /<h2>飲料 <i>2件<\/i><\/h2>/);
   assert.match(h, /<li><a href="\/ja\/market-maps\/vietnam\/soft-drinks">清涼飲料<\/a>/);
   const ld = JSON.parse(/id="ld-breadcrumb">([\s\S]*?)<\/script>/.exec(r.body)[1]);
@@ -254,25 +255,19 @@ test('not found is localised and noindex', async () => {
   assert.equal(r.code, 404); assert.match(r.body, /<html lang="ko">/); assert.match(r.body, /마켓 맵을 찾을 수 없습니다/);
 });
 
-test('buy box: same price rule in every language, request form posts the page language', async () => {
+test('no buy box, request form, price or contact share on any map page; one neutral outbound line', () => {
   for (const loc of ['en', 'ja', 'ko', 'zh']) {
-    const S = mockStats();
-    const on = renderDocument(S, null, { loc, buy: { enabled: true }, canonical: `https://kiraresearch.com/${loc}/market-maps/vietnam/soft-drinks` });
-    assert.match(on, /id="mm-buy"/); assert.ok(on.includes('$' + S.price_usd)); assert.match(on, /data-msgs="/);
-    assert.ok(on.includes(`/${loc}/refund-policy`), `${loc}: refund line next to the buy button`);
-    assert.match(on, /7/);
-    assert.ok(on.includes('market-map-buy.js'));
-    const off = renderDocument(S, null, { loc, buy: { enabled: false } });
-    assert.match(off, new RegExp(`locale:"${loc}"|"locale":"${loc}"`));
-    assert.match(off, /id="mm-req"/); assert.doesNotMatch(off, /id="mm-buy"/);
+    const html = renderDocument(mockStats(), null, { loc, canonical: `https://kiraresearch.com/${loc}/market-maps/vietnam/soft-drinks` });
+    assert.doesNotMatch(html, /id="mm-buy"|id="mm-req"|market-map-buy\.js|refund-policy|data-msgs/, loc);
+    assert.doesNotMatch(noStyle(html), /\$\d|Excel|エクセル|엑셀|Phone|Email/, loc);
+    assert.equal((html.match(/bizdirectasia\.com/g) || []).length, 1, loc);
+    assert.match(html, /<a href="https:\/\/www\.bizdirectasia\.com\/" rel="noopener">/, loc);
   }
-  const big = renderDocument(mockStats({ companies: 900, price_usd: 38 }), null, { loc: 'zh', buy: { enabled: true } });
-  assert.match(big, /\$38/);
 });
 
 test('every language renders every exhibit block without throwing (marimekko, heatmap, stacked, brands, channels, geography, certificates, origins)', () => {
   for (const loc of ['en', 'ja', 'ko', 'zh']) {
-    const html = renderDocument(mockStats(), { takeaway: 'T', so_what: { brands: 'x' }, implications: ['i'] }, { loc, buy: { enabled: true } });
+    const html = renderDocument(mockStats(), { takeaway: 'T', so_what: { brands: 'x' }, implications: ['i'] }, { loc });
     assert.ok(!/undefined|\[object Object\]|NaN/.test(noStyle(html)), `${loc} has a broken value`);
     assert.ok((html.match(/<svg viewBox/g) || []).length >= 8, `${loc}: ${(html.match(/<svg viewBox/g) || []).length} charts`);
     const text = noStyle(html);
@@ -282,7 +277,7 @@ test('every language renders every exhibit block without throwing (marimekko, he
 
 test('country labels in titles: ja title carries the Japanese segment and country', () => {
   const html = renderDocument(mockStats(), null, { loc: 'ja', segName: '清涼飲料', countryName: 'ベトナム' });
-  assert.match(html, /<title>ベトナムの清涼飲料企業:市場の全体像と企業リスト \| KIRA Research<\/title>/);
+  assert.match(html, /<title>ベトナムの清涼飲料企業:市場の全体像 \| KIRA Research<\/title>/);
   assert.match(html, /"inLanguage":"ja"/);
   assert.match(lab('ja', 'Brand owner / manufacturer'), /メーカー/);
   assert.equal(ui('xx').htmlLang, 'en');

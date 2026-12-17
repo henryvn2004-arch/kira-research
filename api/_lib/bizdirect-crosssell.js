@@ -19,10 +19,10 @@ export function withUtm(url, campaign) {
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const CTA = {
-  en: 'Need contacts, filters and updates? Open the live list on BizDirect Asia →',
-  ja: '連絡先・絞り込み・更新が必要ですか？BizDirect Asia でライブリストを開く →',
-  ko: '연락처, 필터, 업데이트가 필요하신가요? BizDirect Asia에서 실시간 목록 열기 →',
-  zh: '需要联系方式、筛选和更新？在BizDirect Asia打开实时名录 →',
+  en: 'Company profiles for this segment are available on BizDirect Asia →',
+  ja: 'このセグメントの企業プロフィールはBizDirect Asiaでご覧いただけます →',
+  ko: '이 세그먼트의 기업 프로필은 BizDirect Asia에서 확인하실 수 있습니다 →',
+  zh: '该细分领域的企业资料可在BizDirect Asia查看 →',
 };
 const MAIL = {
   en: (n) => `Companies in this market: ${n} on BizDirect Asia →`,

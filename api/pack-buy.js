@@ -64,6 +64,10 @@ export default async function handler(req, res) {
   try {
     // ── CREATE ──────────────────────────────────────────
     if (action === 'create') {
+      res.status(410).json({ error: 'not_available', message: 'This item is no longer offered.' });
+      return;
+    }
+    if (action === 'create-disabled') {
       const slug = body.slug;
       const locale = LOCALES.has(body.locale) ? body.locale : 'en';
       if (!isReportSlug(slug)) { res.status(400).json({ error: 'bad_slug' }); return; }

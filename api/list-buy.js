@@ -1,34 +1,24 @@
 // ============================================================
 // KIRA RESEARCH — api/list-buy.js
-// PayPal checkout for one market-map company list (Excel), price from the company count (api/_lib/pricing.js).
-// Same shape as api/transcript-buy.js.
+// Company lists are no longer sold (owner, 2026-12-17). This file only finishes orders paid earlier.
 //
-//   POST /api/list-buy?action=create   body { slug: '<country>/<segment>', loc?, licence? }   (Bearer optional: guest checkout)
-//       → { approveUrl, orderId, amount, currency, licence, nonce? }   (403 checkout_closed while off)
-//   POST /api/list-buy?action=capture  body { orderId, nonce?, attr? }   Bearer OR the guest nonce from create
+//   POST /api/list-buy?action=create   -> 410 { error: 'not_available' } always
+//   POST /api/list-buy?action=capture  body { orderId, nonce?, attr? }   an order created before the closure
 //       → { ok, purchase: { id, slug, status: 'ready'|'pending', downloadUrl? }, guest?: { email (masked), accessToken } }
 //   POST /api/list-buy?action=build    body { purchaseId }  Authorization: Bearer …   (retry a build that did not finish)
 //
-// Selling is switched by config `checkout.list_enabled` (/en/admin/config → Checkout, default off). The price
-// always comes from the server (the map's company count). After capture the purchase is recorded at once; the file
-// is built by the BizDirect partner API through api/_lib/list-source.js with the segment definition stored in the map
-// (stats.meta.definition). If the build fails the purchase is 'failed' (receipt says the file is being prepared) and
-// the build can be retried. The link lives 7 days and allows 5 downloads.
+// Past buyers keep their file through api/list-download.js (7 days, 5 downloads) and My Library.
 // ============================================================
-import { getConfig } from './_lib/config.js';
 import { listPrice } from './_lib/pricing.js';
 import { verifyBearer } from './_lib/transcripts.js';
-import { licencePrice, normLicence } from './_lib/licence.js';
+import { licencePrice } from './_lib/licence.js';
 import { maskEmail } from './_lib/guest-access.js';
-import { createBuyer, captureBuyer, ensureGuestAccount, payerEmail, guestOrderLimited, cleanAttr } from './_lib/guest-checkout.js';
-import { buildCustomId, captureOrder } from './_lib/paypal-check.js';
-import { paddleConfigured } from './_lib/paddle.js';
-import { createPaddleOrder, readPaddleOrder, isPaddleOrderId } from './_lib/paddle-orders.js';
-import { recordCheckoutOrder } from './_lib/checkout-orders.js';
+import { captureBuyer, ensureGuestAccount, payerEmail, cleanAttr } from './_lib/guest-checkout.js';
+import { captureOrder } from './_lib/paypal-check.js';
+import { readPaddleOrder, isPaddleOrderId } from './_lib/paddle-orders.js';
 import { sb, SLUG_RE, finishBuild, linkLive, downloadUrl } from './_lib/lists.js';
 
 const PAYPAL_BASE = process.env.PAYPAL_MODE === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
-const APP_URL = process.env.APP_URL || 'https://kiraresearch.com';
 
 async function getPayPalToken() {
   const res = await fetch(`${PAYPAL_BASE}/v1/oauth2/token`, {
@@ -56,46 +46,10 @@ export default async function handler(req, res) {
 
   try {
     // ── CREATE ──────────────────────────────────────────
+    // New sales are closed for good (owner, 2026-12-17): company lists are no longer sold on this site.
+    // Orders already paid before that are still captured and downloaded below.
     if (action === 'create') {
-      const slug = body.slug;
-      if (typeof slug !== 'string' || !SLUG_RE.test(slug)) { res.status(400).json({ error: 'bad_slug' }); return; }
-      if (!(await getConfig('checkout.list_enabled'))) { res.status(403).json({ error: 'checkout_closed' }); return; }
-      const licence = normLicence(body.licence);
-      // EU/UK withdrawal acknowledgement: the buy box makes the tick required; the server refuses an order without it.
-      if (body.consent !== true) { res.status(400).json({ error: 'consent_required' }); return; }
-      const buyer = await createBuyer(req);   // signed-in buyer, or a guest nonce: the order is bound to it (custom_id)
-      if (buyer.guest && guestOrderLimited(req)) { res.status(429).json({ error: 'too_many_orders' }); return; }
-
-      const loc = ['en', 'ja', 'ko', 'zh'].includes(body.loc) ? body.loc : 'en';   // the buyer returns to the language page they bought on
-      // Paddle (merchant of record) instead of PayPal while the switch says so (api/_lib/paddle-orders.js).
-      if ((await getConfig('checkout.provider')) === 'paddle') {
-        if (!paddleConfigured()) { console.error('[list] checkout.provider=paddle but the Paddle keys are missing'); res.status(503).json({ error: 'paddle_not_configured' }); return; }
-        const out = await createPaddleOrder({ kind: 'list', slug, locale: loc, licence, buyer });
-        if (out.status !== 200) { res.status(out.status).json({ error: out.error }); return; }
-        await recordCheckoutOrder({ buyer, orderId: out.body.orderId, kind: 'list', slug, locale: loc, amount: out.body.amount });
-        res.status(200).json(out.body);
-        return;
-      }
-      const rows = await sb(`market_maps?slug=eq.${encodeURIComponent(slug)}&status=eq.published&select=id,slug,n_companies,definition:stats->meta->definition&limit=1`);
-      if (!rows[0]) { res.status(404).json({ error: 'list_not_found' }); return; }
-      if (!rows[0].definition) { res.status(409).json({ error: 'list_unavailable' }); return; }   // no segment definition: the file could not be built
-      const amount = licencePrice(listPrice(rows[0].n_companies), licence).toFixed(2);
-      const token = await getPayPalToken();
-      const orderRes = await fetch(`${PAYPAL_BASE}/v2/checkout/orders`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({
-          intent: 'CAPTURE',
-          purchase_units: [{ amount: { currency_code: 'USD', value: amount }, description: `KIRA RESEARCH — company list ${slug}`, custom_id: buildCustomId('list', slug, loc, buyer.ownerId, licence, true) }],
-          application_context: { brand_name: 'KIRA RESEARCH', landing_page: 'BILLING', user_action: 'PAY_NOW',
-            return_url: `${APP_URL}/${loc}/market-maps/${slug}?paypal=success`, cancel_url: `${APP_URL}/${loc}/market-maps/${slug}?paypal=cancel` },
-        }),
-      });
-      if (!orderRes.ok) throw new Error('paypal_create_failed_' + orderRes.status);
-      const order = await orderRes.json();
-      const approveUrl = (order.links || []).find((l) => l.rel === 'approve')?.href;
-      if (!approveUrl) throw new Error('no_approve_url');
-      await recordCheckoutOrder({ buyer, orderId: order.id, kind: 'list', slug, locale: loc, amount });   // signed-in only: abandoned-checkout reminders
-      res.status(200).json({ approveUrl, orderId: order.id, amount: Number(amount), currency: 'USD', slug, licence, ...(buyer.guest ? { nonce: buyer.guest.nonce } : {}) });
+      res.status(410).json({ error: 'not_available', message: 'This item is no longer offered.' });
       return;
     }
 

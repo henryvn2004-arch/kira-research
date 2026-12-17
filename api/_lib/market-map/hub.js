@@ -6,7 +6,6 @@
 //   ?country=<slug>&industry=<family>&kind=goods|services&size=u100|b100|b300|o500&q=<words>&sort=small|az&page=<n>
 // and plain <a href> links, so a crawler can follow every page. No model, no per-request scan of the stats JSON.
 // ============================================================
-import { listPrice } from '../pricing.js';
 import { i18nCurrent } from './gate.js';
 import { countryLabel } from './i18n.js';
 
@@ -140,7 +139,7 @@ export async function buildIndex(fetchRange) {
   const items = rows.map((r) => ({
     slug: r.slug, country: r.country, country_name: countryName(r.country), segment_key: r.segment_key, title: r.title || r.segment_key,
     l2_family: r.l2_family || '', kind: services.has(r.slug) ? 'service' : 'goods', companies: Number(r.n_companies) || 0,
-    indexable: r.indexable === true, price: listPrice(r.n_companies), built: String(r.built_at || '').slice(0, 10),
+    indexable: r.indexable === true, built: String(r.built_at || '').slice(0, 10),
     // translated commentary is current (see gate.js i18nCurrent); no text is carried in the index
     ready: { ja: i18nCurrent(r.cb, r.ja_src), ko: i18nCurrent(r.cb, r.ko_src), zh: i18nCurrent(r.cb, r.zh_src) },
   }));
