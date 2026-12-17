@@ -9,6 +9,8 @@
 //   GET /api/admin-companies?q=vingroup  → name search
 // ============================================================
 
+import { pagedAll } from './_lib/paged.js';
+
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
 const ADMIN_EMAILS         = (process.env.ADMIN_EMAILS || '')
@@ -61,9 +63,9 @@ export default async function handler(req, res) {
 
   try {
     // 1) Fetch all entities (companies)
-    let entityPath = 'entities?type=eq.company&select=id,canonical_name,tax_id,country_code,status_cache,lei,reg_id,reg_status,legal_name&order=canonical_name.asc&limit=5000';
+    let entityPath = 'entities?type=eq.company&select=id,canonical_name,tax_id,country_code,status_cache,lei,reg_id,reg_status,legal_name';
     if (country) entityPath += `&country_code=eq.${country}`;
-    const entities = await sb(entityPath);
+    const entities = await pagedAll(sb, entityPath, { order: 'canonical_name.asc,id.asc' });
 
     const entityIds = entities.map(e => e.id);
     if (entityIds.length === 0) {
@@ -71,9 +73,8 @@ export default async function handler(req, res) {
     }
 
     // 2) Fetch facts (industry, sector) for all entities
-    const factsRaw = await sb(
-      `facts?entity_id=in.(${entityIds.join(',')})&key=in.(industry,sector,founding_year)&select=entity_id,key,value,confidence&order=confidence.desc`
-    );
+    // Read by key, not by an id list: 3,800+ ids do not fit in a URL, and these tables are past the 1,000-row cap.
+    const factsRaw = await pagedAll(sb, 'facts?key=in.(industry,sector,founding_year)&select=id,entity_id,key,value,confidence', { order: 'confidence.desc,id.asc' });
     const factsMap = {};
     for (const f of factsRaw) {
       if (!factsMap[f.entity_id]) factsMap[f.entity_id] = {};
@@ -85,9 +86,7 @@ export default async function handler(req, res) {
     }
 
     // 3) Fetch coverage for relevant source types
-    const coverageRaw = await sb(
-      `coverage?entity_id=in.(${entityIds.join(',')})&source_type=in.(opencorporates,wikidata,tavily,llm_narrative)&select=entity_id,source_type,status,checked_at`
-    );
+    const coverageRaw = await pagedAll(sb, 'coverage?source_type=in.(opencorporates,wikidata,tavily,llm_narrative)&select=entity_id,source_type,status,checked_at', { order: 'entity_id.asc,source_type.asc' });
     const coverageMap = {};
     for (const c of coverageRaw) {
       if (!coverageMap[c.entity_id]) coverageMap[c.entity_id] = {};
@@ -95,9 +94,7 @@ export default async function handler(req, res) {
     }
 
     // 4) Fetch slugs + updated_at from company_reports
-    const reportsRaw = await sb(
-      `company_reports?entity_id=in.(${entityIds.join(',')})&select=entity_id,slug,updated_at`
-    );
+    const reportsRaw = await pagedAll(sb, 'company_reports?select=entity_id,slug,updated_at', { order: 'entity_id.asc' });
     const reportMap = {};
     for (const r of reportsRaw) reportMap[r.entity_id] = { slug: r.slug, updated_at: r.updated_at };
 

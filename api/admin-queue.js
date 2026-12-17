@@ -16,6 +16,7 @@
 // ============================================================
 import { logAudit } from './_lib/audit.js';
 import { getConfig } from './_lib/config.js';
+import { pagedAll } from './_lib/paged.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -113,13 +114,14 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      const [rows, events, usageRows, prices] = await Promise.all([
+      const [rows, allRows, events, usageRows, prices] = await Promise.all([
         sb('report_queue?select=id,topic,country,industry,year,target_languages,status,error_log,claimed_at,priority,attempts,position,date_added,date_completed,updated_at&order=priority.desc,position.asc&limit=1000'),
+        pagedAll(sb, 'report_queue?select=id,status,claimed_at'),   // counts must see every row, not the 1,000 shown
         sb('report_queue_events?select=id,queue_id,stage,outcome,from_status,to_status,model,duration_s,cost_usd,note,at&order=at.desc&limit=200'),
-        sb('report_queue_events?select=queue_id,usage&outcome=eq.usage&limit=5000').catch(() => []),
+        pagedAll(sb, 'report_queue_events?select=id,queue_id,usage&outcome=eq.usage').catch(() => []),
         sb('service_prices?select=service,usd_per_m_in,usd_per_m_out').catch(() => [])
       ]);
-      res.status(200).json({ rows, events: events.slice(0, 60), summary: summarize(rows, events, await getConfig('pipeline.stale_minutes'), await getConfig('pipeline.stalled_hours')), costs: summarizeCosts(usageRows, prices) });
+      res.status(200).json({ rows, events: events.slice(0, 60), summary: summarize(allRows, events, await getConfig('pipeline.stale_minutes'), await getConfig('pipeline.stalled_hours')), costs: summarizeCosts(usageRows, prices) });
       return;
     }
 
