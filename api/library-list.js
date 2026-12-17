@@ -120,6 +120,7 @@ export default async function handler(req, res) {
     if (stage) where.push(`stage=eq.${stage}`);
     if (analysis) where.push(`analysis=eq.${analysis}`);
     if (type)  where.push(`report_type=eq.${type}`);
+    let qCond = '';   // the text-search clause, reused for the sidebar counts so they follow the query
     if (q) {
       // Code prefix (VN, VN-FSV, VN-FSV-ENT-D26-01) or text in slug / segment /
       // industry / country. Characters PostgREST treats as syntax are dropped.
@@ -131,7 +132,7 @@ export default async function handler(req, res) {
         const ts = encodeURIComponent(`*${term.replace(/[ &]+/g, '-')}*`);   // slugs use hyphens
         ors.push(`slug.ilike.${ts}`, `segment.ilike.${t}`, `industry.ilike.${t}`, `country.ilike.${t}`);
       }
-      if (ors.length) where.push(`or=(${ors.join(',')})`);
+      if (ors.length) { qCond = `or=(${ors.join(',')})`; where.push(qCond); }
     }
 
     const baseQs =
@@ -214,9 +215,9 @@ export default async function handler(req, res) {
     }
 
     // ── 4) Facets (counts for sidebar) ─────────────────────────
-    // One query, no filters except status=published, just to know totals.
+    // One query: published reports, narrowed only by the text search (other filters stay out so each group still shows its options).
     const { rows: all } = await sb(
-      'living_reports?status=eq.published&select=country,industry,industry_code,year,stage,analysis,report_type&limit=2000'
+      `living_reports?status=eq.published${qCond ? '&' + qCond : ''}&select=country,industry,industry_code,year,stage,analysis,report_type&limit=2000`
     );
     const facets = { countries: {}, industries: {}, sectors: {}, years: {}, stages: {}, analyses: {}, types: {} };
     all.forEach(r => {
@@ -235,7 +236,7 @@ export default async function handler(req, res) {
     facets.totalPublished = all.length;
     if (withSoon) {
       // Sidebar counts cover both kinds, so the numbers match what a reader finds in the list.
-      const sf = await soonFacets();
+      const sf = await soonFacets(q);
       const add = (a, b) => Object.entries(b || {}).forEach(([k, n]) => { a[k] = (a[k] || 0) + n; });
       add(facets.countries, sf.countries); add(facets.sectors, sf.sectors); add(facets.years, sf.years);
       add(facets.stages, sf.stages); add(facets.analyses, sf.analyses); facets.types.D = (facets.types.D || 0) + sf.total;

@@ -61,6 +61,7 @@
   }
   const filtersHtml = (where) => GROUPS.map((g) => groupHtml(g, where)).join('');
 
+  const SKELETON = '<div class="sk-row" aria-hidden="true"></div>'.repeat(6);   // placeholders until the first list arrives
   app.innerHTML =
     '<div class="lib2">' +
       '<aside class="lib2-side" aria-label="' + esc(t('refineBy')) + '">' +
@@ -77,7 +78,7 @@
         '<div class="lib2-bar"><div class="lib2-count"></div>' +
           '<label class="lib2-sort">' + esc(t('sort')) + ' <select class="r-select" data-sort>' +
             '<option value="recent">' + esc(t('sortLatest')) + '</option><option value="oldest">' + esc(t('sortOldest')) + '</option></select></label></div>' +
-        '<div class="lib2-rows"></div>' +
+        '<div class="lib2-rows">' + SKELETON + '</div>' +
       '</section>' +
     '</div>' +
     '<div class="sheet" data-sheet="filters" role="dialog" aria-modal="true" aria-label="' + esc(t('filters')) + '">' +
