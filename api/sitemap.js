@@ -28,6 +28,7 @@
 // ============================================================
 
 import { coverage, countryIndexable, pairIndexable } from './_lib/econ/coverage.js';
+import { mapsOn } from './_lib/bizdirect-cite.js';
 import { getConfig } from './_lib/config.js';
 import { i18nCurrent } from './_lib/market-map/gate.js';
 import { INVESTOR_SLUG, HOST_SLUG } from './_lib/moves/alerts.js';
@@ -338,7 +339,7 @@ async function buildLocale(locale) {
 // two conditions the page uses. hreflang alternates are written in the page head (they list only languages that are indexable for that page).
 async function buildMarketMaps(loc = 'en') {
   const urls = [];
-  if (await getConfig('marketmaps.indexing_enabled')) {
+  if (mapsOn() && await getConfig('marketmaps.indexing_enabled')) {
     const cols = loc === 'en' ? 'slug,country,updated_at' : `slug,country,segment_key,updated_at,cb:commentary_built_at,src:i18n->${loc}->>src_built_at`;
     let { rows } = await sbPaged(`market_maps?status=eq.published&indexable=eq.true&n_companies=gte.50&select=${cols}`);
     if (loc !== 'en') {
@@ -388,7 +389,7 @@ export default async function handler(req, res) {
     }
     if (!locale) {
       let withMaps = false;
-      try { withMaps = !!(await getConfig('marketmaps.indexing_enabled')); } catch { /* index without it */ }
+      try { withMaps = mapsOn() && !!(await getConfig('marketmaps.indexing_enabled')); } catch { /* index without it */ }
       res.status(200).send(buildIndex(withMaps));
       return;
     }

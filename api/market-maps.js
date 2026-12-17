@@ -121,10 +121,34 @@ function strayRedirect(q, loc, res) {
   return true;
 }
 
+// ── Market maps are no longer published on kiraresearch.com (owner, 2026-12-17, Paddle review) ──
+// Every map, country hub and hub URL answers 410 Gone with a short page pointing to the report library, so search engines drop
+// them. The code below stays for a later move to another site; env MARKET_MAPS_PUBLIC=1 brings the pages back (tests use it).
+import { mapsOn } from './_lib/bizdirect-cite.js';
+const GONE = {
+  en: { lang: 'en', h: 'This page has been removed', p: 'Market maps are no longer published on KIRA Research.', a: 'Browse the research library' },
+  ja: { lang: 'ja', h: 'このページは削除されました', p: 'マーケットマップはKIRA Researchでの公開を終了しました。', a: 'リサーチライブラリを見る' },
+  ko: { lang: 'ko', h: '이 페이지는 삭제되었습니다', p: '마켓 맵은 더 이상 KIRA Research에 게시되지 않습니다.', a: '리서치 라이브러리 보기' },
+  zh: { lang: 'zh-Hans', h: '此页面已删除', p: 'KIRA Research 已不再发布市场地图。', a: '浏览研究库' },
+};
+export function gonePage(loc = 'en') {
+  const t = GONE[loc] || GONE.en, l = GONE[loc] ? loc : 'en';
+  return `<!doctype html><html lang="${t.lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t.h)} | KIRA Research</title><meta name="robots" content="noindex,follow"><link rel="stylesheet" href="/css/kira.css"><style>.mm{max-width:1120px;margin:0 auto;padding:40px 16px}.mm h1{font-size:28px}.mm a{color:var(--primary)}</style></head><body><main class="mm"><h1>${esc(t.h)}</h1><p class="dek">${esc(t.p)} <a href="/${l}/library">${esc(t.a)} →</a></p></main><script src="/js/nav.js" defer></script></body></html>`;
+}
+function gone(res, q, loc) {
+  res.setHeader('X-Robots-Tag', 'noindex, follow');
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600');
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=86400');
+  if (q.type === 'list') { res.status(410).json({ error: 'gone' }); return; }
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.status(410).send(gonePage(loc));
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.status(405).json({ error: 'method_not_allowed' }); return; }
   const q = req.query || {};
   const loc = LOCALES.includes(q.loc) ? q.loc : 'en';
+  if (!mapsOn()) { gone(res, q, loc); return; }
   if (strayRedirect(q, loc, res)) return;
   const indexingOn = await getConfig('marketmaps.indexing_enabled');
 

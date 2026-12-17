@@ -42,11 +42,11 @@ test('static pages (home, about, methodology x 4) carry the current Organization
   }
 });
 
-test('about pages mention the sister company with a plain link, no ownership wording', () => {
+test('about pages: no company-database wording and no market-map link (Paddle review, 2026-12-17)', () => {
   for (const l of ['en', 'ja', 'ko', 'zh']) {
     const html = readFileSync(new URL(`../public/${l}/about.html`, import.meta.url), 'utf8');
-    assert.ok(html.includes('<a href="https://bizdirectasia.com" rel="noopener">BizDirect Asia</a>'));
+    assert.doesNotMatch(html, /market-maps|company database|data portal|企業データベース|기업 데이터베이스|企业数据库/, l);
     const loc = JSON.parse(readFileSync(new URL(`../public/locales/${l}.json`, import.meta.url), 'utf8'));
-    assert.ok(loc.about.sisterBody.includes('<a href="https://bizdirectasia.com" rel="noopener">BizDirect Asia</a>'));
+    assert.equal(loc.about.sisterBody, undefined, l);
   }
 });

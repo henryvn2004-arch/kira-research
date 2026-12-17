@@ -1,5 +1,7 @@
 // Crawl-cost guards for the market maps (~3,000 server-rendered URLs): CDN life of the pages and the robots.txt lines that keep
 // crawlers off the non-English copies. Mocked fetch, no database. Run: npm run test:unit
+// The market-map code is kept but switched off on the site (2026-12-17); these tests run it switched on.
+process.env.MARKET_MAPS_PUBLIC = '1';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
