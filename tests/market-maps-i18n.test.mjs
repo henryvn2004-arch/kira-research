@@ -265,13 +265,14 @@ test('no buy box, request form, price or contact share on any map page; one neut
   }
 });
 
-test('every language renders every exhibit block without throwing (marimekko, heatmap, stacked, brands, channels, geography, certificates, origins)', () => {
+test('every language renders every exhibit block without throwing (marimekko, heatmap, stacked, brands, geography, certificates, origins; no channels chart, no company table since 2026-12-17)', () => {
   for (const loc of ['en', 'ja', 'ko', 'zh']) {
     const html = renderDocument(mockStats(), { takeaway: 'T', so_what: { brands: 'x' }, implications: ['i'] }, { loc });
     assert.ok(!/undefined|\[object Object\]|NaN/.test(noStyle(html)), `${loc} has a broken value`);
-    assert.ok((html.match(/<svg viewBox/g) || []).length >= 8, `${loc}: ${(html.match(/<svg viewBox/g) || []).length} charts`);
+    assert.ok((html.match(/<svg viewBox/g) || []).length >= 7, `${loc}: ${(html.match(/<svg viewBox/g) || []).length} charts`);
     const text = noStyle(html);
     assert.ok(!/\bAI\b|Claude|McKinsey/.test(text));
+    assert.ok(!html.includes('class="scroll top"'), `${loc}: named-company table is back`);
   }
 });
 
