@@ -23,6 +23,7 @@
 // ============================================================
 
 import { getConfig } from './_lib/config.js';
+import { pagedAll } from './_lib/paged.js';
 import { REPORT_PRICE_MIN, TRANSCRIPT_PRICE_MIN } from './_lib/pricing.js';
 import { buildCampaignCsv } from './_lib/ads-campaign.js';
 import { buildPageFeed, buildDsaCsv, negativesText, DEFAULT_LOCATIONS, DSA_NEGATIVES } from './_lib/ads-dsa.js';
@@ -121,10 +122,13 @@ export default async function handler(req, res) {
   try {
     const limit  = Math.round(num(query.limit, 1, 500, 100));
     const offset = Math.round(num(query.offset, 0, 5000, 0));
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/topics?select=slug,title,buyer_question,signals,report:living_reports(slug,status,price),country:tax_countries(name)` +
-      '&status=in.(queued,approved,requested,proposed)&limit=5000', { headers: H() });
-    if (!r.ok) throw new Error(`topics ${r.status}`);
-    const topics = (await r.json())
+    // ~2,400 rows: read past PostgREST's 1,000-row cap
+    const topicRows = await pagedAll(async (p) => {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/${p}`, { headers: H() });
+      if (!r.ok) throw new Error(`topics ${r.status}`);
+      return r.json();
+    }, 'topics?select=slug,title,buyer_question,signals,report:living_reports(slug,status,price),country:tax_countries(name)&status=in.(queued,approved,requested,proposed)');
+    const topics = topicRows
       .map(t => ({
         slug: t.slug,
         publishedSlug: t.report && t.report.status === 'published' ? t.report.slug : null,

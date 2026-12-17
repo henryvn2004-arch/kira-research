@@ -18,6 +18,7 @@
 
 import { logAudit } from './_lib/audit.js';
 import { getConfig } from './_lib/config.js';
+import { pagedAll } from './_lib/paged.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -133,11 +134,11 @@ export default async function handler(req, res) {
     const [topicRows, splitRows, counts, countries, industries, competencies, reqRows, misses] = await Promise.all([
       sb(tPath),
       sb(sPath),
-      sb('topics?select=status&limit=5000'),
+      pagedAll(sb, 'topics?select=id,status'),
       sb('tax_countries?select=code,name,tier&order=ord.asc'),
-      sb('tax_industries?select=id,slug,name,level,parent_id&limit=1000'),
+      pagedAll(sb, 'tax_industries?select=id,slug,name,level,parent_id'),
       sb('tax_competencies?select=key,label,stage&order=ord.asc'),
-      sb('topic_requests?select=topic_id&topic_id=not.is.null&limit=10000'),   // reader demand (migration 027)
+      pagedAll(sb, 'topic_requests?select=id,topic_id&topic_id=not.is.null'),   // reader demand (migration 027)
       sb('search_misses?select=keyword,searches,last_at&order=searches.desc,last_at.desc&limit=20')   // unplanned searches (029)
     ]);
 
