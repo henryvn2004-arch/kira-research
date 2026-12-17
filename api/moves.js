@@ -15,6 +15,7 @@
 import { LINK_PRODUCTS, summarise } from './_lib/econ/summarise.js';
 import { coverage, pairIndexable } from './_lib/econ/coverage.js';
 import { getConfig } from './_lib/config.js';
+import { movesOn } from './_lib/moves/public.js';
 import { verifyBearer, isEntitled } from './_lib/transcripts.js';
 
 const FREE_MOVES = 10;
@@ -32,6 +33,7 @@ const code = (v) => (/^[A-Z]{2}$/.test(String(v || '').toUpperCase()) ? String(v
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'method_not_allowed' });
+  if (!movesOn()) { res.setHeader('X-Robots-Tag', 'noindex'); return res.status(410).json({ error: 'gone' }); }
   const q = req.query || {};
   const host = code(q.host), investor = code(q.investor);
   const type = TYPES.includes(String(q.type || '')) ? String(q.type) : null;

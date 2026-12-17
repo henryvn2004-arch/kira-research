@@ -1158,20 +1158,14 @@ test.describe('Kira Data (D1)', () => {
     await expect(page.locator('#market-data h2')).toBeVisible({ timeout: 15000 });
   });
 
-  test('/api/moves: published moves from public sources, corridor links (D4)', async ({ request }) => {
-    const body = await (await request.get('/api/moves?host=VN&investor=JP&limit=20')).json();
-    expect(Array.isArray(body.events)).toBe(true);
-    expect(Array.isArray(body.corridor.links)).toBe(true);
-    const keys = body.sources.map((s) => s.key);
-    for (const e of body.events) { expect(keys).toContain(e.source_key); expect(e.host_country).toBe('VN'); }
+  test('company moves are off the site: API, feed and corridor pages answer 410 (2026-12-17)', async ({ request }) => {
+    expect((await request.get('/api/moves?host=VN&investor=JP&limit=20')).status()).toBe(410);
+    for (const u of ['/en/data/moves', '/ja/data/japan-in-vietnam']) {
+      const r = await request.get(u);
+      expect(r.status(), u).toBe(410);
+      expect(await r.text()).toContain('noindex');
+    }
     expect((await request.get('/api/admin-moves')).status()).toBe(401);
-  });
-
-  test('moves feed and a corridor page render (D4)', async ({ page }) => {
-    await page.goto('/en/data/moves');
-    await expect(page.locator('.mv-filters')).toBeVisible({ timeout: 15000 });
-    await page.goto('/ja/data/japan-in-vietnam');
-    await expect(page.locator('.ed-head h1')).toContainText('ベトナム', { timeout: 15000 });
   });
 
   test('/api/econ: file sources add Vietnam trade and FDI by partner (D6)', async ({ request }) => {
@@ -1406,7 +1400,7 @@ test('top nav is Library | Transcripts; footer carries the rest', async ({ page 
     await expect(page.locator(`.nav-wrap .nav-links a[href="${h}"]`)).toHaveCount(0);
     await expect(page.locator(`.kira-footer a[href="${h}"]`)).toHaveCount(1);
   }
-  await expect(page.locator('.kira-footer a[href="/en/data/moves"]')).toHaveCount(1);
+  await expect(page.locator('.kira-footer a[href="/en/data/moves"]')).toHaveCount(0);   // company moves removed 2026-12-17
   await expect(page.locator('.kira-footer a[href="/en/markets"]')).toHaveCount(0);   // merged into Market data
 });
 

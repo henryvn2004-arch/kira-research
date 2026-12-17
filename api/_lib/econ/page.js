@@ -18,7 +18,7 @@ export const TEXT = {
     growthChart: 'Real GDP growth', growthUnit: '% per year', indicator: 'Indicator', updated: (d) => `Data refreshed ${d}.`,
     reports: (c) => `KIRA reports on ${c}`, notFound: 'Market not found', loadFail: 'Could not load the data. Please retry in a moment.',
     none: (c) => `Data for ${c} comes from its national statistics office and is being added.`,
-    indexH1: 'Market data for 15 Asia-Pacific markets', indexLead: 'Compare the 15 markets KIRA covers, see who is investing where, and follow trade and company moves. Public sources only, refreshed every week; company moves every day.',
+    indexH1: 'Market data for 15 Asia-Pacific markets', indexLead: 'Compare the 15 markets KIRA covers, see which countries invest where, and follow trade flows. Public sources only, refreshed every week.',
     lead: (c, v) => `${c}'s real GDP ${v.neg ? 'shrank' : 'grew'} <b>${v.growthAbs}</b> in ${v.year}` + (v.gdp ? `, with GDP at <b>${v.gdp}</b>.` : '.') +
       (v.hh ? ` Households spent <b>${v.hh}</b>` + (v.fdi ? `, and foreign direct investment brought a net <b>${v.fdi}</b>.` : '.') : ''),
     ofYear: (y) => `${y}`,
@@ -46,7 +46,7 @@ export const TEXT = {
     growthChart: '実質GDP成長率', growthUnit: '％（前年比）', indicator: '指標', updated: (d) => `データ更新日：${d}`,
     reports: (c) => `${c}に関するKIRAレポート`, notFound: '市場が見つかりません', loadFail: 'データを読み込めませんでした。しばらくしてから再度お試しください。',
     none: (c) => `${c}のデータは同国の統計機関から追加中です。`,
-    indexH1: 'アジア太平洋15市場の市場データ', indexLead: 'KIRAが対象とする15市場を比較し、どこに誰が投資しているか、貿易と企業の動きを追えます。公開データのみ使用し毎週更新、企業の動きは毎日更新しています。',
+    indexH1: 'アジア太平洋15市場の市場データ', indexLead: 'KIRAが対象とする15市場を比較し、どの国がどこに投資しているか、貿易の流れを追えます。公開データのみ使用し、毎週更新しています。',
     lead: (c, v) => (v.growth ? `${c}の${v.year}年の実質GDP成長率は<b>${v.growth}</b>` : '') + (v.gdp ? `、名目GDPは<b>${v.gdp}</b>でした。` : '。') +
       (v.hh ? `家計消費支出は<b>${v.hh}</b>` + (v.fdi ? `、対内直接投資の純流入は<b>${v.fdi}</b>です。` : 'です。') : ''),
     ofYear: (y) => `${y}年`,
@@ -74,7 +74,7 @@ export const TEXT = {
     growthChart: '실질 GDP 성장률', growthUnit: '% (전년 대비)', indicator: '지표', updated: (d) => `데이터 갱신일: ${d}`,
     reports: (c) => `${c} 관련 KIRA 보고서`, notFound: '시장을 찾을 수 없습니다', loadFail: '데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
     none: (c) => `${c} 데이터는 해당국 통계청 자료로 추가하는 중입니다.`,
-    indexH1: '아시아·태평양 15개 시장 데이터', indexLead: 'KIRA가 다루는 15개 시장을 비교하고, 누가 어디에 투자하는지, 무역과 기업 동향을 살펴보세요. 공개 자료만 사용해 매주 갱신하며, 기업 동향은 매일 갱신합니다.',
+    indexH1: '아시아·태평양 15개 시장 데이터', indexLead: 'KIRA가 다루는 15개 시장을 비교하고, 어느 나라가 어디에 투자하는지, 무역 흐름을 살펴보세요. 공개 자료만 사용해 매주 갱신합니다.',
     lead: (c, v) => (v.growth ? `${c}의 ${v.year}년 실질 GDP 성장률은 <b>${v.growth}</b>` : '') + (v.gdp ? `, 명목 GDP는 <b>${v.gdp}</b>입니다.` : '입니다.') +
       (v.hh ? ` 가계 소비지출은 <b>${v.hh}</b>` + (v.fdi ? `, 외국인직접투자 순유입은 <b>${v.fdi}</b>입니다.` : '입니다.') : ''),
     ofYear: (y) => `${y}년`,
@@ -102,7 +102,7 @@ export const TEXT = {
     growthChart: '实际GDP增长率', growthUnit: '%（同比）', indicator: '指标', updated: (d) => `数据更新于${d}。`,
     reports: (c) => `KIRA关于${c}的报告`, notFound: '未找到该市场', loadFail: '无法加载数据，请稍后重试。',
     none: (c) => `${c}的数据来自其国家统计机构，正在添加中。`,
-    indexH1: '亚太15个市场的市场数据', indexLead: '比较KIRA覆盖的15个市场，了解谁在投资哪里，追踪贸易与企业动态。仅使用公开数据，每周更新；企业动态每日更新。',
+    indexH1: '亚太15个市场的市场数据', indexLead: '比较KIRA覆盖的15个市场，了解哪些国家在哪里投资，追踪贸易流向。仅使用公开数据，每周更新。',
     lead: (c, v) => (v.growth ? `${c}${v.year}年实际GDP增长<b>${v.growth}</b>` : '') + (v.gdp ? `，国内生产总值为<b>${v.gdp}</b>。` : '。') +
       (v.hh ? `家庭消费支出为<b>${v.hh}</b>` + (v.fdi ? `，外国直接投资净流入<b>${v.fdi}</b>。` : '。') : ''),
     ofYear: (y) => `${y}年`,
