@@ -69,7 +69,7 @@ export const countries = () => cached('countries', 3600e3, () => sb('tax_countri
 export async function countryBySlug(slug) { return (await countries()).find((c) => slugOf(c.name) === slug) || null; }
 export async function countryByCode(code) { return (await countries()).find((c) => c.code === code) || null; }
 
-const industries = () => cached('industries', 3600e3, () => sb('tax_industries?select=slug,name&limit=2000'));
+const industries = () => cached('industries', 3600e3, () => sbAll('tax_industries?select=slug,name'));
 export async function segmentName(key) {
   const row = (await industries()).find((i) => i.slug === key);
   if (row) return row.name;

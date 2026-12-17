@@ -15,6 +15,7 @@
 import { ENV_CHECKS } from './_lib/env-checks.js';
 import { getConfig } from './_lib/config.js';
 import { geoHealthLine } from './_lib/geo-health.js';
+import { pagedAll } from './_lib/paged.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -78,7 +79,7 @@ export default async function handler(req, res) {
 
   try {
     const t0 = Date.now();
-    const queue = await sb('report_queue?select=status&limit=10000');
+    const queue = await pagedAll(sb, 'report_queue?select=id,status');
     const db = { ok: true, latency_ms: Date.now() - t0 };
 
     const env = ENV_CHECKS.map(([name, level, needed_for, showValue]) => ({
