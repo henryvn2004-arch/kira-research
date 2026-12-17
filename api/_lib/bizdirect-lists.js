@@ -6,6 +6,7 @@
 // Never lets the page get slow or fail because of the partner: 1.5 s timeout, any error / bad shape = [] , result cached in memory
 // (an answer 30 min, a failure 5 min so a down partner is not hit on every page). Only https://bizdirectasia.com/ links are kept.
 // ============================================================
+const ENABLED = false;
 const API = 'https://bizdirectasia.com/api/public/kira-segment-lists';
 const TIMEOUT_MS = 1500;
 const OK_TTL = 30 * 60 * 1000;
@@ -43,7 +44,8 @@ export function sameSegment(row, segment) {
   return short.every((w) => long.includes(w));
 }
 
-export async function getBizdirectLists(country, segment, { fetchImpl = globalThis.fetch, now = Date.now } = {}) {
+export async function getBizdirectLists(country, segment, { fetchImpl = globalThis.fetch, now = Date.now, enabled = ENABLED } = {}) {
+  if (!enabled) return [];   // off: KIRA no longer links company lists (owner, 2026-12-17)
   if (!SLUG.test(String(country || '')) || !SLUG.test(String(segment || ''))) return [];
   const key = `${country}/${segment}`;
   const hit = cache.get(key);

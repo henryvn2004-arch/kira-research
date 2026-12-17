@@ -2,7 +2,7 @@
 // KIRA RESEARCH — api/market-maps.js
 // Market mapping: free overview page per (country x segment), server-rendered from the stats JSON in table
 // `market_maps` (migration 070) by api/_lib/market-map/render.js.
-//   GET /api/market-maps?type=hub&loc=en                              /<loc>/market-maps  (the "Company lists" library table)
+//   GET /api/market-maps?type=hub&loc=en                              /<loc>/market-maps  (the market maps library table)
 //   GET /api/market-maps?type=list                                    the same table as JSON { items, total, page, pages, page_size }
 //   Hub params (hub and list): country=<slug>&industry=<family>&kind=goods|services&size=u100|b100|b300|o500&q=<words>&sort=small|az&page=<n>, 50 rows a page (default sort: largest first)
 //   GET /api/market-maps?type=country&loc=en&country=vietnam          /<loc>/market-maps/<country> (every map of the country, grouped by industry)
@@ -23,8 +23,6 @@ import { renderDocument, renderHub, renderCountryHub } from './_lib/market-map/r
 import { getIndex, getNames, parseParams, isFiltered, hubModel, countryModel, hubHref, localizeItems, indexableLocales } from './_lib/market-map/hub.js';
 import { isIndexable, i18nCurrent } from './_lib/market-map/gate.js';
 import { ui, LOCS, countryLabel } from './_lib/market-map/i18n.js';
-import { listPrice } from './_lib/pricing.js';
-import { getBizdirectLists } from './_lib/bizdirect-lists.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -71,13 +69,13 @@ function unavailable(res) {
 async function loadNames() {
   try { return await getNames(fetchRange); } catch (err) { console.warn('[market-maps] names', err.message); return null; }
 }
-// Phone / email shares and the build date sit in the stats JSON: read for the 50 rows of a page only.
+// The build date sits in the stats JSON: read for the 50 rows of a page only.
 async function enrich(items) {
   if (!items.length) return items;
   const list = items.map((i) => `"${i.slug}"`).join(',');
-  const rows = await sb(`market_maps?status=eq.published&slug=in.(${encodeURIComponent(list)})&select=slug,phone_pct:stats->contacts->>with_phone_pct,email_pct:stats->contacts->>with_email_pct,built:stats->>built&limit=${items.length}`);
+  const rows = await sb(`market_maps?status=eq.published&slug=in.(${encodeURIComponent(list)})&select=slug,built:stats->>built&limit=${items.length}`);
   const by = new Map(rows.map((r) => [r.slug, r]));
-  return items.map((i) => { const r = by.get(i.slug); return { ...i, phone_pct: r && r.phone_pct != null ? Number(r.phone_pct) : null, email_pct: r && r.email_pct != null ? Number(r.email_pct) : null, built: (r && r.built) || i.built }; });
+  return items.map((i) => { const r = by.get(i.slug); return { ...i, built: (r && r.built) || i.built }; });
 }
 
 function send(res, html, { status = 200, index = false, cache = true } = {}) {
@@ -129,7 +127,6 @@ export default async function handler(req, res) {
   const loc = LOCALES.includes(q.loc) ? q.loc : 'en';
   if (strayRedirect(q, loc, res)) return;
   const indexingOn = await getConfig('marketmaps.indexing_enabled');
-  const buy = { enabled: await getConfig('checkout.list_enabled') };
 
   if (q.type === 'hub' || q.type === 'list') {
     const p = parseParams(q);
@@ -139,7 +136,7 @@ export default async function handler(req, res) {
       const model = hubModel(ix, p);
       model.items = await enrich(model.items);
       res.setHeader('Cache-Control', ix.failed ? 'no-store' : 'public, s-maxage=600, stale-while-revalidate=86400');
-      res.status(200).json({ items: model.items.map((i) => ({ slug: i.slug, country: i.country, country_name: i.country_name, segment_key: i.segment_key, title: i.title, l2_family: i.l2_family, kind: i.kind, companies: i.companies, phone_pct: i.phone_pct, email_pct: i.email_pct, price: i.price, built: i.built })), total: model.total, page: model.page, pages: model.pages, page_size: model.pageSize });
+      res.status(200).json({ items: model.items.map((i) => ({ slug: i.slug, country: i.country, country_name: i.country_name, segment_key: i.segment_key, title: i.title, l2_family: i.l2_family, kind: i.kind, companies: i.companies, built: i.built })), total: model.total, page: model.page, pages: model.pages, page_size: model.pageSize });
       return;
     }
     const names = await loadNames();
@@ -183,11 +180,9 @@ export default async function handler(req, res) {
   const langOk = (l) => (l === 'en' ? enOk : enOk && current(l) && !!segNames[l]);
   const index = indexingOn && langOk(loc);
   const langs = index ? LOCALES.filter(langOk) : [];
-  row.stats.price_usd = listPrice(row.n_companies);   // the price is always the server rule, whatever the stats file says
   const C = loc === 'en' ? (row.commentary || null) : (current(loc) && row.i18n[loc].commentary) || null;
-  const bdLists = await getBizdirectLists(row.country, row.segment_key);   // [] when the partner is slow or down: the page is unchanged
   const html = renderDocument(row.stats, C, {
-    loc, bdLists, canonical: `${BASE}/${loc}/market-maps/${row.slug}`, robots: index ? 'index,follow' : 'noindex,follow', buy,
+    loc, canonical: `${BASE}/${loc}/market-maps/${row.slug}`, robots: index ? 'index,follow' : 'noindex,follow',
     segName: loc === 'en' ? row.stats.segment : (segNames[loc] || row.stats.segment), countryName: countryLabel(row.country, row.stats.country, loc),
     alternates: alternatesFor(langs, (l) => `${BASE}/${l}/market-maps/${row.slug}`),
   });

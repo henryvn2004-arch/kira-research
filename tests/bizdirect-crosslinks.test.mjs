@@ -17,19 +17,19 @@ test('parseLists: sorts by n, drops foreign hosts and empty titles', () => {
 });
 test('getBizdirectLists: API errors, timeouts and bad slugs give []', async () => {
   _clearCache();
-  assert.deepEqual(await getBizdirectLists('vietnam', 'coffee', { fetchImpl: async () => ({ ok: false }) }), []);
+  assert.deepEqual(await getBizdirectLists('vietnam', 'coffee', { enabled: true, fetchImpl: async () => ({ ok: false }) }), []);
   _clearCache();
-  assert.deepEqual(await getBizdirectLists('vietnam', 'coffee', { fetchImpl: async () => { throw new Error('boom'); } }), []);
+  assert.deepEqual(await getBizdirectLists('vietnam', 'coffee', { enabled: true, fetchImpl: async () => { throw new Error('boom'); } }), []);
   _clearCache();
-  assert.deepEqual(await getBizdirectLists('vietnam', 'coffee', { fetchImpl: (u, o) => new Promise((_, rej) => o.signal.addEventListener('abort', () => rej(new Error('aborted')))) }), []);
-  assert.deepEqual(await getBizdirectLists('Viet Nam!', 'coffee', { fetchImpl: async () => { throw new Error('must not be called'); } }), []);
+  assert.deepEqual(await getBizdirectLists('vietnam', 'coffee', { enabled: true, fetchImpl: (u, o) => new Promise((_, rej) => o.signal.addEventListener('abort', () => rej(new Error('aborted')))) }), []);
+  assert.deepEqual(await getBizdirectLists('Viet Nam!', 'coffee', { enabled: true, fetchImpl: async () => { throw new Error('must not be called'); } }), []);
 });
 test('getBizdirectLists: caches an answer', async () => {
   _clearCache();
   let calls = 0;
   const f = async () => { calls++; return { ok: true, json: async () => good }; };
-  await getBizdirectLists('vietnam', 'coffee', { fetchImpl: f });
-  const r = await getBizdirectLists('vietnam', 'coffee', { fetchImpl: f });
+  await getBizdirectLists('vietnam', 'coffee', { enabled: true, fetchImpl: f });
+  const r = await getBizdirectLists('vietnam', 'coffee', { enabled: true, fetchImpl: f });
   assert.equal(calls, 1);
   assert.equal(r.length, 2);
 });
@@ -75,4 +75,8 @@ test('validateChoice: refuses unknown key, wrong country, not indexable; accepts
   assert.equal(validateChoice(item, maps2, 'wine').error, 'not_indexable');
   assert.deepEqual(validateChoice(item, maps2, 'coffee'), { ok: true, key: { country: 'vietnam', segment_key: 'coffee' } });
   assert.deepEqual(validateChoice(item, maps2, 'none'), { ok: true, key: null });
+});
+
+test('getBizdirectLists: off by default (owner, 2026-12-17): no request, no rows', async () => {
+  assert.deepEqual(await getBizdirectLists('vietnam', 'coffee', { fetchImpl: async () => { throw new Error('must not be called'); } }), []);
 });

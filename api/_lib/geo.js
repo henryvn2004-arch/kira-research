@@ -229,6 +229,7 @@ export const crosswalk = (code, segment) =>
 
 // Never throws; null until the endpoint answers 200. Cached 1 day (misses 10 minutes).
 export async function bizdirectSummary(row) {
+  return null;   // off (owner, 2026-12-17): KIRA pages no longer carry company-list links
   if (!row || !row.bizdirect_country) return null;
   const terms = (row.bizdirect_term_slugs || []).join(',');
   const key = `bd|${row.bizdirect_country}|${terms}`;

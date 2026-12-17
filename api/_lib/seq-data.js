@@ -2,8 +2,6 @@
 // KIRA RESEARCH — api/_lib/seq-data.js
 // Reads and writes the sequence job needs (Supabase REST, service key). The rules are in sequences.js (pure).
 // ============================================================
-import { listPrice } from './pricing.js';
-import { slugify } from './sequences.js';
 import { pagedAll } from './paged.js';
 
 const URL_ = process.env.SUPABASE_URL;
@@ -79,16 +77,9 @@ export async function loadCatalog() {
   return { items, titleOf, bySlug: new Map(items.map((i) => [i.slug, i])) };
 }
 
-// The best-selling-shape of a list for one country: biggest published maps first.
-export async function mapsForCountry(country, limit = 3) {
-  const rows = await sb(`market_maps?country=eq.${encodeURIComponent(slugify(country))}&status=eq.published&select=slug,title,l2_family,n_companies,created_at&order=n_companies.desc&limit=${limit}`).catch(() => []);
-  return rows.map((m) => ({ kind: 'list', slug: m.slug, title: `${m.title} (company list)`, country: slugify(country), industry: m.title, price: listPrice(m.n_companies), published_at: m.created_at }));
-}
-
-export async function newMapsSince(country, sinceIso, limit = 20) {
-  const rows = await sb(`market_maps?country=eq.${encodeURIComponent(slugify(country))}&status=eq.published&created_at=gt.${encodeURIComponent(sinceIso)}&select=slug,title,l2_family,n_companies,created_at&order=created_at.desc&limit=${limit}`).catch(() => []);
-  return rows.map((m) => ({ kind: 'list', slug: m.slug, title: `${m.title} (company list)`, country: slugify(country), industry: m.title, industry_alt: m.l2_family, price: listPrice(m.n_companies), published_at: m.created_at }));
-}
+// Company lists are no longer sold (owner, 2026-12-17): no email or digest offers one.
+export async function mapsForCountry() { return []; }
+export async function newMapsSince() { return []; }
 
 export const activeAlerts = () => sb('report_alerts?status=eq.active&select=id,email,country,industry,locale,token,confirmed_at,last_digest_at&order=id.asc&limit=1000');
 export const markDigest = (id, nowIso) => sb(`report_alerts?id=eq.${id}`, 'PATCH', { last_digest_at: nowIso, last_sent_at: nowIso }, 'return=minimal');

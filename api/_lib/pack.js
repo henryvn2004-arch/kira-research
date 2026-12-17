@@ -5,18 +5,14 @@
 // report without that key, or whose map has no segment definition (the list could not be built), has no pack.
 // Price: api/_lib/pricing.js packPrice (80% of report + list). Sold by api/pack-buy.js, shown by api/library-report.js.
 // ============================================================
-import { getConfig } from './config.js';
 import { listPrice, packPrice, REPORT_PRICE_DEFAULT } from './pricing.js';
 import { sb } from './lists.js';
 
 export const isReportSlug = (s) => typeof s === 'string' && /^[a-z0-9][a-z0-9-]+$/.test(s);
 
-/** The pack is on sale only with its own switch, report and list checkout on, and PayPal as the provider. */
+/** The Market Pack bundled a company list, which is no longer sold (owner, 2026-12-17): the pack is never on sale. */
 export async function packOpen() {
-  const [pack, rep, list, provider] = await Promise.all([
-    getConfig('checkout.pack_enabled'), getConfig('checkout.single_report_enabled'), getConfig('checkout.list_enabled'), getConfig('checkout.provider'),
-  ]);
-  return !!(pack && rep && list && provider !== 'paddle');
+  return false;
 }
 
 /**

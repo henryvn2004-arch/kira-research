@@ -20,11 +20,13 @@ test('custom_id carries the withdrawal waiver and stays backward compatible', ()
 });
 
 test('create endpoints refuse an order without the consent tick', () => {
-  for (const f of ['library-buy', 'transcript-buy', 'list-buy']) {
+  for (const f of ['library-buy', 'transcript-buy']) {
     const src = readFileSync(new URL(`../api/${f}.js`, import.meta.url), 'utf8');
     assert.match(src, /body\.consent !== true/, f);
     assert.match(src, /withdrawal_waiver: !!cap\.parsed\.waiver/, f);
   }
+  // list sales are closed: create always answers 410
+  assert.match(readFileSync(new URL('../api/list-buy.js', import.meta.url), 'utf8'), /410/);
 });
 
 test('JA/KO/ZH terms and privacy exist, with the refund anchor and the English-prevails line', () => {
@@ -47,8 +49,6 @@ test('buy copy: refund line + refund-policy link + required withdrawal tick in e
   assert.match(src, /class="kc-waiver"/);
   assert.match(src, /\/refund-policy/);
   for (const loc of ['en', 'ja', 'ko', 'zh']) assert.match(src, new RegExp(`\\n    ${loc}: \\{`));
-  const mm = readFileSync(new URL('../api/_lib/market-map/render.js', import.meta.url), 'utf8');
-  assert.match(mm, /kc-waiver/);
 });
 
 test('public copy has no hard-coded prices (they come from the price data)', () => {

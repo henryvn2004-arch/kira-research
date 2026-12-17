@@ -364,16 +364,16 @@
         "zh": "日本综合商社"
       },
       "title": {
-        "en": "Drawing up a longlist of partners",
-        "ja": "提携先候補のロングリストをつくる",
-        "ko": "제휴 후보 롱리스트 만들기",
-        "zh": "拟定合作方长名单"
+        "en": "Understanding the partner landscape",
+        "ja": "提携先の顔ぶれを把握する",
+        "ko": "제휴 파트너 지형 파악하기",
+        "zh": "了解合作方格局"
       },
       "body": {
-        "en": "Uses the report's competitor and distribution sections to list the companies worth approaching before any outreach begins.",
-        "ja": "レポートの競合と流通の章を使い、働きかけを始める前に、接触する価値のある企業を一覧にします。",
-        "ko": "보고서의 경쟁사와 유통 항목을 활용해, 접촉을 시작하기 전에 접근할 만한 기업을 목록으로 정리합니다.",
-        "zh": "利用报告中的竞争与分销章节，在正式接触之前列出值得联系的企业。"
+        "en": "Uses the report's competitor and distribution sections to understand which kinds of partners operate in the market before any decision is made.",
+        "ja": "レポートの競合と流通の章を使い、判断に入る前に、その市場にどのような種類のパートナーが存在するかを把握します。",
+        "ko": "보고서의 경쟁사와 유통 항목을 활용해, 결정을 내리기 전에 그 시장에 어떤 유형의 파트너가 있는지 파악합니다.",
+        "zh": "利用报告中的竞争与分销章节，在做出决定之前了解该市场中有哪些类型的合作方。"
       }
     },
     {

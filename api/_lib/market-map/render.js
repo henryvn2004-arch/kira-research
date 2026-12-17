@@ -2,8 +2,7 @@
 // KIRA RESEARCH — api/_lib/market-map/render.js
 // The one renderer of a market map: stats JSON (+ optional commentary JSON) -> HTML.
 // Port of the approved v2 page (private pipeline, market_mapping/pilot/page_v2.py). Everything is computed
-// from the stats by code; server-side inline SVG, no chart library, no client script except the small
-// "request this list" form. The commentary layer is optional: without it every slot falls back to a
+// from the stats by code; server-side inline SVG, no chart library, no client script. The commentary layer is optional: without it every slot falls back to a
 // fixed sentence built from the numbers, and the page reads complete.
 //
 //   renderBody(S, C, opts)      <main class="mm">…</main>            (what the route puts inside the chrome)
@@ -11,22 +10,16 @@
 //   renderHub(model, params, opts)  full document for the hub /<loc>/market-maps (small landing + paged table)
 //   renderCountryHub(model, opts)   full document for /<loc>/market-maps/<country>
 //
-// opts: { loc: en|ja|ko|zh, canonical, robots, buy: { enabled }, hubPath, segName, countryName (translated, see i18n.js), alternates: [[loc, url]] }
+// opts: { loc: en|ja|ko|zh, canonical, robots, hubPath, segName, countryName (translated, see i18n.js), alternates: [[loc, url]] }
 // Every fixed text lives in i18n.js; loc = 'en' keeps the English page as approved.
 // The stats JSON is the contract with the private pipeline (see the header of scripts/load-market-maps.mjs).
 // Nothing here ever prints a phone number, an email or a named person: the stats hold none.
 // ============================================================
-import { mapCtaHtml } from '../bizdirect-crosssell.js';
 import { BASE, esc, ldJson, HREFLANG, OG_LOCALE, audMeta } from '../ssr.js';
 import { citeBlock, citationText } from '../cite.js';
 import { BANDS, SORTS, isFiltered, hubHref } from './hub.js';
 import { LOCS, ui, lab, labShort, nfLoc, monthYear } from './i18n.js';
-import { listsBlockHtml } from '../bizdirect-lists.js';
 import { orgLdTag } from '../org-ld.js';
-
-// "Company data: BizDirect Asia" with a link to the sister site (the pages are mostly English; the label follows opts.loc when given).
-const CD_LABEL = { en: 'Company data', ja: '企業データ', ko: '기업 데이터', zh: '企业数据' };
-const bdCredit = (loc) => `${CD_LABEL[loc] || CD_LABEL.en}: <a href="https://bizdirectasia.com/" rel="noopener">BizDirect Asia</a>`;
 
 const TIERS = ['Large', 'Mid-size', 'Small', 'Not rated'];
 const SHORT = {
@@ -328,19 +321,12 @@ export const MM_CSS = `
 .mm .top{border-top:2px solid var(--text)}
 .mm .big{display:flex;gap:20px;flex-wrap:wrap;margin:6px 0 10px}.mm .big div{min-width:110px}.mm .big b{display:block;font-size:34px;line-height:1.1;letter-spacing:-.03em}.mm .big span{font-size:12px;color:var(--muted)}
 .mm .impl{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px 18px}.mm .impl ul{padding-left:18px}.mm .impl li{margin:6px 0}
-.mm .buy{margin-top:34px;background:var(--surface);border:2px solid var(--primary);border-radius:12px;padding:18px}
-.mm .buy .btn{display:inline-block;background:var(--primary);color:var(--bg);font-weight:700;padding:10px 18px;border-radius:8px;border:0;font-size:15px;margin-top:12px}
-.mm .buy form{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.mm .buy form .btn{margin-top:0}
-.mm .buy input[type=email]{flex:1 1 220px;min-width:0;padding:10px 12px;border:1px solid var(--border-strong);border-radius:8px;background:var(--bg);color:var(--text);font:inherit}
-.mm .buy .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-.mm .buy .msg{margin-top:8px;font-size:13px;color:var(--muted)}
-.mm .cta{display:inline-block;margin-top:14px;background:var(--primary);color:var(--bg);font-weight:700;padding:10px 18px;border-radius:8px;font-size:15px;text-decoration:none}.mm .cta:hover{opacity:.9}
-.mm .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:4px 22px;margin-top:8px;font-size:13px;color:var(--muted)}
 .mm .method{display:grid;grid-template-columns:1fr 1fr;gap:24px}.mm .method h3{font-size:13px;border-top:2px solid var(--primary);padding-top:8px;margin-bottom:6px}.mm .method p,.mm .method li{font-size:12px;color:var(--muted)}.mm .method ul{padding-left:16px}
 .mm .mm-bd{margin:26px 0 0}.mm .mm-bd h2{font-size:18px;margin:0 0 4px}.mm .mm-bd .bd-sub{margin:0 0 8px;color:var(--muted);font-size:13px}.mm .mm-bd ul{margin:0;padding-left:18px;line-height:1.7}.mm .mm-bd a{color:var(--primary)}.mm .mm-bd .bd-n{color:var(--muted);font-size:13px}
+.mm .bdnote{margin:26px 0 0;font-size:14px}.mm .bdnote a{color:var(--primary);font-weight:600}
 .mm .foot{margin-top:30px;border-top:2px solid var(--text);padding-top:10px;font-size:11px;color:var(--muted-dim);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .mm.r-container{max-width:1240px;padding:0 24px 40px}.mm .lib2{padding-block:28px 24px}
-.mm .lrow .chip{max-width:100%}.mm .lrow{grid-template-columns:52px minmax(0,1fr) auto}.mm .lrow::after{content:"View list →";border:1px solid var(--primary);color:var(--primary);border-radius:8px;padding:9px 16px;font-size:14px;font-weight:600;white-space:nowrap}.mm .lrow:hover::after{background:var(--primary);color:#fff}.mm .mm-sort{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.mm .mm-sort a{white-space:nowrap;padding:4px 10px;border:1px solid var(--border-strong);border-radius:999px;color:var(--text)}.mm .mm-sort a.on{background:var(--primary);border-color:var(--primary);color:#fff}.mm .mm-bycountry{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:28px;padding-top:18px;border-top:1px solid var(--border);font-size:14px}.mm .mm-bycountry b{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.mm .mm-bycountry a{color:var(--primary)}.mm .lrow .meta b{color:var(--text);font-weight:600}.mm .mm-ico{width:52px;height:52px;border-radius:12px;background:var(--primary-soft,#EAF1FE);color:var(--primary);display:flex;align-items:center;justify-content:center;flex:none}.mm .mm-ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.mm .lrow .chip{max-width:100%}.mm .lrow{grid-template-columns:52px minmax(0,1fr) auto}.mm .lrow::after{content:"View map →";border:1px solid var(--primary);color:var(--primary);border-radius:8px;padding:9px 16px;font-size:14px;font-weight:600;white-space:nowrap}.mm .lrow:hover::after{background:var(--primary);color:#fff}.mm .mm-sort{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}.mm .mm-sort a{white-space:nowrap;padding:4px 10px;border:1px solid var(--border-strong);border-radius:999px;color:var(--text)}.mm .mm-sort a.on{background:var(--primary);border-color:var(--primary);color:#fff}.mm .mm-bycountry{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin-top:28px;padding-top:18px;border-top:1px solid var(--border);font-size:14px}.mm .mm-bycountry b{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.mm .mm-bycountry a{color:var(--primary)}.mm .lrow .meta b{color:var(--text);font-weight:600}.mm .mm-ico{width:52px;height:52px;border-radius:12px;background:var(--primary-soft,#EAF1FE);color:var(--primary);display:flex;align-items:center;justify-content:center;flex:none}.mm .mm-ico svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .mm .mm-fdet>summary{list-style:none;cursor:default}.mm .mm-fdet>summary::-webkit-details-marker{display:none}.mm .mm-fdet>summary a{pointer-events:auto}
 .mm .lib2-side-head h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;border:0;padding:0;margin:0;line-height:1.4}.mm .lib2-count strong{font-weight:700}
 .mm .lib2-bar .k{font-size:13px}.mm .lib2-bar select{display:none}
@@ -363,42 +349,19 @@ export const MM_CSS = `
 @media (max-width:480px){.mm{padding:16px 16px 44px}.mm .kpi b{font-size:26px}.mm h2{font-size:18px}.mm .big b{font-size:28px}}
 `;
 
-// The hub and the country hubs do not draw charts, KPI rows, tables or the buy box: they get the stylesheet without those rules.
-const MAP_ONLY_CSS = ['.mm .crumb', '.mm h1', '.mm .kpi', '.mm .take', '.mm .lab', '.mm .grid', '.mm figure', '.mm .at', '.mm .sub', '.mm svg', '.mm .f-c1', '.mm figcaption', '.mm .sowhat', '.mm .scroll', '.mm table', '.mm th', '.mm .num', '.mm td.n', '.mm .heat', '.mm .top', '.mm .big', '.mm .impl', '.mm .buy', '.mm .cta', '.mm .cols', '.mm .method', '@media (max-width:860px)'];
+// The hub and the country hubs do not draw charts, KPI rows or tables: they get the stylesheet without those rules.
+const MAP_ONLY_CSS = ['.mm .crumb', '.mm h1', '.mm .kpi', '.mm .take', '.mm .lab', '.mm .grid', '.mm figure', '.mm .at', '.mm .sub', '.mm svg', '.mm .f-c1', '.mm figcaption', '.mm .sowhat', '.mm .scroll', '.mm table', '.mm th', '.mm .num', '.mm td.n', '.mm .heat', '.mm .top', '.mm .big', '.mm .impl', '.mm .method', '@media (max-width:860px)'];
 export const MM_HUB_CSS = MM_CSS.split('\n').filter((l) => !MAP_ONLY_CSS.some((x) => l.startsWith(x))).join('\n');
 
 // CSS of the hub pages: the "View list →" label of each row is CSS generated content, so it is swapped per language.
-export const hubCss = (loc = 'en') => (loc === 'en' ? MM_HUB_CSS : MM_HUB_CSS.replace('content:"View list →"', `content:"${ui(loc).viewList}"`));
-
-// ── buy box ──────────────────────────────────────────────
-const jsJson = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
-function buyBox(S, opts) {
-  const loc = opts.loc || 'en', t = ui(loc), N = nfl(loc);
-  const n = S.companies, p = S.price_usd, b = opts.buy || {};
-  const cols = `<div class="cols">${t.buyCols(S.item_noun === 'service' ? 'service' : 'goods', axTitle(S, loc), S.contacts.with_phone_pct, S.contacts.with_email_pct, S.built).map((x) => `<div>${esc(x)}</div>`).join('')}</div>`;
-  const keyword = `List: ${S.country} ${S.segment}`.slice(0, 80);
-  if (b.enabled) {
-    return `<div class="buy" id="buy"><b style="font-size:20px">${esc(t.buyHead(N(n), p))}</b>${cols}
-<div id="mm-lic" data-base="${esc(String(p))}"></div><button class="btn" type="button" id="mm-buy">${esc(t.buyBtn(p))}</button><div class="msg" id="mm-msg" role="status"></div>
-<div class="sub" style="margin-top:8px">${esc(t.buyNote(S.built))}</div>
-<div class="sub" style="margin-top:6px">${esc(t.refundLine)} <a href="/${loc}/refund-policy">${esc(t.refundLink)}</a></div>
-<label class="sub" style="margin-top:6px;font-size:12px;display:flex;gap:8px;align-items:flex-start;cursor:pointer"><input type="checkbox" class="kc-waiver" style="margin-top:3px;flex:none"> <span>${esc(t.euLine)}</span></label></div>`;   // no BizDirect link next to a live buy button: it sent buyers away (QC 2026-12-16)
-  }
-  const msgs = { bad: t.reqBad, ok: t.reqOk, fail: t.reqFail };
-  return `<div class="buy" id="buy"><b style="font-size:20px">${esc(t.buyHead(N(n), null))}</b>${cols}
-<form id="mm-req" novalidate><label class="hp" aria-hidden="true">${esc(t.reqHp)}<input type="text" name="hp" tabindex="-1" autocomplete="off"></label>
-<input type="email" name="email" placeholder="${esc(t.reqPh)}" aria-label="${esc(t.reqPh)}" autocomplete="email" required><button class="btn" type="submit">${esc(t.reqBtn)}</button></form>
-<div class="msg" id="mm-msg" role="status"></div>
-<div class="sub" style="margin-top:8px">${esc(t.reqNote(S.built))}</div>${mapCtaHtml(opts.bdLists, loc)}</div>
-<script>(function(){var f=document.getElementById('mm-req'),m=document.getElementById('mm-msg');if(!f)return;var X=${jsJson(msgs)};f.addEventListener('submit',function(e){e.preventDefault();var em=f.elements.email.value.trim();if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(em)){m.textContent=X.bad;return}var btn=f.querySelector('button');btn.disabled=true;fetch('/api/topic-request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,keyword:${jsJson(keyword)},locale:${jsJson(loc)},hp:f.elements.hp.value})}).then(function(r){if(!r.ok)throw 0;m.textContent=X.ok;f.reset();btn.disabled=false}).catch(function(){m.textContent=X.fail;btn.disabled=false})})})();</script>`;
-}
+export const hubCss = (loc = 'en') => (loc === 'en' ? MM_HUB_CSS : MM_HUB_CSS.replace('content:"View map →"', `content:"${ui(loc).viewList}"`));
 
 // "Cite this page" box: KIRA Research, <page title>, <Month YYYY>, <canonical URL>.
 const maxDate = (items) => (items || []).reduce((m, i) => (i && i.built && i.built > m ? i.built : m), '');
 const citeHtml = (title, date, url, loc = 'en') => { const t = ui(loc); return citeBlock({ heading: t.cite, copy: t.copyCite, copied: t.copied, citation: citationText(title, date, url, loc) }); };
 
 // ── page body ────────────────────────────────────────────
-// opts: { loc, hubPath, canonical, buy, segName (translated segment title), countryName (translated country) }
+// opts: { loc, hubPath, canonical, segName (translated segment title), countryName (translated country) }
 export function renderBody(S, C, opts = {}) {
   { // one sub-category holding 90%+ of the companies: single-colour mekko and heatmap say nothing, so show the stage bar alone
     const M0 = S.meta.mekko, rows = S.marimekko || [];
@@ -417,17 +380,11 @@ export function renderBody(S, C, opts = {}) {
   const M = S.meta.mekko || { y_labels: [], y_title: '' }, stages = S.stages.map((s) => s.stage);
   const yT = en ? lc(M.y_title) : D(M.y_title);
   const goodsKind = S.meta?.kind !== 'service';
-  const kpiList = en && S.kpis && S.kpis.length ? S.kpis : en ? [
-    { value: String(n), label: t.kpiMapped },
-    { value: String(S.stages[0].n), label: t.kpiMakers },
-    { value: String((S.stages[1]?.n || 0) + (S.stages[2]?.n || 0)), label: t.kpiTraders },
-    { value: `${S.contacts.with_phone_pct}%`, label: t.kpiPhone },
-  ] : [
-    // ja / ko / zh: the labels of the stats file are English, so the four tiles are rebuilt from the same numbers
+  const kpiList = [
     { value: N(n), label: t.kpiMapped },
     { value: N(S.stages[0].n), label: goodsKind ? t.kpiMakers : D(S.stages[0].stage) },
     { value: N((S.stages[1]?.n || 0) + (S.stages[2]?.n || 0)), label: goodsKind ? t.kpiTraders : S.stages.slice(1, 3).map((s) => D(s.stage)).join(' / ') },
-    { value: `${S.contacts.with_phone_pct}%`, label: t.kpiPhone },
+    { value: `${S.findings.large_pct}%`, label: t.kpiLarge },
   ];
   const kpis = kpiList.map((k) => `<div class="kpi"><b class="num">${esc(k.value)}</b><span>${esc(k.label)}</span></div>`).join('');
 
@@ -449,7 +406,6 @@ export function renderBody(S, C, opts = {}) {
   const tiersCap = TIERS.map((tr) => `${D(tr)} ${S.tiers[tr].n} (${S.tiers[tr].pct}%)`).join(' · ');
   const topProd = S.top20.some((r) => r.products && r.products.length);
   const top = S.top20.map((r) => `<tr><td class="n">${r.rank}</td><td>${esc(r.company)}</td><td>${esc(D(r.stage))}</td><td>${esc(D(r.region))}</td><td>${esc(D(r.scale))}</td>${topProd ? `<td>${esc((r.products || []).join('; '))}</td>` : ''}</tr>`).join('');
-  const prev = S.preview.map((r) => `<tr><td class="n">${r.rank}</td><td>${esc(r.company)}</td><td>${esc(D(r.stage))}</td><td>${esc(r.sub_category)}</td><td>${esc(D(r.region))}</td><td>${esc(D(r.scale))}</td><td>${esc((r.products || []).join('; '))}</td><td>${esc(r.website)}</td></tr>`).join('');
   const provCap = (S.provinces || []).filter((g) => g.n > 0).map((g) => `${D(g.macro_region)}: ${g.provinces.map((x) => `${x.name} ${x.n}`).join(', ')}`).join(' · ');
   const based = (f, what) => { const c = cov(S, f); return c ? t.based(N(c.n_filled), t[what], Math.round(c.share_filled * 100), N(S.companies)) : ''; };
   const nounItems = S.item_noun === 'service' ? 'service' : 'product';
@@ -485,9 +441,6 @@ ${showBrands ? `<figure><h3 class="at">${esc(Ti.brands)}</h3><div class="sub">${
   const sec5 = !S.top20.length ? '' : `<section><h2>${num()}${esc(t.sTop)}</h2><div class="scroll top"><table><tr><th class="n">${esc(t.thHash)}</th><th>${esc(t.thCompany)}</th><th>${esc(cap1(ax))}</th><th>${esc(t.thRegion)}</th><th>${esc(t.thScale)}</th>${topProd ? `<th>${prodTh}</th>` : ''}</tr>${top}</table></div></section>`;
   const impl = C && Array.isArray(C.implications) && C.implications.length
     ? `<section data-slot="implications"><h2>${num()}${esc(t.sImpl)}</h2><div class="impl"><ul>${C.implications.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></section>` : '';
-  // Links down to the buy box: one under the takeaway, one under the free preview rows (the price shows only when the buy box sells).
-  const ctaP = (opts.buy || {}).enabled ? S.price_usd : null;
-  const sec7 = !S.preview.length ? '' : `<section><h2>${num()}${esc(t.sPreview(N(n)))}</h2><div class="scroll top"><table><tr><th class="n">${esc(t.thRank)}</th><th>${esc(t.thCompany)}</th><th>${esc(cap1(ax))}</th><th>${esc(D('Sub-category'))}</th><th>${esc(t.thRegion)}</th><th>${esc(t.thScale)}</th><th>${prodTh}</th><th>${esc(t.thWebsite)}</th></tr>${prev}</table></div><a class="cta" href="#buy" data-cta="preview">${esc(t.ctaPreview(N(n), ctaP))}</a></section>`;
   const groups = dedupe(S.groups.join(', '));
   const left = (S.left_out_roles || []).length ? t.leftOut(S.left_out_roles.join(en ? ' or ' : ' / '), t.noun(nounItems)) : '';
   const regCov = cov(S, 'region');
@@ -495,28 +448,25 @@ ${showBrands ? `<figure><h3 class="at">${esc(Ti.brands)}</h3><div class="sub">${
 <div><h3>${esc(t.hDef)}</h3><p>${esc(t.defText(cn, t.noun(nounItems), groups, en ? (S.definition_extra || '') : '', left))}</p></div>
 <div><h3>${esc(t.hMethod)}</h3><ul><li>${methodSource(t, S.built)}</li><li>${esc(t.m2(cap1(ax), S.meta?.kind === 'service' ? 'service' : 'role', showReg && regCov ? Math.round(regCov.share_filled * 100) : null))}</li><li>${esc(t.m3)}</li></ul></div></div></section>`;
 
-  return `<main class="mm" id="mm-root" data-slug="${esc(S.meta?.slug || '')}" data-loc="${esc(loc)}" data-msgs="${esc(JSON.stringify(t.buyJs))}">
+  return `<main class="mm" id="mm-root" data-slug="${esc(S.meta?.slug || '')}" data-loc="${esc(loc)}">
 <div class="crumb"><a href="${esc(hubPath)}">${esc(t.crumbMM)}</a><i>/</i><a href="${esc(countryPath)}">${esc(cn)}</a><i>/</i>${esc(seg)}</div>
 <h1>${esc(t.h1(cn, segL))}</h1>
 <p class="dek">${esc(t.dek(cn, segL, en ? lc(axT) : axT, S.built))}</p>
 <div class="kpis">${kpis}</div>
 <div class="take" data-slot="takeaway"><div class="lab">${esc(t.takeLab)}</div><p>${esc(tk)}</p>${C && C.takeaway && sourcePhrase(S, loc) ? `<p class="sub">${esc(sourcePhrase(S, loc))}</p>` : ''}</div>
-<a class="cta" href="#buy" data-cta="top">${esc(t.ctaTop(N(n), ctaP))}</a>
-${sec1}${sec2}${sec3}${sec3b}${sec4}${sec5}${impl}${sec7}
-${buyBox(S, { ...opts, loc })}
+${sec1}${sec2}${sec3}${sec3b}${sec4}${sec5}${impl}
+<p class="bdnote"><a href="https://www.bizdirectasia.com/" rel="noopener">${esc(t.bdNote)}</a></p>
 ${sec8}
 ${citeHtml(t.citeTitle(seg, cn), S.built, opts.canonical || `${BASE}/${loc}/market-maps/${S.meta?.slug}`, loc)}
-${listsBlockHtml(opts.bdLists, loc, 'bd-lists mm-bd')}
 <div id="report-alert" data-country="${esc(countrySlug(S))}" data-industry=""></div><script src="/js/report-alert.js" defer></script>
-<div class="foot"><span>KIRA Research · Know first. Move first.</span><span>${bdCredit(loc)} · ${esc(t.snap(S.built))}</span></div>
+<div class="foot"><span>KIRA Research · Know first. Move first.</span><span>${esc(t.snap(S.built))}</span></div>
 </main>`;
 }
-// The source line carries a link to the sister site: escape the sentence, then link the name.
-const methodSource = (t, built) => esc(t.m1(built)).replace('BizDirect Asia', '<a href="https://bizdirectasia.com/" rel="noopener">BizDirect Asia</a>');
+const methodSource = (t, built) => esc(t.m1(built));
 
 // ── document shell: head, JSON-LD, shared chrome (nav.js builds the header and footer) ──
 // alternates: [[loc, absolute url], ...] = the languages this page may be indexed in (self included); x-default = the English one.
-function shell({ loc = 'en', title, description, canonical, robots, ld, body, buyScripts = '', researchCss = false, alternates = [], aud = null }) {
+function shell({ loc = 'en', title, description, canonical, robots, ld, body, researchCss = false, alternates = [], aud = null }) {
   const alt = alternates.length > 1 && alternates.some(([l]) => l === loc)
     ? `${alternates.map(([l, u]) => `<link rel="alternate" hreflang="${HREFLANG[l]}" href="${esc(u)}">`).join('\n')}${alternates.some(([l]) => l === 'en') ? `\n<link rel="alternate" hreflang="x-default" href="${esc(alternates.find(([l]) => l === 'en')[1])}">` : ''}\n` : '';
   return `<!doctype html><html lang="${ui(loc).htmlLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -536,15 +486,15 @@ ${(ld || []).map((l) => `<script type="application/ld+json" id="${l.id}">${ldJso
 </head><body>
 <!-- nav + footer injected by /js/nav.js -->
 ${body}
-${buyScripts}<script src="/js/nav.js" defer></script>
+<script src="/js/nav.js" defer></script>
 <script src="/js/cite-copy.js" defer></script>
 </body></html>`;
 }
 
 export function mapTitle(S, o = {}) { const loc = o.loc || 'en'; return ui(loc).mapTitle(loc === 'en' ? S.segment : (o.segName || S.segment), o.countryName || S.country); }
-export function mapDescription(S, buyOn = false, o = {}) {
+export function mapDescription(S, _unused, o = {}) {
   const loc = o.loc || 'en', en = loc === 'en', t = ui(loc);
-  return t.mapDesc(nfl(loc)(S.companies), en ? lc(o.segName || S.segment) : (o.segName || S.segment), o.countryName || S.country, en ? lc(axTitle(S, loc)) : axTitle(S, loc), show(S, 'brands'), buyOn, S.price_usd);
+  return t.mapDesc(nfl(loc)(S.companies), en ? lc(o.segName || S.segment) : (o.segName || S.segment), o.countryName || S.country, en ? lc(axTitle(S, loc)) : axTitle(S, loc), show(S, 'brands'));
 }
 
 export function renderDocument(S, C, opts = {}) {
@@ -553,11 +503,10 @@ export function renderDocument(S, C, opts = {}) {
   const canonical = opts.canonical || `${BASE}/${loc}/market-maps/${S.meta?.slug}`;
   const hubUrl = `${BASE}${opts.hubPath || `/${loc}/market-maps`}`;
   const o = { loc, segName: seg, countryName: cn };
-  const buyOn = !!(opts.buy && opts.buy.enabled);
   const ld = [
     { id: 'ld-dataset', data: {
       '@context': 'https://schema.org', '@type': 'Dataset', name: t.citeTitle(seg, cn),
-      description: mapDescription(S, buyOn, o), url: canonical, dateModified: S.built, temporalCoverage: S.built,
+      description: mapDescription(S, null, o), url: canonical, dateModified: S.built, temporalCoverage: S.built,
       spatialCoverage: { '@type': 'Place', name: cn }, isAccessibleForFree: true, inLanguage: HREFLANG[loc],
       variableMeasured: t.varMeasured(axTitle(S, loc)),
       citation: citationText(t.citeTitle(seg, cn), S.built, canonical, loc),
@@ -572,9 +521,8 @@ export function renderDocument(S, C, opts = {}) {
         { '@type': 'ListItem', position: 4, name: seg, item: canonical },
       ] } },
   ];
-  return shell({ loc, title: mapTitle(S, o), description: mapDescription(S, buyOn, o), canonical, robots: opts.robots || 'noindex,follow', ld, alternates: opts.alternates || [], aud: { page_type: 'market_map', country: countrySlug(S), segment: String(S.meta?.slug || '').split('/').slice(1).join('-') },
-    body: renderBody(S, C, { ...opts, loc, countryName: cn, segName: seg }),
-    buyScripts: buyOn ? '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/auth.js"></script><script src="/js/checkout.js"></script><script src="/js/market-map-buy.js" defer></script>\n' : '' });
+  return shell({ loc, title: mapTitle(S, o), description: mapDescription(S, null, o), canonical, robots: opts.robots || 'noindex,follow', ld, alternates: opts.alternates || [], aud: { page_type: 'market_map', country: countrySlug(S), segment: String(S.meta?.slug || '').split('/').slice(1).join('-') },
+    body: renderBody(S, C, { ...opts, loc, countryName: cn, segName: seg }) });
 }
 
 // ── hub and country hubs ──
@@ -608,7 +556,7 @@ function pager(m, p, loc) {
 }
 
 // model: hubModel() of api/_lib/market-map/hub.js (items already seen in opts.loc, see localizeItems); params: parseParams();
-// items may carry phone_pct / email_pct. opts: { loc, canonical, robots, alternates }
+// opts: { loc, canonical, robots, alternates }
 export function renderHub(model, params, opts = {}) {
   const p = params || {};
   const m = model;
@@ -627,27 +575,27 @@ export function renderHub(model, params, opts = {}) {
     grp('kind', t.fKind, F.kinds.map((c) => opt(t.kind[c.key] || c.name, c.n, p.kind === c.key, { kind: c.key }, { kind: '' })).join('')),
     grp('band', t.fBand, F.sizes.map((c) => opt(t.band[c.key] || c.name, c.n, p.size === c.key, { size: c.key }, { size: '' })).join('')),
   ].join('');
-  const rows = m.items.map((i) => `<a class="lrow" href="/${loc}/market-maps/${esc(i.slug)}"><div class="mm-ico" aria-hidden="true"><svg><use href="#i-${iconOf(i)}"/></svg></div><div class="lrow-body"><div class="lrow-chips"><span class="chip">${esc(i.family_loc || i.l2_family || t.listChip)}</span>${i.kind === 'service' ? `<span class="chip">${esc(t.kindTag)}</span>` : ''}</div><h3>${esc(i.title_loc || i.title)}</h3><div class="meta">${[t.nCompanies(N(i.companies)), i.phone_pct == null ? '' : t.phoneShare(i.phone_pct), i.email_pct == null ? '' : t.emailShare(i.email_pct), `$${i.price}`, esc(i.built)].filter(Boolean).join(' · ')}</div></div></a>`).join('');
+  const rows = m.items.map((i) => `<a class="lrow" href="/${loc}/market-maps/${esc(i.slug)}"><div class="mm-ico" aria-hidden="true"><svg><use href="#i-${iconOf(i)}"/></svg></div><div class="lrow-body"><div class="lrow-chips"><span class="chip">${esc(i.family_loc || i.l2_family || t.listChip)}</span>${i.kind === 'service' ? `<span class="chip">${esc(t.kindTag)}</span>` : ''}</div><h3>${esc(i.title_loc || i.title)}</h3><div class="meta">${[t.nCompanies(N(i.companies)), esc(i.built)].filter(Boolean).join(' · ')}</div></div></a>`).join('');
   const sortBar = m.total > 1 ? `<nav class="mm-sort" aria-label="${esc(t.sortAria)}"><span>${esc(t.sort)}</span>${SORTS.map(([k]) => `<a href="${link({ sort: k })}"${(p.sort || '') === k ? ' class="on" aria-current="true"' : ''}>${esc(t.sortName[k])}</a>`).join('')}</nav>` : '';
   const from = m.total ? (m.page - 1) * m.pageSize + 1 : 0;
   const hidden = ['country', 'industry', 'kind', 'size', 'sort'].filter((k) => p[k]).map((k) => `<input type="hidden" name="${k}" value="${esc(p[k])}">`).join('');
   const band = `<header class="r-band"><div class="r-container">
 ${crumbs([[t.crumbMM.toUpperCase()]], loc)}
 <h1>${esc(t.hubH1)}</h1>
-<p class="r-sub">${esc(t.hubSub)}</p>
-${m.all ? `<form class="r-search" method="get" action="/${loc}/market-maps#lists" role="search">${hidden}${SEARCH_IC}<input type="search" id="mm-q" name="q" value="${esc(p.q)}" maxlength="60" placeholder="${esc(t.hubPh)}" aria-label="${esc(t.hubSearchAria)}"><button type="submit" class="r-btn r-btn-primary">${esc(t.search)}</button></form>` : ''}
+<p class="r-sub">${esc(t.hubSub)}</p><p class="bdnote"><a href="https://www.bizdirectasia.com/" rel="noopener">${esc(t.bdNote)}</a></p>
+${m.all ? `<form class="r-search" method="get" action="/${loc}/market-maps#maps" role="search">${hidden}${SEARCH_IC}<input type="search" id="mm-q" name="q" value="${esc(p.q)}" maxlength="60" placeholder="${esc(t.hubPh)}" aria-label="${esc(t.hubSearchAria)}"><button type="submit" class="r-btn r-btn-primary">${esc(t.search)}</button></form>` : ''}
 </div></header>`;
   const sortDesc = t.sortDesc[p.sort || ''] || t.sortDesc[''];
   const body = `${band}
 <main class="mm r-container" id="mm-root">
-${m.all ? `${SPRITE}<div class="lib2" id="lists"><aside class="lib2-side" aria-label="${esc(t.refine)}"><details class="mm-fdet" open><summary class="lib2-side-head"><h2>${esc(t.refine)}</h2>${filtered ? `<a class="r-link" href="/${loc}/market-maps#lists">${esc(t.clearAll)}</a>` : ''}</summary><div class="lib2-filters">${filterHtml}</div></details></aside>
+${m.all ? `${SPRITE}<div class="lib2" id="maps"><aside class="lib2-side" aria-label="${esc(t.refine)}"><details class="mm-fdet" open><summary class="lib2-side-head"><h2>${esc(t.refine)}</h2>${filtered ? `<a class="r-link" href="/${loc}/market-maps#maps">${esc(t.clearAll)}</a>` : ''}</summary><div class="lib2-filters">${filterHtml}</div></details></aside>
 <section class="lib2-main"><div class="lib2-bar"><div class="lib2-count" id="mm-count">${m.total ? t.count(N(m.total), N(from), N(from + m.items.length - 1), esc(sortDesc)) : t.count0}</div>${sortBar}</div>
-${m.total ? `<div class="lib2-rows" id="mm-table">${rows}</div>${pager(m, p, loc)}` : `<div class="r-empty" id="mm-none"><h3>${esc(t.noMatchH)}</h3><p>${esc(t.noMatchP)}</p><div class="acts"><a class="r-btn r-btn-primary" href="/${loc}/market-maps#lists">${esc(t.clearFilters)}</a></div></div>`}</section></div>
+${m.total ? `<div class="lib2-rows" id="mm-table">${rows}</div>${pager(m, p, loc)}` : `<div class="r-empty" id="mm-none"><h3>${esc(t.noMatchH)}</h3><p>${esc(t.noMatchP)}</p><div class="acts"><a class="r-btn r-btn-primary" href="/${loc}/market-maps#maps">${esc(t.clearFilters)}</a></div></div>`}</section></div>
 <nav class="mm-bycountry" aria-label="${esc(t.byCountryAria)}"><b>${esc(t.byCountry)}</b>${m.countries.map((c) => `<a href="/${loc}/market-maps/${esc(c.slug)}">${esc(c.name)}</a>`).join('')}</nav>
 <script>if(window.matchMedia&&matchMedia("(max-width:960px)").matches){var d=document.querySelector(".mm-fdet");if(d)d.open=false}</script>`
   : `<div class="mm-empty" style="margin-top:24px;padding:28px 24px;border:1px solid var(--border,#e5e7eb);border-radius:12px;max-width:640px"><p style="margin:0 0 8px;font-size:20px;font-weight:600">${esc(E.h)}</p><p class="dek" style="margin:0 0 16px">${esc(E.p)}</p><a href="/${loc}/library" style="font-weight:600">${esc(E.a)}</a></div>`}
 ${citeHtml(t.hubCite, maxDate(m.items), canonical, loc)}
-<div class="foot"><span>KIRA Research · Know first. Move first.</span><span>${bdCredit(loc)}</span></div>
+<div class="foot"><span>KIRA Research · Know first. Move first.</span><span></span></div>
 </main>`;
   void en;
   const ld = crumbLd([['Kira Research', `${BASE}/`], [t.crumbMM, `${BASE}/${loc}/market-maps`]]);
@@ -671,16 +619,16 @@ export function renderCountryHub(c, opts = {}) {
 ${crumbs([[t.crumbMM.toUpperCase(), `/${loc}/market-maps`], [c.name]], loc)}
 <h1>${esc(t.cH1(c.name, N(c.items.length)))}</h1>
 <p class="r-sub">${esc(t.cSub(c.name, N(c.companies), N(c.items.length)))}</p>
-<form class="r-search" method="get" action="/${loc}/market-maps#lists" role="search"><input type="hidden" name="country" value="${esc(c.slug)}">${SEARCH_IC}<input type="search" name="q" maxlength="60" placeholder="${esc(t.cPh(c.name))}" aria-label="${esc(t.cSearchAria(c.name))}"><button type="submit" class="r-btn r-btn-primary">${esc(t.search)}</button></form>
+<form class="r-search" method="get" action="/${loc}/market-maps#maps" role="search"><input type="hidden" name="country" value="${esc(c.slug)}">${SEARCH_IC}<input type="search" name="q" maxlength="60" placeholder="${esc(t.cPh(c.name))}" aria-label="${esc(t.cSearchAria(c.name))}"><button type="submit" class="r-btn r-btn-primary">${esc(t.search)}</button></form>
 </div></header>
 <main class="mm r-container" id="mm-root">
 <div class="lib2"><aside class="lib2-side" aria-label="${esc(t.cIndustries)}"><details class="mm-fdet" open><summary class="lib2-side-head"><h2>${esc(t.cIndustries)}</h2></summary><div class="lib2-filters"><div class="fgrp"><div class="fgrp-body">${side}</div></div></div></details></aside>
-<section class="lib2-main"><div class="lib2-bar"><div class="lib2-count"><strong>${en ? `${N(c.items.length)} lists` : esc(t.nLists(N(c.items.length)))}</strong> <span class="pg">${esc(t.cGrouped)}</span></div></div>
+<section class="lib2-main"><div class="lib2-bar"><div class="lib2-count"><strong>${en ? `${N(c.items.length)} maps` : esc(t.nLists(N(c.items.length)))}</strong> <span class="pg">${esc(t.cGrouped)}</span></div></div>
 ${groups}
-<p class="k" style="margin-top:24px"><a href="/${loc}/market-maps?country=${esc(c.slug)}#lists">${esc(t.cFilterLink(c.name))}</a> · <a href="/${loc}/market-maps">${esc(t.allCountries)}</a></p></section></div>
+<p class="k" style="margin-top:24px"><a href="/${loc}/market-maps?country=${esc(c.slug)}#maps">${esc(t.cFilterLink(c.name))}</a> · <a href="/${loc}/market-maps">${esc(t.allCountries)}</a></p></section></div>
 <script>if(window.matchMedia&&matchMedia("(max-width:960px)").matches){var d=document.querySelector(".mm-fdet");if(d)d.open=false}</script>
 ${citeHtml(t.cCite(c.name), maxDate(c.items), canonical, loc)}
-<div class="foot"><span>KIRA Research · Know first. Move first.</span><span>${bdCredit(loc)}</span></div>
+<div class="foot"><span>KIRA Research · Know first. Move first.</span><span></span></div>
 </main>`;
   const ld = crumbLd([['Kira Research', `${BASE}/`], [t.crumbMM, `${BASE}/${loc}/market-maps`], [c.name, canonical]]);
   return shell({ loc, title: t.cTitle(c.name), description: t.cDesc(c.name, N(c.items.length)), canonical, robots: opts.robots || 'noindex,follow', ld, body, researchCss: true, alternates: opts.alternates || [] });

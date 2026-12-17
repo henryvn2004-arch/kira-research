@@ -809,10 +809,6 @@
           window.kiraCheckout.licenceHtml(d.price, locale) +
           (state.anyLocale ? '<p>' + escapeHtml(t('owned')) + ' (' + escapeHtml((state.ownedLocale || 'en').toUpperCase()) + ')</p>' : '') +
           '<button class="r-btn r-btn-primary r-btn-block" id="buy-btn">' + escapeHtml(t('accessTitle')) + R.icon('arrow') + '</button>' +
-          (d.pack && !state.anyLocale ? '<div class="rd-pack" style="margin-top:14px;padding:12px 14px;border:1px solid var(--border);border-radius:10px">' +
-            '<p style="margin:0 0 4px;font-weight:700;color:var(--text)">' + escapeHtml(t('packTitle')) + ' · <span id="pack-price">$' + d.pack.price + '</span></p>' +
-            '<p class="small" style="margin:0 0 10px">' + escapeHtml(t('packBody').replace('{n}', Number(d.pack.n).toLocaleString('en-US')).replace('{total}', '$' + d.pack.price).replace('{sum}', '$' + (d.pack.reportPrice + d.pack.listPrice))) + '</p>' +
-            '<button class="r-btn r-btn-outline r-btn-block" id="pack-btn" type="button">' + escapeHtml(t('packCta')) + '</button></div>' : '') +
           '<p class="small" style="margin-top:8px">' + escapeHtml(window.kiraCheckout.t('guestNote', locale)) + '</p>' + (window.kiraBuyCopy ? kiraBuyCopy.block('report', { pages: d.pages, exhibits: d.exhibits }) + kiraBuyCopy.why({ hasExhibits: !!d.exhibits }) : '') + incl + subBox + '</div>';
       }
       return '<div class="rd-box rd-access"><h3>' + escapeHtml(t('accessTitle')) + '</h3><p>' + escapeHtml(t('accessBody')) + '</p>' +

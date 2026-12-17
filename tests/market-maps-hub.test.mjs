@@ -114,7 +114,7 @@ test('hub HTML: under 80 KB with 4,000 rows, prev/next are real links, rows carr
 
 test('hub with nothing published: localised empty state', () => {
   const m = hub.hubModel({ items: [] }, hub.parseParams({}));
-  assert.match(renderHub(m, hub.parseParams({}), { loc: 'ja' }), /企業リストを準備中です/);
+  assert.match(renderHub(m, hub.parseParams({}), { loc: 'ja' }), /マーケットマップを準備中です/);
 });
 
 test('country hub: every map of the country is a plain link, grouped by family, with breadcrumb JSON-LD', async () => {
@@ -123,7 +123,7 @@ test('country hub: every map of the country is a plain link, grouped by family, 
   const html = renderCountryHub(c, {});
   const n = items.filter((i) => i.country === 'vietnam').length;
   assert.equal((html.match(/<li><a href="\/en\/market-maps\/vietnam\//g) || []).length, n);
-  assert.match(html, /<h2>Family \d+ <i>\d+ lists?<\/i><\/h2>/);
+  assert.match(html, /<h2>Family \d+ <i>\d+ maps?<\/i><\/h2>/);
   const ld = JSON.parse(/id="ld-breadcrumb">([\s\S]*?)<\/script>/.exec(html)[1]);
   assert.deepEqual(ld.itemListElement.map((x) => x.name), ['Kira Research', 'Market Map', 'Vietnam']);
   assert.equal(hub.countryModel({ items }, 'nowhere'), null);
@@ -136,7 +136,7 @@ test('route: hub, list JSON, country hub and 404 while indexing is off (all noin
   assert.equal(robots(h.body), 'noindex,follow');
   assert.equal(h.headers['X-Robots-Tag'], 'noindex, follow');
   assert.ok(Buffer.byteLength(h.body) < 80 * 1024);
-  assert.match(h.body, /61%/);   // phone share of the page rows comes from the second read
+  assert.doesNotMatch(h.body, /Phone|Email|\$\d+/);   // no contact shares or prices on the hub
   const l = await call(handler, { type: 'list', country: 'laos', kind: 'services', page: '2' });
   const body = JSON.parse(l.body);
   assert.equal(body.page, 2); assert.equal(body.page_size, 50); assert.ok(body.total > 50);

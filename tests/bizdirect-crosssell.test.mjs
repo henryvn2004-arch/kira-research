@@ -22,7 +22,7 @@ test('mapCtaHtml: 4 languages, UTM, empty without list, escaped', () => {
     assert.match(h, /&amp;/);
     assert.ok(h.includes('BizDirect Asia'));
   }
-  assert.match(mapCtaHtml(rows, 'en'), /Need contacts, filters and updates\? Open the live list on BizDirect Asia →/);
+  assert.match(mapCtaHtml(rows, 'en'), /Company profiles for this segment are available on BizDirect Asia →/);
   assert.equal(mapCtaHtml([], 'en'), '');
   assert.equal(mapCtaHtml(null, 'en'), '');
   assert.equal(mapCtaHtml([{ url: 'https://x.test/a', title: 't', n: 1 }], 'en'), '');
@@ -84,7 +84,7 @@ test('API items: reports before transcripts, newest first, price only with switc
   assert.deepEqual(Object.keys(off[0]), ['url', 'title', 'analysis', 'published_at', 'price_usd', 'kind']);
 });
 test('wiring: renderer, cron, vercel rewrite are connected', () => {
-  assert.match(readFileSync('api/_lib/market-map/render.js', 'utf8'), /mapCtaHtml\(opts\.bdLists/);
+  assert.match(readFileSync('api/_lib/market-map/render.js', 'utf8'), /t\.bdNote/);
   assert.match(readFileSync('api/notify-topic-published.js', 'utf8'), /emailCrosssell\(rep\.market_map_country/);
   const v = JSON.parse(readFileSync('vercel.json', 'utf8')).rewrites;
   assert.ok(v.findIndex((r) => r.source === '/api/public/segment-reports') < v.findIndex((r) => r.source === '/api/:path*'));
@@ -101,9 +101,9 @@ test('getBizdirectLists: drops other-segment lists and answers for another segme
   _clearCache();
   const mk = (j) => async () => ({ ok: true, json: async () => j });
   const l = [{ url: 'https://bizdirectasia.com/v/cad-cam-crowns', title: 'Crowns', term_slug: 'cad-cam-crowns', n: 900 }];
-  assert.deepEqual(await getBizdirectLists('vietnam', 'dental-clinics', { fetchImpl: mk({ lists: l }) }), []);
+  assert.deepEqual(await getBizdirectLists('vietnam', 'dental-clinics', { enabled: true, fetchImpl: mk({ lists: l }) }), []);
   _clearCache();
-  assert.deepEqual(await getBizdirectLists('vietnam', 'dental-clinics', { fetchImpl: mk({ segment: 'other', lists: [{ ...l[0], term_slug: 'dental-clinics' }] }) }), []);
+  assert.deepEqual(await getBizdirectLists('vietnam', 'dental-clinics', { enabled: true, fetchImpl: mk({ segment: 'other', lists: [{ ...l[0], term_slug: 'dental-clinics' }] }) }), []);
   _clearCache();
-  assert.equal((await getBizdirectLists('vietnam', 'dental-clinics', { fetchImpl: mk({ segment: 'dental-clinics', lists: [{ ...l[0], url: 'https://bizdirectasia.com/v/dental-clinics', term_slug: 'dental-clinics' }] }) })).length, 1);
+  assert.equal((await getBizdirectLists('vietnam', 'dental-clinics', { enabled: true, fetchImpl: mk({ segment: 'dental-clinics', lists: [{ ...l[0], url: 'https://bizdirectasia.com/v/dental-clinics', term_slug: 'dental-clinics' }] }) })).length, 1);
 });
