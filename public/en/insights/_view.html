@@ -258,7 +258,7 @@
     function render(d) {
       const report = (d.relatedReports || [])[0] || null;
       const minutes = (String(d.read_time || '').match(/\d+/) || [])[0];
-      const catLabel = d.category ? d.category.replace(/-/g, ' ') : t('insights');
+      const catLabel = d.category ? R.label(d.category) : t('insights');
       const pageUrl = 'https://kiraresearch.com/' + locale + '/insights/' + encodeURIComponent(d.slug);
       const fallbackBanner = d.isFallback ? '<div class="rd-banner">' + escapeHtml(t('fallback')) + '</div>' : '';
       // body is HTML stored in the DB (admin-trusted: written only with the service key).
