@@ -488,7 +488,7 @@
       box.style.cssText = 'max-width:1120px;margin:32px auto 64px;padding:0 24px';
       box.innerHTML = '<h2 style="font-size:20px;margin:0 0 12px">Your downloads</h2>' + data.lists.map(l =>
         '<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between;align-items:center;border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:8px">' +
-          '<div><a href="/en/market-maps/' + encodeURI(l.slug) + '" style="font-weight:600">' + escHtml(l.title) + '</a>' +
+          '<div><span style="font-weight:600">' + escHtml(l.title) + '</span>' +
           '<div style="font-size:13px;color:var(--muted)">' + escHtml(l.companies) + ' companies · bought ' + escHtml(fmtDate(l.purchasedAt)) + '</div></div>' +
           '<div style="font-size:13px">' + (l.status === 'ready' && l.downloadUrl
             ? '<a class="r-btn" href="' + escHtml(l.downloadUrl) + '">Download</a> <span style="color:var(--muted)">' + escHtml(l.downloadsLeft) + ' downloads left, link valid until ' + escHtml(fmtDate(l.expiresAt)) + '</span>'

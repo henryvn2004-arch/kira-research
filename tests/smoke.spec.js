@@ -1397,78 +1397,27 @@ test.describe('GEO hub v2 (raw HTML, bot user agent)', () => {
   });
 });
 
-test('top nav is Library | Transcripts | Market Map; footer carries the rest', async ({ page }) => {
+test('top nav is Library | Transcripts; footer carries the rest', async ({ page }) => {
   await page.goto('/en/');
   const links = page.locator('.nav-wrap .nav-links a:not(.nav-cta):visible');
-  await expect(links).toHaveText(['Library', 'Transcripts', 'Market Map']);
-  await expect(page.locator('.nav-wrap .nav-links a[href="/en/market-maps"]')).toHaveText('Market Map');
+  await expect(links).toHaveText(['Library', 'Transcripts']);
+  await expect(page.locator('a[href="/en/market-maps"]')).toHaveCount(0);   // market maps removed 2026-12-17
   for (const h of ['/en/insights', '/en/data/', '/en/pricing']) {
     await expect(page.locator(`.nav-wrap .nav-links a[href="${h}"]`)).toHaveCount(0);
     await expect(page.locator(`.kira-footer a[href="${h}"]`)).toHaveCount(1);
   }
-  await expect(page.locator('.kira-footer a[href="/en/market-maps"]')).toHaveCount(1);
   await expect(page.locator('.kira-footer a[href="/en/data/moves"]')).toHaveCount(1);
   await expect(page.locator('.kira-footer a[href="/en/markets"]')).toHaveCount(0);   // merged into Market data
 });
 
-// ── Market maps (off by default: noindex, not in nav, no buy button) ──
+// ── Market maps: removed from kiraresearch.com (2026-12-17, Paddle review); every URL answers 410 ──
 test.describe('market maps', () => {
-  test('hub loads with noindex while indexing is off', async ({ page }) => {
-    const res = await page.goto('/en/market-maps', { waitUntil: 'domcontentloaded' });
-    expect(res.status()).toBe(200);
-    await expect(page.locator('.nav-wrap .logo-mark')).toBeVisible();
-    await expect(page.locator('h1').first()).toBeVisible();
-    expect(await page.locator('meta[name="robots"]').getAttribute('content')).toContain('noindex');
-  });
-
-  test('an unknown map is a noindex 404', async ({ request }) => {
-    const r = await request.get('/en/market-maps/nowhere/nothing');
-    expect(r.status()).toBe(404);
-    expect(await r.text()).toContain('noindex');
-  });
-
-  test('a published map returns 200, noindex, no contacts and a request form (skipped when none is published)', async ({ page, request }) => {
-    const hub = await (await request.get('/en/market-maps')).text();
-    const m = hub.match(/href="(\/en\/market-maps\/[a-z0-9-]+\/[a-z0-9-]+)"/);
-    test.skip(!m, 'no market map published yet');
-    const res = await page.goto(m[1], { waitUntil: 'domcontentloaded' });
-    expect(res.status()).toBe(200);
-    expect(await page.locator('meta[name="robots"]').getAttribute('content')).toContain('noindex');
-    await expect(page.locator('h1').first()).toBeVisible();
-    await expect(page.locator('#mm-req')).toHaveCount(0);          // no request form or buy box on a free overview
-    expect(await page.locator('#mm-root').innerText()).not.toMatch(/[^\s@]+@[^\s@]+\.[a-z]{2,}/i);   // no contacts in the page
-  });
-
-  test('hub is a filterable table of lists', async ({ page }) => {
-    await page.goto('/en/market-maps', { waitUntil: 'domcontentloaded' });
-    // Empty library (nothing published yet) shows the plain message; otherwise the table with its filters and search.
-    const table = page.locator('#mm-table');
-    if (await table.count()) {
-      await expect(page.locator('#mm-q')).toBeVisible();
-      await expect(page.locator('.lib2-side .fgrp').first()).toBeVisible();
-      const heads = (await table.locator('th').allInnerTexts()).map((t) => t.toLowerCase());
-      expect(heads).toEqual(expect.arrayContaining(['segment', 'country', 'companies']));
-    } else {
-      await expect(page.getByText('No company lists are published yet')).toBeVisible();
+  test('hub, country hub, map page and list JSON answer 410 Gone with noindex', async ({ request }) => {
+    for (const u of ['/en/market-maps', '/en/market-maps/vietnam', '/en/market-maps/vietnam/coffee', '/api/market-maps?type=list']) {
+      const r = await request.get(u);
+      expect(r.status(), u).toBe(410);
     }
-  });
-
-  test('a country hub lists its maps as plain links; an unknown country is a noindex 404', async ({ page, request }) => {
-    const hub = await (await request.get('/en/market-maps')).text();
-    const m = hub.match(/href="\/en\/market-maps\/([a-z0-9-]+)"/);
-    test.skip(!m, 'no market map published yet');
-    const res = await page.goto(`/en/market-maps/${m[1]}`, { waitUntil: 'domcontentloaded' });
-    expect(res.status()).toBe(200);
-    expect(await page.locator('meta[name="robots"]').getAttribute('content')).toContain('noindex');
-    expect(await page.locator(`.mmlist a[href^="/en/market-maps/${m[1]}/"]`).count()).toBeGreaterThan(0);
-    const nf = await request.get('/en/market-maps/nowhere');
-    expect(nf.status()).toBe(404);
-  });
-
-  test('the list JSON endpoint answers', async ({ request }) => {
-    const r = await request.get('/api/market-maps?type=list');
-    expect(r.status()).toBe(200);
-    expect(Array.isArray((await r.json()).items)).toBe(true);
+    expect(await (await request.get('/en/market-maps')).text()).toContain('noindex');
   });
 
   test('buying a list is closed for good', async ({ request }) => {

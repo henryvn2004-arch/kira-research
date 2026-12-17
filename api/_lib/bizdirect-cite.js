@@ -15,6 +15,9 @@ const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
 const TTL = 30 * 60 * 1000;
 const MAX = 2000;
 const cache = new Map();
+// Off since 2026-12-17 (Paddle review): KIRA pages no longer cite the company database or link to market maps.
+// Tests of the (kept) map code set MARKET_MAPS_PUBLIC=1; production leaves it unset.
+export const mapsOn = () => process.env.MARKET_MAPS_PUBLIC === '1';
 export const BD_URL = 'https://bizdirectasia.com/';
 export const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -47,6 +50,7 @@ export function citeSentence(facts, loc = 'en') {
 
 // Facts of one published, indexable market map, in the page language. null when none / not indexable / no number.
 export async function getMapFacts(country, segment, loc = 'en') {
+  if (!mapsOn()) return null;   // market maps are off on kiraresearch.com (owner, 2026-12-17): no BizDirect count sentence, no map link
   if (!SLUG.test(String(country || '')) || !SLUG.test(String(segment || ''))) return null;
   const key = `${country}/${segment}`;
   let hit = cache.get(key);

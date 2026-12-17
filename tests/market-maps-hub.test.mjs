@@ -1,5 +1,7 @@
 // Unit tests for the market-map hub and country hubs: paging params, filters, HTML size, robots, routes, sitemap.
 // Everything runs on a mocked fetch (no database). Run: npm run test:unit
+// The market-map code is kept but switched off on the site (2026-12-17); these tests run it switched on.
+process.env.MARKET_MAPS_PUBLIC = '1';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 

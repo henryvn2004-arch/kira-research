@@ -1,5 +1,7 @@
 // Japanese / Korean / Simplified Chinese market-map pages (migration 073): fixed texts, translated names, current-commentary rule,
 // robots gate, hreflang, canonical, per-language sitemaps, hub size. Mocked fetch, no database. Run: npm run test:unit
+// The market-map code is kept but switched off on the site (2026-12-17); these tests run it switched on.
+process.env.MARKET_MAPS_PUBLIC = '1';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mockStats } from './fixtures/market-map-stats.mjs';

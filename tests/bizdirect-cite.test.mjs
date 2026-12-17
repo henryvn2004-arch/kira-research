@@ -1,3 +1,5 @@
+// The market-map code is kept but switched off on the site (2026-12-17); these tests run it switched on.
+process.env.MARKET_MAPS_PUBLIC = '1';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { citeSentence, monthYear } from '../api/_lib/bizdirect-cite.js';
