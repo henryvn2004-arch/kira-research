@@ -83,7 +83,7 @@
       $('kc-cards').innerHTML = all.map(function (c) { return card(c, false); }).join('');
       none.hidden = false;
       none.innerHTML = '<h3>No value chain for “' + esc(query) + '” yet</h3><p>Tell us you want it. Requests decide which chains we build next. You can leave an email so we can reach you about it.</p>' +
-        '<form id="kc-req"><input type="email" id="kc-email" placeholder="Email (optional)" autocomplete="email" /><span class="hp"><input type="text" id="kc-hp" tabindex="-1" autocomplete="off" aria-hidden="true" /></span><button type="submit">Request this chain</button></form><div class="kc-msg" id="kc-msg" role="status"></div>';
+        '<form id="kc-req"><input type="email" id="kc-email" placeholder="Email (optional)" autocomplete="email" /><span class="hp" aria-hidden="true"><input type="text" id="kc-hp" tabindex="-1" autocomplete="off" aria-hidden="true" /></span><button type="submit">Request this chain</button></form><div class="kc-msg" id="kc-msg" role="status"></div>';
       $('kc-req').addEventListener('submit', function (e) {
         e.preventDefault();
         var btn = e.target.querySelector('button'); btn.disabled = true;
