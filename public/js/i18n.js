@@ -71,11 +71,12 @@
   }
 
   // ── Fetch + cache ──────────────────────────────────────────
-  // Cached on window so repeated kira:nav-ready events don't re-fetch.
+  // Cached on window so repeated kira:nav-ready events don't re-fetch. 'no-cache' revalidates with the server (a
+  // cheap 304): 'force-cache' kept a stale dictionary that overwrote updated page text after a deploy.
   let dictPromise = null;
   function loadDict() {
     if (dictPromise) return dictPromise;
-    dictPromise = fetch('/locales/' + locale + '.json', { cache: 'force-cache' })
+    dictPromise = fetch('/locales/' + locale + '.json', { cache: 'no-cache' })
       .then(r => (r.ok ? r.json() : Promise.reject(new Error('locale ' + locale + ' missing'))))
       .catch(err => {
         // Fall back to English if requested locale is missing
