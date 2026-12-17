@@ -24,6 +24,7 @@
 import { envProblems } from './_lib/env-checks.js';
 import { getConfig } from './_lib/config.js';
 import { adminOrReply } from './_lib/admin-auth.js';
+import { pagedAll } from './_lib/paged.js';
 import { loadAccounts, summarise, rows as sbRows } from './_lib/admin-users-data.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
@@ -80,7 +81,7 @@ async function pipelineHealth() {
   try {
     const STALE_MIN = await getConfig('pipeline.stale_minutes'), STALLED_H = await getConfig('pipeline.stalled_hours');
     const [rows, events] = await Promise.all([
-      sb('report_queue?select=id,status,claimed_at&limit=10000'),
+      pagedAll((p) => sb(p).then((r) => r.rows), 'report_queue?select=id,status,claimed_at').then((rows) => ({ rows })),
       sb('report_queue_events?select=outcome,to_status,stage,at&outcome=eq.ok&order=at.desc&limit=200')
     ]);
     const by_status = tally(rows.rows, 'status');

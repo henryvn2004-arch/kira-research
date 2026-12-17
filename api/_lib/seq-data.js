@@ -4,6 +4,7 @@
 // ============================================================
 import { listPrice } from './pricing.js';
 import { slugify } from './sequences.js';
+import { pagedAll } from './paged.js';
 
 const URL_ = process.env.SUPABASE_URL;
 const KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -63,9 +64,9 @@ export async function paidOrderIds(ids) {
 export async function loadCatalog() {
   const [reports, rtr, transcripts, ttr] = await Promise.all([
     sb('living_reports?status=eq.published&select=id,slug,country,industry,price,pages,exhibits,published_at&limit=2000'),
-    sb('report_translations?status=eq.published&select=report_id,locale,title&limit=10000').catch(() => []),
+    pagedAll(sb, 'report_translations?status=eq.published&select=id,report_id,locale,title').catch(() => []),
     sb('expert_transcripts?status=eq.published&select=id,slug,market,industry,price,published_at&limit=2000').catch(() => []),
-    sb('expert_transcript_translations?status=eq.published&select=transcript_id,locale,title&limit=10000').catch(() => [])
+    pagedAll(sb, 'expert_transcript_translations?status=eq.published&select=id,transcript_id,locale,title').catch(() => [])
   ]);
   const titles = new Map();
   for (const t of rtr) titles.set(`r:${t.report_id}:${t.locale}`, t.title);
