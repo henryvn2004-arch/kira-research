@@ -89,3 +89,21 @@ test('wiring: renderer, cron, vercel rewrite are connected', () => {
   const v = JSON.parse(readFileSync('vercel.json', 'utf8')).rewrites;
   assert.ok(v.findIndex((r) => r.source === '/api/public/segment-reports') < v.findIndex((r) => r.source === '/api/:path*'));
 });
+
+import { sameSegment, getBizdirectLists, _clearCache } from '../api/_lib/bizdirect-lists.js';
+test('sameSegment: only a list of the same segment (QC: dental clinics -> crowns list)', () => {
+  assert.equal(sameSegment({ term: 'cad-cam-crowns', url: 'https://bizdirectasia.com/x/cad-cam-crowns' }, 'dental-clinics'), false);
+  assert.equal(sameSegment({ url: 'https://bizdirectasia.com/vietnam/dental-clinics?x=1' }, 'dental-clinics'), true);
+  assert.equal(sameSegment({ url: 'https://bizdirectasia.com/vietnam/coffee-roasters' }, 'coffee'), true);
+  assert.equal(sameSegment({ url: 'https://bizdirectasia.com/' }, 'coffee'), false);
+});
+test('getBizdirectLists: drops other-segment lists and answers for another segment', async () => {
+  _clearCache();
+  const mk = (j) => async () => ({ ok: true, json: async () => j });
+  const l = [{ url: 'https://bizdirectasia.com/v/cad-cam-crowns', title: 'Crowns', term_slug: 'cad-cam-crowns', n: 900 }];
+  assert.deepEqual(await getBizdirectLists('vietnam', 'dental-clinics', { fetchImpl: mk({ lists: l }) }), []);
+  _clearCache();
+  assert.deepEqual(await getBizdirectLists('vietnam', 'dental-clinics', { fetchImpl: mk({ segment: 'other', lists: [{ ...l[0], term_slug: 'dental-clinics' }] }) }), []);
+  _clearCache();
+  assert.equal((await getBizdirectLists('vietnam', 'dental-clinics', { fetchImpl: mk({ segment: 'dental-clinics', lists: [{ ...l[0], url: 'https://bizdirectasia.com/v/dental-clinics', term_slug: 'dental-clinics' }] }) })).length, 1);
+});
