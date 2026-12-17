@@ -60,20 +60,29 @@
       '<h3>' + esc(it.title || it.slug) + '</h3>' + (it.excerpt ? '<p>' + esc(it.excerpt) + '</p>' : '') +
       '<div class="foot"><span>' + esc(minutes(it.read_time)) + '</span><span class="go">' + esc(t('readArticle')) + ic('arrow') + '</span></div></div></a>';
   }
+  // Page links, not buttons, so crawlers can follow them; the other query params (cat, q, ...) stay.
+  function pageHref(n) {
+    const u = new URLSearchParams(location.search);
+    if (n > 1) u.set('page', String(n)); else u.delete('page');
+    return location.pathname + (u.toString() ? '?' + u : '');
+  }
   function pagerHtml(pages) {
     if (pages <= 1) return '';
     const set = [...new Set([1, pages, page - 1, page, page + 1].filter(n => n >= 1 && n <= pages))].sort((a, b) => a - b);
-    let out = '<button type="button" data-page="' + (page - 1) + '"' + (page === 1 ? ' disabled' : '') + ' aria-label="' + esc(t('prev')) + '"><span style="transform:scaleX(-1);display:inline-flex">' + ic('chev') + '</span></button>';
+    const step = (n, off, label, inner) => off
+      ? '<a aria-disabled="true" aria-label="' + esc(label) + '">' + inner + '</a>'
+      : '<a href="' + esc(pageHref(n)) + '" data-page="' + n + '" aria-label="' + esc(label) + '">' + inner + '</a>';
+    let out = step(page - 1, page === 1, t('prev'), '<span style="transform:scaleX(-1);display:inline-flex">' + ic('chev') + '</span>');
     set.forEach((n, i) => {
       if (i && n - set[i - 1] > 1) out += '<span class="gap">…</span>';
-      out += '<button type="button" data-page="' + n + '"' + (n === page ? ' aria-current="page"' : '') + '>' + n + '</button>';
+      out += '<a href="' + esc(pageHref(n)) + '" data-page="' + n + '"' + (n === page ? ' aria-current="page"' : '') + '>' + n + '</a>';
     });
-    return out + '<button type="button" data-page="' + (page + 1) + '"' + (page === pages ? ' disabled' : '') + ' aria-label="' + esc(t('next')) + '">' + ic('chev') + '</button>';
+    return out + step(page + 1, page === pages, t('next'), ic('chev'));
   }
 
   root.innerHTML =
     '<div class="ins-wrap">' +
-      '<div class="ins-main" aria-live="polite"><div class="ins-list"></div><nav class="pager" aria-label="Pages"></nav></div>' +
+      '<div class="ins-main" aria-live="polite"><div class="ins-list">' + '<div class="sk-row" aria-hidden="true"></div>'.repeat(4) + '</div><nav class="pager" aria-label="Pages"></nav></div>' +
       '<aside class="ins-side">' +
         '<div class="ins-box soft"><div class="ib">' + ic('mail') + '</div><h3>' + esc(t('subscribeTitle')) + '</h3><p>' + esc(t('subscribeBody')) + '</p>' +
           '<form id="ins-sub" novalidate><input type="email" id="ins-sub-email" required autocomplete="email" placeholder="' + esc(t('emailPh')) + '" aria-label="' + esc(t('emailPh')) + '">' +
@@ -143,8 +152,10 @@
     page = 1; load();
   });
   pagerEl.addEventListener('click', e => {
-    const b = e.target.closest('button[data-page]');
-    if (!b || b.disabled) return;
+    const b = e.target.closest('a[data-page]');
+    if (!b) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;   // let "open in new tab" work
+    e.preventDefault();
     page = Math.max(1, parseInt(b.dataset.page, 10) || 1);
     load();
     window.scrollTo({ top: 0, behavior: 'smooth' });
