@@ -226,14 +226,29 @@
   };
   const DATE_LOCALE = { en: 'en-GB', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN' };
 
-  function titleCase(s) { return String(s || '').replace(/\b\w/g, c => c.toUpperCase()); }
+  // Labels from slugs ("footwear-and-garments", "ai-servers", "e-commerce"): acronyms stay upper case,
+  // small words stay lower case, every other word starts with a capital.
+  const ACRONYMS = new Set(['ASEAN', 'LNG', 'AI', 'IT', 'EV', 'FMCG', 'B2B', 'B2C', 'ICT', 'HR', 'EU', 'UK', 'US', 'GDP', 'SME', 'ESG', 'CAGR', 'FDI', 'R&D', 'M&A', 'IPO', 'POS', 'CPG', 'API', 'QSR', 'OEM', 'ERP', 'CRM', 'APAC', 'GCC', 'MENA', 'TV', '5G']);
+  const SMALL_WORDS = new Set(['and', 'of', 'in', 'for', 'the', 'a', 'an', 'to', 'on', 'at', 'by', 'or', 'vs', 'with', '&']);
+  const MIXED = { SAAS: 'SaaS', IOT: 'IoT' };
+  function labelCase(s) {
+    const words = String(s || '').replace(/[-_]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+    return words.map((w, i) => {
+      const lw = w.toLowerCase();
+      if (MIXED[w.toUpperCase()]) return MIXED[w.toUpperCase()];
+      if (ACRONYMS.has(w.toUpperCase())) return w.toUpperCase();
+      if (i > 0 && SMALL_WORDS.has(lw)) return lw;
+      return lw.charAt(0).toUpperCase() + lw.slice(1);
+    }).join(' ').replace(/\bE Commerce\b/g, 'E-commerce');
+  }
 
   window.kiraR = {
     locale,
     t(key, ...a) { const v = (S[locale] && S[locale][key]) ?? S.en[key]; return typeof v === 'function' ? v(...a) : (v ?? key); },
-    country(name) { const k = String(name || '').toLowerCase().replace(/-/g, ' '); return (COUNTRY[locale] || {})[k] || titleCase(k); },
-    analysis(key) { return (ANALYSIS[locale] || {})[key] || ANALYSIS.en[key] || titleCase(String(key || '').replace(/_/g, ' ')); },
-    sector(name) { return titleCase(String(name || '').replace(/-/g, ' ')); },
+    country(name) { const k = String(name || '').toLowerCase().replace(/-/g, ' '); return (COUNTRY[locale] || {})[k] || labelCase(k); },
+    analysis(key) { return (ANALYSIS[locale] || {})[key] || ANALYSIS.en[key] || labelCase(key); },
+    sector(name) { return labelCase(name); },
+    label(s) { return labelCase(s); },
     date(iso, style) {
       if (!iso) return '';
       const d = new Date(iso); if (isNaN(d)) return '';

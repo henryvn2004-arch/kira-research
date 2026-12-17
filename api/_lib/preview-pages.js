@@ -165,15 +165,21 @@ export function pickPreviewPages(pages) {
 const esc = s => String(s).replace(/[&"<>]/g, c => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' }[c]));
 const jsonSafe = o => JSON.stringify(o).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026');
 
-/** The meta block: one entry per page of the FULL report (number, type, title), nothing else. */
+// The printed folio the report template puts on each page ("003 / 040"). The viewer shows these numbers, not the file index.
+const FOLIO = /class="page-section-counter"[^>]*>\s*(\d+)\s*\/\s*(\d+)/;
+
+/** The meta block: one entry per page of the FULL report (number, type, title, printed folio), nothing else. */
 export function previewMeta(parts, pick) {
+  const folios = parts.pages.map(p => { const m = FOLIO.exec(p.html); return m ? { n: Number(m[1]), of: Number(m[2]) } : null; });
+  const printed = folios.find(Boolean);
   return {
     v: 1,
     total: pick.total,
     cover: pick.cover,
     free: pick.free,
     fallback: pick.fallback,
-    pages: parts.pages.map(p => ({ i: p.index, t: p.type, h: p.title })),
+    of: printed ? printed.of : null,
+    pages: parts.pages.map((p, k) => ({ i: p.index, t: p.type, h: p.title, ...(folios[k] ? { n: folios[k].n } : {}) })),
   };
 }
 

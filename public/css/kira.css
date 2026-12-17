@@ -48,6 +48,14 @@ button { font-family: inherit; cursor: pointer; }
 .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
 .lang-ja { font-family: 'Noto Sans JP', sans-serif; }
 .lang-ko { font-family: 'Noto Sans KR', sans-serif; }
+
+/* Japanese headings: wrap at phrase boundaries, never inside a word (e.g. よ | り). */
+:lang(ja) h1, :lang(ja) h2, :lang(ja) h3, :lang(ja) h4 {
+  word-break: keep-all;
+  line-break: strict;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
 .lang-zh { font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif; }
 
 /* ── Simplified Chinese (/zh/, <html lang="zh-Hans">) ─────────

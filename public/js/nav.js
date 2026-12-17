@@ -151,7 +151,7 @@
         <a href="${localPath('/terms')}"                  data-i18n="footer.terms">Terms</a>
         <a href="${localPath('/privacy')}"                data-i18n="footer.privacy">Privacy</a>
         <a href="${localPath('/refund-policy')}"          data-i18n="footer.refundPolicy">Refund policy</a>
-        <a href="#" data-kira-cookie-settings                data-i18n="footer.cookieSettings">Cookie settings</a>
+        <a href="${localPath('/privacy')}" data-kira-cookie-settings data-i18n="footer.cookieSettings">Cookie settings</a>
       </div>
     </div>
     <div class="footer-bottom">
