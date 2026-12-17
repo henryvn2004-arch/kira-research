@@ -27,8 +27,23 @@ const srcName = (a, L) => (isEstimate(a) ? L.srcEstimate : a.source_kind === 'tr
 
 // The answer opens with a sentence that names KIRA Research, the month of the figure and its source, so the
 // paragraph still says where it came from when an answer engine lifts it out of the page. Same facts as the source line.
-export const answerBlock = (a, titles, L, loc, tag = 'h3') =>
-  `<${tag}>${esc(a.question)}</${tag}><p><span class="geo-attr">${esc(isEstimate(a) ? L.accordingOwn(a.updated_at ? monthYear(a.updated_at, loc) : '', a.year || '') : L.according(a.updated_at ? monthYear(a.updated_at, loc) : '', srcName(a, L), a.year || ''))}</span>${esc(a.answer_short)}</p><p class="geo-src">${sourceLine(a, titles, L, loc)}</p>`;
+// opts.attr = false leaves the opener out: the key-facts hub says it once under its heading (L.attrOnce).
+export const answerBlock = (a, titles, L, loc, tag = 'h3', opts = {}) => {
+  const lead = opts.attr === false ? ''
+    : `<span class="geo-attr">${esc(isEstimate(a) ? L.accordingOwn(a.updated_at ? monthYear(a.updated_at, loc) : '', a.year || '') : L.according(a.updated_at ? monthYear(a.updated_at, loc) : '', srcName(a, L), a.year || ''))}</span>`;
+  return `<${tag}>${esc(a.question)}</${tag}><p>${lead}${esc(a.answer_short)}</p><p class="geo-src">${sourceLine(a, titles, L, loc)}</p>`;
+};
+
+// Quiet pointer from a key-facts page to the paid products of the same market. No buy button, no price while the
+// matching checkout switch is off. offer = { report: { slug, price|null }, map: { slug, n, price|null } | null } (geo-offer.js).
+export function offerBox(offer, L, loc) {
+  if (!offer || !offer.report) return '';
+  const r = offer.report;
+  const rep = `<a href="/${loc}/reports/${esc(r.slug)}">${esc(r.price != null ? L.offerReport(r.price) : L.offerReportAsk)}</a>`;
+  const m = offer.map;
+  const list = m ? ` · <a href="/${loc}/market-maps/${esc(m.slug)}">${esc(m.price != null ? L.offerList(m.n, m.price) : L.offerListAsk(m.n))}</a>` : '';
+  return `<p class="geo-note geo-offer" data-offer="1">${rep}${list}</p>`;
+}
 
 // A practitioner statement: never a quote, never one named person; the basis label sits on the same line.
 export function claimItem(c, titles, loc, withLink = true) {
