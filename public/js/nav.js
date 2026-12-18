@@ -87,10 +87,11 @@
         <div class="nav-links" id="kira-nav-links">
           <a href="${localPath('/library')}" class="${('library' + activeIf('library')).trim()}" data-i18n="nav.library">Library</a>
           <a href="${localPath('/experts/')}" class="${('experts' + activeIf('experts')).trim()}" data-i18n="nav.experts">Transcripts</a>
-          <a href="${localPath('/profile')}" class="${('kira-my-library'   + activeIf('profile')).trim()}" data-i18n="nav.myLibrary" style="display:none">My Library</a>
-          <a href="https://studio.kiraresearch.com/" class="kira-studio" data-i18n="nav.studio" style="display:none">Studio</a>
           <a href="${localPath('/library')}" class="nav-cta" data-i18n="nav.browseCta">Explore the library →</a>
         </div>
+        <a href="${localPath('/profile')}" class="${('nav-profile' + activeIf('profile')).trim()}" aria-label="Profile" title="Profile" data-i18n-attr="aria-label:nav.profile;title:nav.profile">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+        </a>
         <button class="nav-burger" id="kira-nav-burger" aria-label="Toggle menu" aria-expanded="false" aria-controls="kira-mobile-nav">
           <span></span><span></span><span></span>
         </button>
@@ -112,8 +113,7 @@
     <a href="${localPath('/experts/')}" data-i18n="nav.experts">Transcripts</a>
     <a href="${localPath('/insights')}" data-i18n="nav.insights">Insights</a>
     <a href="${localPath('/pricing')}" data-i18n="nav.pricing">Pricing</a>
-    <a href="${localPath('/profile')}" class="kira-my-library" data-i18n="nav.myLibrary" style="display:none">My Library</a>
-    <a href="https://studio.kiraresearch.com/" class="kira-studio" data-i18n="nav.studio" style="display:none">Studio</a>
+    <a href="${localPath('/profile')}" data-i18n="nav.profile">Profile</a>
     <a href="${localPath('/library')}" class="mobile-cta" data-i18n="nav.browseCta">Explore the library →</a>
   </div>
 </div>`;
@@ -338,16 +338,10 @@
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && mnav.classList.contains('open')) setOpen(false); });
     }
 
-    // Reveal auth-gated nav links if a Supabase session marker is present in
-    // localStorage. Cheap heuristic — avoids loading the Supabase SDK on every
-    // page just for the nav. If the token is stale, the /profile page itself
-    // gates the user to sign in.
+    // Mark the profile icon when a session marker is present (cheap heuristic, no Supabase SDK).
+    // The icon always links to /profile; a signed-out visitor gets the sign-in prompt there.
     if (isLikelyAuthenticated()) {
-      // .kira-studio link is redundant on Studio host (you're already there) — skip.
-      const selector = isStudioHost
-        ? '.kira-my-library'
-        : '.kira-my-library, .kira-studio';
-      document.querySelectorAll(selector).forEach(el => { el.style.display = ''; });
+      document.querySelectorAll('.nav-profile').forEach(el => el.classList.add('is-auth'));
     }
 
     // Notify i18n.js (if loaded) that nav DOM is ready

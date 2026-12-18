@@ -2,6 +2,22 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "studio.kiraresearch.com" }],
+      "destination": "https://kiraresearch.com/en/",
+      "permanent": false
+    },
+    {
+      "source": "/studio",
+      "destination": "/en/",
+      "permanent": false
+    },
+    {
+      "source": "/studio/:path*",
+      "destination": "/en/",
+      "permanent": false
+    },
+    {
       "source": "/:locale/custom-research",
       "destination": "/:locale/experts/",
       "missing": [{ "type": "host", "value": "studio.kiraresearch.com" }],
