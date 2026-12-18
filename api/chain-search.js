@@ -14,6 +14,7 @@
 // ============================================================
 
 import { norm, matchChains } from './_lib/chain-match.js';
+import { companiesOn, goneJson } from './_lib/company-pages.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -27,6 +28,7 @@ async function rest(path) {
 }
 
 export default async function handler(req, res) {
+  if (!companiesOn()) { goneJson(res); return; }
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
   if (req.method === 'OPTIONS') return res.status(204).end();

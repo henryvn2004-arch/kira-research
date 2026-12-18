@@ -10,6 +10,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { OC_JURISDICTION } from './_lib/company/config.js';
 import { bearerUser } from './_lib/admin-auth.js';
+import { companiesOn, goneJson } from './_lib/company-pages.js';
 
 // Escape SQL LIKE wildcards in user input so they're treated as literals
 function escapeLike(s) {
@@ -22,6 +23,7 @@ function normQuery(s) {
 }
 
 export default async function handler(req, res) {
+  if (!companiesOn()) { goneJson(res); return; }
   if (req.method !== 'GET') return res.status(405).json({ error: 'method_not_allowed' });
 
   const { q, country = 'VN' } = req.query;

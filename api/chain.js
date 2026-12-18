@@ -1,3 +1,4 @@
+import { companiesOn, goneJson } from './_lib/company-pages.js';
 // ============================================================
 // KIRA RESEARCH — api/chain.js
 // Public GET. The data of one published Kira Chain.
@@ -23,6 +24,7 @@ async function rest(path) {
 }
 
 export default async function handler(req, res) {
+  if (!companiesOn()) { goneJson(res); return; }
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
   if (req.method === 'OPTIONS') return res.status(204).end();

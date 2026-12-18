@@ -7,6 +7,7 @@
 // Both return '' when there is nothing to show (the slot stays empty; the page is unchanged).
 // ============================================================
 import { esc } from './ssr.js';
+import { companiesOn } from './company-pages.js';
 import {
   answersForDoc, answersForHub, docTitles, claimsForTranscript, countryByCode, segmentName, slugOf,
   industrySlug, topicSlug, tradeIndex, tradeTopicIndexable, MIN_ANSWERS, ansLoc, claimLoc, sb, crosswalk, bizdirectSummary,
@@ -107,12 +108,14 @@ export async function companiesHtml(seg, loc = 'en') {
 export async function keyedCompaniesHtml() { return ''; }   // off (owner, 2026-12-17): no company-list links on report or transcript pages
 
 export async function reportCompaniesHtml(slug, loc = 'en', row = null) {
+  if (!companiesOn()) return '';   // off with the company pages (COMPANY_PAGES_PUBLIC)
   const keyed = await keyedCompaniesHtml(row, loc).catch(() => '');
   if (keyed) return keyed;
   const answers = await answersForDoc(slug, 15);
   return companiesHtml(answers.find((a) => a.segment_key), loc);
 }
 export async function transcriptCompaniesHtml(slug, loc = 'en', row = null) {
+  if (!companiesOn()) return '';
   const keyed = await keyedCompaniesHtml(row, loc).catch(() => '');
   if (keyed) return keyed;
   const [seg] = await sb(`kira_answers?status=eq.published&source_ref->>slug=eq.${encodeURIComponent(slug)}&segment_key=not.is.null&select=country_code,segment_key&limit=1`);

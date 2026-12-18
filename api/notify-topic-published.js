@@ -17,6 +17,7 @@ import { optoutUrl } from './_lib/sequences.js';
 import { optoutsFor } from './_lib/seq-data.js';
 import { reasonLine, normLocale } from './_lib/email-i18n.js';
 import { emailCrosssell } from './_lib/bizdirect-crosssell.js';
+import { companiesOn } from './_lib/company-pages.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -64,7 +65,7 @@ export default async function handler(req, res) {
       const ok = await sendTopicPublishedEmail({
         to: d.email, title: d.topic_title, url: `${APP_URL}/${loc}/reports/${d.report_slug}`, locale: loc,
         price: saleOn && rep ? rep.price : null, reason: rep ? reasonLine(loc, 'report', rep) : '', unsubUrl: optoutUrl(APP_URL, d.email),
-        crosssell: rep ? await emailCrosssell(rep.market_map_country, rep.market_map_segment, loc) : null
+        crosssell: rep && companiesOn() ? await emailCrosssell(rep.market_map_country, rep.market_map_segment, loc) : null
       });
       if (ok) sent++;
       else {

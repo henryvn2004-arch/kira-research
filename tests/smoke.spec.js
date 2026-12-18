@@ -832,117 +832,20 @@ test.describe('SEO surface', () => {
   });
 });
 
-// ── 9) Company Intelligence — Phase R ──
-//
-// Covers the directory index, a seeded company profile, and the three
-// company API endpoints. We use Vingroup (MST 0101231488) as the known
-// anchor because it's seeded by migration 016 and won't be removed.
-test.describe('company intelligence', () => {
-  const KNOWN_SLUG = 'vn-vingroup-0101231488';
-  const JP_SLUG    = 'jp-toyota-motor-corporation-9180301018771';
-
-  test('/en/companies/vn/ loads the directory shell', async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    const res = await page.goto('/en/companies/vn/', { waitUntil: 'domcontentloaded' });
-    expect(res.status()).toBe(200);
-    await expect(page.locator('.nav-wrap .logo-mark')).toBeVisible();
-    expect(errors, `pageerror on /en/companies/vn/: ${errors.join(' | ')}`).toEqual([]);
-  });
-
-  test('/en/companies/jp/ loads the JP directory shell', async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    const res = await page.goto('/en/companies/jp/', { waitUntil: 'domcontentloaded' });
-    expect(res.status()).toBe(200);
-    await expect(page.locator('.nav-wrap .logo-mark')).toBeVisible();
-    expect(errors, `pageerror on /en/companies/jp/: ${errors.join(' | ')}`).toEqual([]);
-  });
-
-  test('/api/company-list?country=JP returns JSON array', async ({ request }) => {
-    const r = await request.get('/api/company-list?country=JP&page=1');
-    expect(r.status()).toBeLessThan(600);
-    const ct = r.headers()['content-type'] || '';
-    expect(ct).toContain('application/json');
-    if (r.ok()) {
-      const data = await r.json();
-      expect(Array.isArray(data.companies)).toBe(true);
-      expect(typeof data.total).toBe('number');
-    }
-  });
-
-  test(`/en/companies/vn/${KNOWN_SLUG} loads without JS errors`, async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    const res = await page.goto(`/en/companies/vn/${KNOWN_SLUG}`, { waitUntil: 'domcontentloaded' });
-    expect(res.status()).toBe(200);
-    await expect(page.locator('.nav-wrap .logo-mark')).toBeVisible();
-    expect(errors, `pageerror on company _view: ${errors.join(' | ')}`).toEqual([]);
-  });
-
-  test(`/en/companies/jp/${JP_SLUG} loads without JS errors`, async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    const res = await page.goto(`/en/companies/jp/${JP_SLUG}`, { waitUntil: 'domcontentloaded' });
-    expect(res.status()).toBe(200);
-    await expect(page.locator('.nav-wrap .logo-mark')).toBeVisible();
-    expect(errors, `pageerror on JP company _view: ${errors.join(' | ')}`).toEqual([]);
-  });
-
-  test('/api/company-list?country=VN returns JSON array', async ({ request }) => {
-    const r = await request.get('/api/company-list?country=VN&page=1');
-    expect(r.status()).toBeLessThan(600);
-    const ct = r.headers()['content-type'] || '';
-    expect(ct).toContain('application/json');
-    if (r.ok()) {
-      const data = await r.json();
-      expect(Array.isArray(data.companies)).toBe(true);
-      expect(typeof data.total).toBe('number');
-    }
-  });
-
-  test('/api/company-report returns payload for known slug', async ({ request }) => {
-    const r = await request.get(`/api/company-report?slug=${KNOWN_SLUG}`);
-    expect(r.status()).toBeLessThan(600);
-    const ct = r.headers()['content-type'] || '';
-    expect(ct).toContain('application/json');
-    if (r.ok()) {
-      const data = await r.json();
-      expect(data.report || data.error).toBeTruthy();
-    }
-  });
-
-  test('/api/company-enrich rejects GET (POST only)', async ({ request }) => {
-    const r = await request.get('/api/company-enrich');
-    expect(r.status()).toBe(405);
-  });
-
-  test('/en/companies/ unified search landing page loads', async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
-    const res = await page.goto('/en/companies/', { waitUntil: 'domcontentloaded' });
-    expect(res.status()).toBe(200);
-    await expect(page.locator('.nav-wrap .logo-mark')).toBeVisible();
-    await expect(page.locator('#co-query')).toBeVisible();
-    await expect(page.locator('#co-country')).toBeVisible();
-    expect(errors, `pageerror on /en/companies/: ${errors.join(' | ')}`).toEqual([]);
-  });
-
-  test('/api/company-search-live returns suggestions JSON', async ({ request }) => {
-    const r = await request.get('/api/company-search-live?q=vingroup&country=VN');
-    expect(r.status()).toBeLessThan(600);
-    const ct = r.headers()['content-type'] || '';
-    expect(ct).toContain('application/json');
-    if (r.ok()) {
-      const data = await r.json();
-      expect(Array.isArray(data.suggestions)).toBe(true);
-    }
-  });
-
-  test('/api/company-stub rejects GET (POST only)', async ({ request }) => {
-    const r = await request.get('/api/company-stub');
-    expect(r.status()).toBe(405);
-  });
+// ── 9) Company directory — taken off the site (2026-12-17, COMPANY_PAGES_PUBLIC unset) ──
+// Pages and APIs answer 410 (noindex) while the switch is off.
+test.describe('company directory removed', () => {
+  for (const path of ['/en/companies/', '/en/companies/vn/', '/en/companies/jp/', '/en/companies/vn/vn-vingroup-0101231488', '/ja/companies/']) {
+    test(`${path} is gone (410)`, async ({ request }) => {
+      const r = await request.get(path, { maxRedirects: 0 });
+      expect(r.status()).toBe(410);
+    });
+  }
+  for (const path of ['/api/company-list?country=VN&page=1', '/api/company-report?slug=vn-vingroup-0101231488', '/api/company-search-live?q=vingroup&country=VN']) {
+    test(`${path} is gone (410)`, async ({ request }) => {
+      expect((await request.get(path)).status()).toBe(410);
+    });
+  }
 });
 
 // ── 10) Mobile viewport sanity — Phase 10.1 ──
@@ -1080,49 +983,16 @@ test.describe('library and insights pages', () => {
   });
 });
 
-// ── Kira Chain (migration 037): one search, one page for every product ──
-// Prototype pages, noindex. They depend on the published VN coffee chain; tests
-// skip rather than fail if no chain is published.
-test.describe('Kira Chain', () => {
-  test('/api/chain-search lists published chains; a query finds coffee', async ({ request }) => {
-    const all = await (await request.get('/api/chain-search')).json();
-    expect(all.all).toBe(true);
-    expect(Array.isArray(all.items)).toBe(true);
-    test.skip(!all.items.some((c) => c.slug === 'coffee'), 'VN coffee chain not published');
-    const hit = await (await request.get('/api/chain-search?q=cofee')).json();
-    expect(hit.items.some((c) => c.slug === 'coffee' && c.country_code === 'VN')).toBe(true);
-    const other = await (await request.get('/api/chain-search?q=coffee%20in%20australia')).json();
-    expect(other.items.every((c) => c.country_code === 'AU')).toBe(true);
-  });
-
-  test('/api/chain validates input and 404s for an unknown chain', async ({ request }) => {
-    expect((await request.get('/api/chain')).status()).toBe(400);
-    expect((await request.get('/api/chain?country=vn&slug=no-such-chain-xyz')).status()).toBe(404);
-  });
-
-  test('/api/chain-request rejects GET and accepts the honeypot path', async ({ request }) => {
-    expect((await request.get('/api/chain-request')).status()).toBe(405);
-    const r = await request.post('/api/chain-request', {
-      data: { query: 'ci probe', hp: 'bot' }, headers: { 'Content-Type': 'application/json' }
+// ── Kira Chain: taken off the site (2026-12-17, COMPANY_PAGES_PUBLIC unset) ──
+test.describe('Kira Chain removed', () => {
+  for (const path of ['/en/chain/', '/en/chain/vn/coffee']) {
+    test(`${path} is gone (410)`, async ({ request }) => {
+      expect((await request.get(path, { maxRedirects: 0 })).status()).toBe(410);
     });
-    expect(r.status()).toBe(200);
-    expect((await r.json()).ok).toBe(true);
-  });
-
-  test('/en/chain/ search page loads; a chain page draws its network', async ({ page, request }) => {
-    await page.goto('/en/chain/');
-    await expect(page.locator('h1')).toContainText('value chain');
-    const all = await (await request.get('/api/chain-search')).json();
-    test.skip(!all.items.some((c) => c.slug === 'coffee' && c.country_code === 'VN'), 'VN coffee chain not published');
-    await page.goto('/en/chain/vn/coffee');
-    await expect(page.locator('#kc-h1')).toContainText('Coffee', { timeout: 15000 });
-    await expect(page.locator('.node-c').first()).toBeVisible({ timeout: 15000 });
-    expect(await page.locator('.node-h').count()).toBeGreaterThan(3);
-  });
-
-  test('an unknown chain page says so instead of breaking', async ({ page }) => {
-    await page.goto('/en/chain/vn/no-such-chain-xyz');
-    await expect(page.locator('#kc-h1')).toHaveText('No chain here yet', { timeout: 15000 });
+  }
+  test('chain APIs are gone (410)', async ({ request }) => {
+    expect((await request.get('/api/chain-search')).status()).toBe(410);
+    expect((await request.get('/api/chain?country=vn&slug=coffee')).status()).toBe(410);
   });
 });
 
