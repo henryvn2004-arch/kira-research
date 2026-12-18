@@ -1,6 +1,6 @@
 // ============================================================
 // KIRA RESEARCH — api/market-data.js
-// Public. Kira Data (D3): the "Market data" panel of a report page or a coming-soon page.
+// Public. Kira Data (D3): the "Economic statistics" panel of a report page or a coming-soon page.
 //   GET /api/market-data?report=<report slug>   or   ?topic=<topic slug>
 //   → 200 { country, profile, macro[], fdi, visitors, trade[], sources[], names }
 //   → 404 { error: 'not_found' }   unknown slug, or a market KIRA does not cover
