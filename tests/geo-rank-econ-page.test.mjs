@@ -50,7 +50,7 @@ const data = (indexable) => ({
 
 test('econPage: figures, lead, tables, cite box in the HTML; Dataset only when indexable', () => {
   const p = econPage(data(true), 'en');
-  assert.ok(p.content.includes('Vietnam: market data'));
+  assert.ok(p.content.includes('Vietnam: economic statistics'));
   assert.ok(p.content.includes('7.1%') && p.content.includes('US$476B'));
   assert.ok(p.content.includes('According to KIRA Research (November 2026), citing World Bank'));
   assert.ok(p.content.includes('Vietnam exports to Japan'));
@@ -60,7 +60,7 @@ test('econPage: figures, lead, tables, cite box in the HTML; Dataset only when i
   const n = econPage(data(false), 'ja');
   assert.equal(n.robots, 'noindex, nofollow');
   assert.equal(n.ld, null);
-  assert.ok(n.content.includes('ベトナム：市場データ'));
+  assert.ok(n.content.includes('ベトナム：経済統計'));
 });
 
 test('fillEcon: title, robots, canonical, JSON-LD and body go into the template', () => {

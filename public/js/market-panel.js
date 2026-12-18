@@ -1,4 +1,4 @@
-// Kira Data (D3): the "Market data" panel on report pages and coming-soon pages.
+// Kira Data (D3): the "Economic statistics" panel on report pages and coming-soon pages.
 //   window.kiraMarket.mount(el, { report: slug } | { topic: slug })
 // Numbers come from /api/market-data (public sources only). The lead sentence is a fixed template filled with
 // the latest values; nothing is written by a model. Renders nothing when the API has no data for the market.
@@ -10,8 +10,8 @@
 
   const T = {
     en: {
-      title: 'Market data', sub: (c) => `Public statistics on ${c}, refreshed every week.`,
-      all: (c) => `All market data for ${c}`, change: 'vs. year before', share: 'Share', year: 'Year', value: 'Value', flowCol: 'Trade flow',
+      title: 'Economic statistics', sub: (c) => `Public statistics on ${c}, refreshed every week.`,
+      all: (c) => `All economic statistics for ${c}`, change: 'vs. year before', share: 'Share', year: 'Year', value: 'Value', flowCol: 'Trade flow',
       shareNote: 'Share: of the EU\'s trade with countries outside the EU, or of the reporting country\'s trade with the world.',
       chapter: (c) => `whole HS chapter ${c}`,
       M: (r, c) => `${r} imports from ${c}`, X: (r, c) => `${r} exports to ${c}`,
@@ -23,8 +23,8 @@
       extra: { CN: 'China', HK: 'Hong Kong', US: 'United States', ASEAN: 'ASEAN', EU: 'EU' }
     },
     ja: {
-      title: '市場データ', sub: (c) => `${c}の公的統計（毎週更新）`,
-      all: (c) => `${c}の市場データをすべて見る`, change: '前年比', share: 'シェア', year: '年', value: '金額', flowCol: '貿易フロー',
+      title: '経済統計', sub: (c) => `${c}の公的統計（毎週更新）`,
+      all: (c) => `${c}の経済統計をすべて見る`, change: '前年比', share: 'シェア', year: '年', value: '金額', flowCol: '貿易フロー',
       shareNote: 'シェア：EUについては域外との貿易に占める割合、その他の報告国については対世界貿易に占める割合。',
       chapter: (c) => `HS第${c}類全体`,
       M: (r, c) => `${r}の${c}からの輸入`, X: (r, c) => `${r}から${c}への輸出`,
@@ -36,8 +36,8 @@
       extra: { CN: '中国', HK: '香港', US: '米国', ASEAN: 'ASEAN', EU: 'EU' }
     },
     ko: {
-      title: '시장 데이터', sub: (c) => `${c} 공식 통계, 매주 갱신`,
-      all: (c) => `${c} 시장 데이터 전체 보기`, change: '전년 대비', share: '비중', year: '연도', value: '금액', flowCol: '무역 흐름',
+      title: '경제 통계', sub: (c) => `${c} 공식 통계, 매주 갱신`,
+      all: (c) => `${c} 경제 통계 전체 보기`, change: '전년 대비', share: '비중', year: '연도', value: '금액', flowCol: '무역 흐름',
       shareNote: '비중: EU는 역외 국가와의 교역 대비, 그 밖의 보고국은 대세계 교역 대비 비중입니다.',
       chapter: (c) => `HS 제${c}류 전체`,
       M: (r, c) => `${r}의 ${c}산 수입`, X: (r, c) => `${r}의 ${c} 수출`,
@@ -49,8 +49,8 @@
       extra: { CN: '중국', HK: '홍콩', US: '미국', ASEAN: '아세안', EU: 'EU' }
     },
     zh: {
-      title: '市场数据', sub: (c) => `${c}官方统计，每周更新。`,
-      all: (c) => `查看${c}全部市场数据`, change: '同比', share: '占比', year: '年份', value: '金额', flowCol: '贸易流向',
+      title: '经济统计', sub: (c) => `${c}官方统计，每周更新。`,
+      all: (c) => `查看${c}全部经济统计`, change: '同比', share: '占比', year: '年份', value: '金额', flowCol: '贸易流向',
       shareNote: '占比：欧盟为占其与欧盟以外国家贸易的比重，其他报告国为占其对全球贸易的比重。',
       chapter: (c) => `HS第${c}章合计`,
       M: (r, c) => `${r}自${c}进口`, X: (r, c) => `${r}对${c}出口`,
