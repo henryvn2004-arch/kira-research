@@ -244,11 +244,10 @@
     if (profileBtn) profileBtn.style.display = user ? 'inline-flex' : 'none';
     if (userEmail && user) userEmail.textContent = user.email?.split('@')[0] || '';
 
-    // The auth-gated nav links rendered by nav.js (.kira-my-library, .kira-studio)
-    // start hidden inline; reveal/hide them here so logout immediately re-hides them
-    // without a page reload.
-    document.querySelectorAll('.kira-my-library, .kira-studio').forEach(el => {
-      el.style.display = user ? '' : 'none';
+    // The profile icon rendered by nav.js is always visible; mark it while a user is signed in
+    // so it changes at once on login and logout, without a page reload.
+    document.querySelectorAll('.nav-profile').forEach(el => {
+      el.classList.toggle('is-auth', !!user);
     });
   }
 
