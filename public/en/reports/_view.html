@@ -179,7 +179,7 @@
 
     if (window.kira && window.kira.i18n) window.kira.i18n.apply();
 
-    // ── 6b) Market data panel (Kira Data D3, async; renders nothing without data) ──
+    // ── 6b) Economic statistics panel (Kira Data D3, async; renders nothing without data) ──
     if (window.kiraMarket) window.kiraMarket.mount(document.getElementById('rpt-market-slot'), { report: data.slug });
 
 
@@ -329,7 +329,7 @@
           {
             '@type':          'Dataset',
             '@id':            url + '#dataset',
-            name:             (d.title || d.slug) + ' — Market Data',
+            name:             (d.title || d.slug) + ' — Economic Statistics',
             description:      'Market intelligence from desk research covering ' +
                               [d.industry, d.country].filter(Boolean).join(' in ') +
                               (d.year ? ', ' + d.year : '') +

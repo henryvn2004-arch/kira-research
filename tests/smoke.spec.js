@@ -1023,7 +1023,7 @@ test.describe('Kira Data (D1)', () => {
     expect((await request.get('/api/market-data?report=no-such-report-xyz')).status()).toBe(404);
   });
 
-  test('report page shows the market data panel (D3)', async ({ page }) => {
+  test('report page shows the economic statistics panel (D3)', async ({ page }) => {
     await page.goto('/en/reports/vietnam-coffee-chains-2026');
     await expect(page.locator('#market-data h2')).toBeVisible({ timeout: 15000 });
   });
@@ -1271,7 +1271,7 @@ test('top nav is Library | Transcripts; footer carries the rest', async ({ page 
     await expect(page.locator(`.kira-footer a[href="${h}"]`)).toHaveCount(1);
   }
   await expect(page.locator('.kira-footer a[href="/en/data/moves"]')).toHaveCount(0);   // company moves removed 2026-12-17
-  await expect(page.locator('.kira-footer a[href="/en/markets"]')).toHaveCount(0);   // merged into Market data
+  await expect(page.locator('.kira-footer a[href="/en/markets"]')).toHaveCount(0);   // merged into Economic statistics
 });
 
 // ── Market maps: removed from kiraresearch.com (2026-12-17, Paddle review); every URL answers 410 ──
