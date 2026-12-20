@@ -8,6 +8,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { orgLdTag } from './org-ld.js';
+import { withTrap } from './trap.js';
 
 export const BASE = 'https://kiraresearch.com';
 export const LOCALES = ['en', 'ja', 'ko', 'zh'];
@@ -114,7 +115,7 @@ export function send(res, html, status = 200) {
   // vercel.json header rules replace Cache-Control on /<loc>/reports|insights|transcripts/<slug> (10 minutes); the CDN life is set
   // here, which they cannot touch. Content changes only when a report is published or refreshed.
   res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=86400');
-  res.status(status).send(html);
+  res.status(status).send(withTrap(html));
 }
 
 export const crumbJson = (items) => ({

@@ -15,6 +15,7 @@
 import {
   BASE, LOCALES, esc, loadTemplate, fillTemplate, crumbJson, plain,
 } from './_lib/ssr.js';
+import { withTrap } from './_lib/trap.js';
 import {
   INTENT_ORDER, TOPIC_INTENT, topicSlug, topicKey, sb, ansLoc, claimLoc,
   countryBySlug, countryByCode, segmentName, answersForHub, docTitles, hubIndexable,
@@ -40,7 +41,7 @@ function page(res, html, { status = 200, cache = true } = {}) {
   res.setHeader('Cache-Control', cache ? 'public, s-maxage=600, stale-while-revalidate=86400' : 'public, s-maxage=60');
   // vercel.json header rules replace Cache-Control on /<loc>/markets|trade/... ; the CDN life is set here. Data refreshes weekly.
   res.setHeader('Vercel-CDN-Cache-Control', cache ? 'public, s-maxage=21600, stale-while-revalidate=86400' : 'public, s-maxage=60');
-  res.status(status).send(html);
+  res.status(status).send(withTrap(html));
 }
 
 // o.loc = language of the content; o.path = its own path (/<loc>/…) which is also the canonical;

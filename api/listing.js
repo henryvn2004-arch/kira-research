@@ -6,6 +6,7 @@
 // unchanged page. The page script still renders over it.
 // ============================================================
 import { LOCALES, loadStatic } from './_lib/ssr.js';
+import { withTrap } from './_lib/trap.js';
 import { TYPES, listItems, listHtml, injectList } from './_lib/listing.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -35,7 +36,7 @@ export default async function handler(req, res) {
     // page 1 hour and serves it stale for a day while it refreshes. Vercel-CDN-Cache-Control is not touched by vercel.json header rules.
     res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
     res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
-    res.status(200).send(out);
+    res.status(200).send(withTrap(out));
   } catch (e) {
     console.error('[listing] template', type, e.message);
     res.status(500).send('Server error');
