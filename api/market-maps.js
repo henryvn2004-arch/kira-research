@@ -18,6 +18,7 @@
 // The page never contains a phone number, an email or a named person: the stats hold none.
 // ============================================================
 import { getConfig } from './_lib/config.js';
+import { withTrap } from './_lib/trap.js';
 import { BASE, LOCALES, esc } from './_lib/ssr.js';
 import { renderDocument, renderHub, renderCountryHub } from './_lib/market-map/render.js';
 import { getIndex, getNames, parseParams, isFiltered, hubModel, countryModel, hubHref, localizeItems, indexableLocales } from './_lib/market-map/hub.js';
@@ -88,7 +89,7 @@ function send(res, html, { status = 200, index = false, cache = true } = {}) {
   // 404 or a page built while Supabase failed (cache false) lives a minute.
   res.setHeader('Vercel-CDN-Cache-Control', cache ? 'public, s-maxage=86400, stale-while-revalidate=259200, stale-if-error=604800' : 'public, s-maxage=60');
   if (!index) res.setHeader('X-Robots-Tag', 'noindex, follow');
-  res.status(status).send(html);
+  res.status(status).send(withTrap(html));
 }
 
 function notFound(res, loc = 'en') {
