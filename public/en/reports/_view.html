@@ -510,7 +510,7 @@
         b.disabled = true; m.textContent = '';
         try {
           const r = await fetch('/api/waitlist', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: em, plan: 'report', report: REPORT_CODE || data.slug, locale, source: 'report', hp: f.elements.hp.value, attr: sumAttr() }) });
+            body: JSON.stringify({ email: em, plan: 'report', report: REPORT_CODE || data.slug, report_slug: data.slug, locale, source: 'report', hp: f.elements.hp.value, attr: sumAttr() }) });
           if (!r.ok) throw new Error('x');
           m.textContent = t('soonDone');
           f.querySelector('.rd-sum-row').style.display = 'none';
