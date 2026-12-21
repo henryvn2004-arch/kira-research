@@ -1336,3 +1336,30 @@ test.describe('admin sidebar and users page', () => {
     await expect(page.locator('.adm-pager')).toContainText('Page 1 / 3');
   });
 });
+
+// ── Mobile header: the burger must stay on screen and the page must not scroll sideways ──
+// (the language row used to push the burger out of view below ~500px)
+test.describe('mobile header fits the viewport', () => {
+  for (const w of [360, 390, 430, 768]) {
+    for (const url of ['/en/', '/ja/']) {
+      test(`${url} at ${w}px: burger visible, no horizontal scroll`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: 800 });
+        await page.goto(url, { waitUntil: 'domcontentloaded' });
+        const burger = page.locator('#kira-nav-burger');
+        await expect(burger).toBeVisible();
+        const box = await burger.boundingBox();
+        expect(box.x + box.width).toBeLessThanOrEqual(w);
+        await burger.click();
+        await expect(page.locator('#kira-mobile-nav')).toHaveClass(/open/);
+        const widths = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: window.innerWidth }));
+        expect(widths.sw).toBeLessThanOrEqual(widths.iw);
+      });
+    }
+  }
+});
+
+// /auth: Back returns to the reader's language home (not the site root)
+test('/auth?lang=ja Back goes to /ja/', async ({ page }) => {
+  await page.goto('/auth.html?lang=ja', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.footer-note a')).toHaveAttribute('href', '/ja/');
+});

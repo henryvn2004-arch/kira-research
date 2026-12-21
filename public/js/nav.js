@@ -69,6 +69,9 @@
     return `<a href="${localeHref(loc)}" class="${cls}" data-locale="${loc}">${labels[loc]}</a>`;
   }).join('');
 
+  // Sign-in page in the current language; it returns the reader to this page afterwards.
+  const SIGNIN_HREF = HOST_PREFIX + '/auth.html?lang=' + locale + '&next=' + encodeURIComponent(window.location.pathname);
+
   // ── Nav HTML ───────────────────────────────────────────────
   // active class is added to the link matching pageKey.
   function activeIf(key) { return key === pageKey ? ' active' : ''; }
@@ -89,6 +92,7 @@
           <a href="${localPath('/experts/')}" class="${('experts' + activeIf('experts')).trim()}" data-i18n="nav.experts">Transcripts</a>
           <a href="${localPath('/library')}" class="nav-cta" data-i18n="nav.browseCta">Explore the library →</a>
         </div>
+        <a href="${SIGNIN_HREF}" class="nav-signin" hidden data-i18n="nav.signIn">Sign in</a>
         <a href="${localPath('/profile')}" class="${('nav-profile' + activeIf('profile')).trim()}" aria-label="Profile" title="Profile" data-i18n-attr="aria-label:nav.profile;title:nav.profile">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
         </a>
@@ -113,6 +117,7 @@
     <a href="${localPath('/experts/')}" data-i18n="nav.experts">Transcripts</a>
     <a href="${localPath('/insights')}" data-i18n="nav.insights">Insights</a>
     <a href="${localPath('/pricing')}" data-i18n="nav.pricing">Pricing</a>
+    <a href="${SIGNIN_HREF}" class="mobile-signin" hidden data-i18n="nav.signIn">Sign in</a>
     <a href="${localPath('/profile')}" data-i18n="nav.profile">Profile</a>
     <a href="${localPath('/library')}" class="mobile-cta" data-i18n="nav.browseCta">Explore the library →</a>
   </div>
@@ -342,6 +347,9 @@
     // The icon always links to /profile; a signed-out visitor gets the sign-in prompt there.
     if (isLikelyAuthenticated()) {
       document.querySelectorAll('.nav-profile').forEach(el => el.classList.add('is-auth'));
+    } else {
+      // Signed out: a plain "Sign in" link next to the icon (desktop) and in the mobile menu.
+      document.querySelectorAll('.nav-signin, .mobile-signin').forEach(el => { el.hidden = false; });
     }
 
     // Notify i18n.js (if loaded) that nav DOM is ready
