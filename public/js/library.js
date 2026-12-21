@@ -102,7 +102,7 @@
         (searchable ? '<label class="fgrp-find">' + ic('search') + '<input type="search" data-find="' + group + '" value="' + esc(ui.find[group] || '') + '" placeholder="' + esc(t(group === 'country' ? 'searchMarkets' : 'searchSectors')) + '" aria-label="' + esc(t(group === 'country' ? 'searchMarkets' : 'searchSectors')) + '"></label>' : '') +
         opts.map(o =>
           '<label class="fopt' + (o.n === 0 ? ' zero' : '') + '"><input type="checkbox" data-filter="' + group + '" value="' + esc(o.value) + '"' + ((group === 'status' ? (state.status || 'published') : state[group]) === o.value ? ' checked' : '') + '>' +
-          '<span class="lbl">' + esc(o.label) + '' + '</span>' +
+          '<span class="lbl">' + esc(o.label) + '</span>' +
           '<span class="n">' + o.n + '</span></label>').join('') +
         (!find && all.length > LIST_LIMIT
           ? '<button type="button" class="r-link fgrp-more" data-more="' + group + '">' + esc(t(ui.expanded[group] ? 'showLess' : 'showMore')) + ic('down') + '</button>' : '') +
