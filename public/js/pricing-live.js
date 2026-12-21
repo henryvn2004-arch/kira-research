@@ -20,7 +20,26 @@
         const meta = block.querySelector('.price-meta'); if (meta) { meta.removeAttribute('data-i18n'); meta.textContent = SOON[1]; }
       }
     }
-    put('cmp-r', st.report && st.report.from);
-    put('cmp-t', st.transcript && st.transcript.from);
+    // Single-report checkout off (checkout.single_report_enabled): say buying opens soon instead of implying a buy button.
+    // Text comes from /locales/<lang>.json (pricing.off*), the same file i18n.js reads.
+    const L = (location.pathname.match(/^\/(en|ja|ko|zh)\//) || [, 'en'])[1];
+    const rOff = st.report && st.report.enabled === false, tOff = st.transcript && st.transcript.enabled === false;
+    if (!rOff && !tOff) { put('cmp-r', st.report && st.report.from); put('cmp-t', st.transcript && st.transcript.from); return; }
+    const rFrom = st.report && st.report.from, tFrom = st.transcript && st.transcript.from;
+    const set = (el, txt, html) => { if (!el) return; el.removeAttribute('data-i18n'); el.removeAttribute('data-i18n-html'); if (html) el.innerHTML = txt; else el.textContent = txt; };
+    return fetch('/locales/' + L + '.json').then((r) => (r.ok ? r.json() : null)).then((dict) => {
+      const T = dict && dict.pricing;
+      if (!T || !T.offLead) return;
+      const fill = (tpl, n) => String(tpl).replace('${n}', n);
+      if (rOff) {
+        set(document.querySelector('[data-i18n="pricing.lead"]'), T.offLead);
+        set(document.querySelector('[data-i18n="pricing.priceNote"]'), T.offNote);
+        set(document.querySelector('[data-i18n="pricing.licHeading"]'), T.offLic);
+        const rm = document.getElementById('pr-report'); const blk = rm && rm.closest('.price-block'); set(blk && blk.querySelector('.price-meta'), T.offMeta);
+        set(document.getElementById('live-sold'), T.offHome);
+      }
+      // Comparison row: only name what can be bought; the rest is "soon".
+      set(document.querySelector('[data-i18n-html="pricing.cmpR6c1"]'), T.offHead + (rOff ? fill(T.offRs, rFrom) : fill(T.offR, rFrom)) + T.offSep + (tOff ? T.offTs : fill(T.offT, tFrom)), true);
+    });
   }).catch(() => {});
 })();
