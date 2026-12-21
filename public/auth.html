@@ -185,13 +185,14 @@
     var LANG = (function () {
       var l = Q.get('lang');
       if (!l) { var m = /^\/(en|ja|ko|zh)(\/|$)/.exec(NEXT); l = m ? m[1] : ''; }
-      if (!T[l]) { var n = (navigator.language || 'en').slice(0, 2).toLowerCase(); l = T[n] ? n : 'en'; }
+      var OK = ['en', 'ja', 'ko', 'zh'];
+      if (OK.indexOf(l) < 0) { var n = (navigator.language || 'en').slice(0, 2).toLowerCase(); l = OK.indexOf(n) < 0 ? 'en' : n; }
       return l;
     })();
     function tr(k) { return (T[LANG] && T[LANG][k]) || T.en[k] || k; }
     document.documentElement.lang = LANG;
     document.title = tr('pageTitle');
-    document.querySelector('.footer-note a').href = '/' + LANG + '/';   // Back returns to the reader's language home
+    document.querySelector('.footer-note a').href = '/' + LANG + '/';   // LANG is one of the four fixed codes above   // Back returns to the reader's language home
     document.querySelectorAll('[data-i]').forEach(function (el) { el.textContent = tr(el.getAttribute('data-i')); });
     document.querySelectorAll('[data-ph]').forEach(function (el) { el.placeholder = tr(el.getAttribute('data-ph')); });
     (function () { var m = Q.get('msg'); if (m) { var i = document.getElementById('msg-info'); i.textContent = m; i.style.display = 'block'; } })();
