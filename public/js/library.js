@@ -72,11 +72,12 @@
     return String(value);
   }
   function options(group) {
-    const f = facets || {};
+    if (!facets) return [];   // no counts yet: show no options rather than zeros
+    const f = facets;
     let list;
     if (group === 'status') list = [['published', f.totalPublished || 0], ['soon', f.totalSoon || 0]];
     else if (group === 'analysis') list = Object.entries(f.analyses || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    else if (group === 'type') list = TYPES.map(v => [v, (f.types || {})[v] || 0]);
+    else if (group === 'type') list = TYPES.map(v => [v, (f.types || {})[v] || 0]).filter(([v, n]) => n > 0 || state.type === v);   // no empty "Snapshot coming" option
     else if (group === 'country') list = Object.entries(f.countries || {}).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     else if (group === 'sector') list = SECTOR_KEYS.map(k => [k, (f.sectors || {})[k] || 0]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
     else list = Object.entries(f.years || {}).sort((a, b) => String(b[0]).localeCompare(String(a[0])));
@@ -100,8 +101,8 @@
       '<div class="fgrp-body" id="' + id + '">' +
         (searchable ? '<label class="fgrp-find">' + ic('search') + '<input type="search" data-find="' + group + '" value="' + esc(ui.find[group] || '') + '" placeholder="' + esc(t(group === 'country' ? 'searchMarkets' : 'searchSectors')) + '" aria-label="' + esc(t(group === 'country' ? 'searchMarkets' : 'searchSectors')) + '"></label>' : '') +
         opts.map(o =>
-          '<label class="fopt' + (o.n === 0 ? ' zero' : '') + '"><input type="checkbox" data-filter="' + group + '" value="' + esc(o.value) + '"' + (state[group] === o.value ? ' checked' : '') + '>' +
-          '<span class="lbl">' + esc(o.label) + (group === 'type' && o.value === 'S' && o.n === 0 ? ' <span class="soon">' + esc(t('coming')) + '</span>' : '') + '</span>' +
+          '<label class="fopt' + (o.n === 0 ? ' zero' : '') + '"><input type="checkbox" data-filter="' + group + '" value="' + esc(o.value) + '"' + ((group === 'status' ? (state.status || 'published') : state[group]) === o.value ? ' checked' : '') + '>' +
+          '<span class="lbl">' + esc(o.label) + '' + '</span>' +
           '<span class="n">' + o.n + '</span></label>').join('') +
         (!find && all.length > LIST_LIMIT
           ? '<button type="button" class="r-link fgrp-more" data-more="' + group + '">' + esc(t(ui.expanded[group] ? 'showLess' : 'showMore')) + ic('down') + '</button>' : '') +
@@ -204,11 +205,11 @@
   }
   // A topic still in the production queue: same row, a ribbon instead of a cover, "Get notified" instead of "View".
   function soonRowHtml(it) {
-    const chips = [t('soonTag'), it.industry || '', it.planned ? t('plannedTag') : ''].filter(Boolean);
+    const chips = [it.industry || '', it.planned ? t('plannedTag') : ''].filter(Boolean);   // the "Coming soon" ribbon on the cover already says it
     return '<a class="lrow soonrow" href="/' + locale + '/reports/' + encodeURIComponent(it.slug) + '">' +
       '<div class="cover-thumb soon"><div class="ph"><b>KIRA</b><span>' + esc(R.country(it.country)) + ' ' + esc(it.industry || '') + '</span></div><span class="ribbon">' + esc(t('soonTag')) + '</span></div>' +
       '<div class="lrow-body">' +
-        '<div class="lrow-chips">' + chips.map((c, i) => '<span class="chip' + (i === 0 ? ' chip-soon' : '') + '">' + esc(c) + '</span>').join('') + '</div>' +
+        '<div class="lrow-chips">' + chips.map(c => '<span class="chip">' + esc(c) + '</span>').join('') + '</div>' +
         '<h3>' + esc(it.title) + '</h3>' +
         (it.hook ? '<p class="lrow-hook">' + esc(it.hook) + '</p>' : '') +
         '<div class="meta">' + (it.country ? '<span>' + ic('globe') + esc(R.country(it.country)) + '</span>' : '') +
@@ -278,7 +279,7 @@
     syncUrl();
     renderFilters();
     rowsEl.style.opacity = '.55';
-    const qs = new URLSearchParams({ locale, sort: state.sort, limit: String(PAGE), offset: String((state.page - 1) * PAGE), status: state.status || 'all' });
+    const qs = new URLSearchParams({ locale, sort: state.sort, limit: String(PAGE), offset: String((state.page - 1) * PAGE), status: state.status || 'published' });   // Published by default; Coming soon via the Status filter
     ['analysis', 'type', 'country', 'sector', 'industry', 'year', 'q'].forEach(k => { if (state[k]) qs.set(k, state[k]); });
     try {
       const r = await fetch('/api/library-list?' + qs);
