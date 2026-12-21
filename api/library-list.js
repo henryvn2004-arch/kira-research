@@ -17,11 +17,12 @@
 //       &sort=recent|oldest|price-asc|price-desc  (default: recent)
 //       &limit=24&offset=0
 //       &status=published|soon|all  (default: published — the insights page relies on that.
-//                                    The library page and the home page (for its counts) send "all": published reports first, then the
-//                                    coming-soon topics of the production queue, shaped like reports
-//                                    with soon: true; see api/_lib/soon.js. Any explicit status also
-//                                    folds the coming-soon topics into facets (facets.totalSoon). soon rows honour country,
-//                                    sector, year, stage, industry and q; type=S has none.)
+//                                    "soon" / "all" add the coming-soon topics of the production queue after the published
+//                                    reports, shaped like reports with soon: true; see api/_lib/soon.js. soon rows honour country,
+//                                    sector, year, stage, industry and q; type=S has none. Any explicit status also returns
+//                                    facets.totalSoon. Facet counts follow the current filters (each group counts with every other
+//                                    filter applied) and cover the kinds the status shows, so status=published counts published only;
+//                                    totalPublished / totalSoon always give both kinds for the status group.)
 //
 // Returns { items: [...], total, facets } where each item carries enough
 // data to render a report-card (slug, title, country, industry, year, price,
@@ -215,33 +216,33 @@ export default async function handler(req, res) {
     }
 
     // ── 4) Facets (counts for sidebar) ─────────────────────────
-    // One query: published reports, narrowed only by the text search (other filters stay out so each group still shows its options).
-    const { rows: all } = await sb(
+    // Standard faceting: each group is counted with every OTHER active filter applied, so the numbers follow the
+    // current selection. Rows are read once (published narrowed by the text search only, plus the cached queue) and counted here.
+    const { rows: pub } = await sb(
       `living_reports?status=eq.published${qCond ? '&' + qCond : ''}&select=country,industry,industry_code,year,stage,analysis,report_type&limit=2000`
     );
-    const facets = { countries: {}, industries: {}, sectors: {}, years: {}, stages: {}, analyses: {}, types: {} };
-    all.forEach(r => {
-      const c = (r.country || '').toLowerCase();
-      const i = (r.industry || '').toLowerCase();
-      const y = r.year;
-      if (c) facets.countries[c]  = (facets.countries[c]  || 0) + 1;
-      if (i) facets.industries[i] = (facets.industries[i] || 0) + 1;
-      if (y) facets.years[y]      = (facets.years[y]      || 0) + 1;
-      if (r.stage)       facets.stages[r.stage]      = (facets.stages[r.stage]      || 0) + 1;
-      if (r.analysis)    facets.analyses[r.analysis] = (facets.analyses[r.analysis] || 0) + 1;
-      if (r.report_type) facets.types[r.report_type] = (facets.types[r.report_type] || 0) + 1;
-      const sg = sectorOf(r.industry_code);
-      if (sg) facets.sectors[sg] = (facets.sectors[sg] || 0) + 1;
+    const pubRows = pub.map(r => ({
+      country: (r.country || '').toLowerCase(), industry: (r.industry || '').toLowerCase(), sector: sectorOf(r.industry_code) || '',
+      year: r.year ? String(r.year) : '', stage: r.stage || '', analysis: r.analysis || '', type: r.report_type || ''
+    }));
+    const soonAll = withSoon ? await soonFacets(q) : [];
+    const sel = { country, industry, sector, year: /^\d{4}$/.test(year || '') ? year : '', stage, analysis, type };
+    const fits = (r, soon, skip) => Object.keys(sel).every(k => {
+      if (k === skip || !sel[k]) return true;
+      if (k === 'industry') return soon ? r.industry.includes(sel.industry) : r.industry === sel.industry;   // same matching as the lists
+      return r[k] === sel[k];
     });
-    facets.totalPublished = all.length;
-    if (withSoon) {
-      // Sidebar counts cover both kinds, so the numbers match what a reader finds in the list.
-      const sf = await soonFacets(q);
-      const add = (a, b) => Object.entries(b || {}).forEach(([k, n]) => { a[k] = (a[k] || 0) + n; });
-      add(facets.countries, sf.countries); add(facets.sectors, sf.sectors); add(facets.years, sf.years);
-      add(facets.stages, sf.stages); add(facets.analyses, sf.analyses); facets.types.D = (facets.types.D || 0) + sf.total;
-      facets.totalSoon = sf.total;
-    }
+    const inPub = status !== 'soon', inSoon = status !== 'published';
+    const facets = { countries: {}, industries: {}, sectors: {}, years: {}, stages: {}, analyses: {}, types: {} };
+    const GROUP_OF = { country: 'countries', industry: 'industries', sector: 'sectors', year: 'years', stage: 'stages', analysis: 'analyses', type: 'types' };
+    Object.entries(GROUP_OF).forEach(([k, g]) => {
+      const out = facets[g], bump = r => { if (r[k]) out[r[k]] = (out[r[k]] || 0) + 1; };
+      if (inPub) pubRows.forEach(r => { if (fits(r, false, k)) bump(r); });
+      if (inSoon) soonAll.forEach(r => { if (fits(r, true, k)) bump(r); });
+    });
+    // The status group shows both kinds under the other filters.
+    facets.totalPublished = pubRows.filter(r => fits(r, false, '')).length;
+    if (withSoon) facets.totalSoon = soonAll.filter(r => fits(r, true, '')).length;
 
     res.status(200).json({ items, total: total + soonTotal, publishedTotal: total, limit, offset, facets, locale });
   } catch (err) {

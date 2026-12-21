@@ -67,9 +67,8 @@
 
   async function loadReports() {
     try {
-      // status=all: counts (total, sectors, markets) cover published reports and coming-soon topics,
-      // the same numbers the library shows. Cards below stay published-only.
-      const r = await fetch('/api/library-list?locale=' + locale + '&limit=24&sort=recent&status=all');
+      // status=published: the facets (sectors, markets) then count published reports only, like the stat strip.
+      const r = await fetch('/api/library-list?locale=' + locale + '&limit=24&sort=recent&status=published');
       const d = await r.json();
       const items = (d.items || []).filter(i => !i.soon), f = d.facets || {};
       // Published reports only: coming-soon topics are not reports yet (QC 2026-12-16: "2462" when 253 were out).
