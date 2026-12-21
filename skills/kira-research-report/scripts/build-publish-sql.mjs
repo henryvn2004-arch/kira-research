@@ -79,6 +79,9 @@ function extract(loc) {
     toc.push(...tocRows(p, text));
   }
   if (!toc.length) throw new Error(loc + ': no contents rows found');
+  // The Contents page may number rows from 03/04 (its Methodology and Contents rows sit before them). Numeric labels
+  // restart at 01 in the preview TOC; letter labels such as "ES" are kept as written.
+  if (toc.every(r => /^\d+$/.test(r.num)) && Number(toc[0].num) !== 1) toc.forEach((r, i) => { r.num = String(i + 1).padStart(2, '0'); });
   const firstHook = toc.findIndex(r => parseInt(r.pages.replace(/\D/g, ''), 10) >= pages.indexOf(hook) + 1);
   toc.forEach((r, i) => { r.locked = firstHook >= 0 ? i > firstHook : true; });
   if (firstHook >= 0) for (let i = 0; i < firstHook; i++) toc[i].locked = false;

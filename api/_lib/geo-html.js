@@ -29,8 +29,11 @@ const srcName = (a, L) => (isEstimate(a) ? L.srcEstimate : a.source_kind === 'tr
 // paragraph still says where it came from when an answer engine lifts it out of the page. Same facts as the source line.
 // opts.attr = false leaves the opener out: the key-facts hub says it once under its heading (L.attrOnce).
 export const answerBlock = (a, titles, L, loc, tag = 'h3', opts = {}) => {
+  // Month of the opener = month the report was published, not the month the answer row was last touched
+  // (a row edited in November made a June report say "November 2026").
+  const when = (a.source_kind === 'report' && titles.dates && titles.dates.get(a.source_ref && a.source_ref.slug)) || a.updated_at;
   const lead = opts.attr === false ? ''
-    : `<span class="geo-attr">${esc(isEstimate(a) ? L.accordingOwn(a.updated_at ? monthYear(a.updated_at, loc) : '', a.year || '') : L.according(a.updated_at ? monthYear(a.updated_at, loc) : '', srcName(a, L), a.year || ''))}</span>`;
+    : `<span class="geo-attr">${esc(isEstimate(a) ? L.accordingOwn(when ? monthYear(when, loc) : '', a.year || '') : L.according(when ? monthYear(when, loc) : '', srcName(a, L), a.year || ''))}</span>`;
   return `<${tag}>${esc(a.question)}</${tag}><p>${lead}${esc(a.answer_short)}</p><p class="geo-src">${sourceLine(a, titles, L, loc)}</p>`;
 };
 
