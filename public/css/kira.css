@@ -209,6 +209,9 @@ html:lang(zh) .related-insight-card .ri-meta {
 .nav-profile:hover, .nav-profile.active { color: var(--text); background: rgba(0,0,0,0.05); }
 .nav-profile.is-auth::after { content: ""; position: absolute; top: 7px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: var(--primary); border: 1.5px solid #fff; }
 .nav-links a.active { color: var(--text); }
+.nav-signin { margin-left: -12px; color: var(--muted); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.nav-signin:hover { color: var(--text); }
+.nav-signin[hidden], .mobile-nav a.mobile-signin[hidden] { display: none; }
 .nav-cta,
 .nav-links a.nav-cta {
   background: var(--primary);
@@ -660,6 +663,10 @@ footer.kira-footer {
 @media (max-width: 968px) {
   .nav-links { display: none; }
   .nav-burger { display: flex; }
+  /* Language row and Sign-in label live only inside the mobile menu: the top bar must fit 360px. */
+  .locale-switcher, .nav-signin { display: none; }
+  .nav-right { gap: 8px; }
+  .nav-profile { margin-left: 0; }
 
   .hero-trust { gap: 32px; }
   .meth-grid { grid-template-columns: 1fr; gap: 48px; }
