@@ -64,9 +64,10 @@ async function userEmails() {
 const iso = (v) => (v ? new Date(v).toISOString() : null);
 
 async function buildPeople() {
-  const [leads, waitlist, requests, purchases, contacts, emails, sentMail, alerts] = await Promise.all([
+  const [leads, waitlist, wlReports, requests, purchases, contacts, emails, sentMail, alerts] = await Promise.all([
     rest('leads?select=email,name,company,role,created_at,locale,tier,brief,status&order=created_at.desc&limit=500'),
     rest('waitlist?select=email,name,company,role,created_at,locale,plan,status&order=created_at.desc&limit=500'),
+    rest('waitlist_reports?select=email,report_code,licence,created_at&order=created_at.desc&limit=1000').catch(() => []),
     rest('topic_requests?select=email,created_at,locale,keyword,notified_at&order=created_at.desc&limit=1000'),
     rest('purchases?select=user_id,slug,amount,currency,status,created_at,captured_at,locale&status=eq.completed&order=created_at.desc&limit=500'),
     rest('crm_contacts?select=*&limit=2000'),
@@ -95,6 +96,7 @@ async function buildPeople() {
 
   for (const l of leads) { const p = get(l.email); if (!p) continue; fill(p, l); touch(p, l.created_at, { type: 'lead', text: `Sent a request (${l.tier})`, detail: l.brief || '' }); }
   for (const w of waitlist) { const p = get(w.email); if (!p) continue; fill(p, w); touch(p, w.created_at, { type: 'waitlist', text: `Joined the waitlist (${w.plan})` }); }
+  for (const r of wlReports) { const p = get(r.email); if (!p) continue; touch(p, r.created_at, { type: 'waitlist', text: `Asked to be told when buying opens${r.report_code ? ': ' + r.report_code : ''}${r.licence ? ' (' + r.licence + ' licence)' : ''}` }); }
   for (const t of requests) { const p = get(t.email); if (!p) continue; fill(p, t); touch(p, t.created_at, { type: 'request', text: `Asked to be emailed when ready: ${t.keyword || 'a topic'}`, detail: t.notified_at ? 'Notified ' + t.notified_at.slice(0, 10) : '' }); }
   for (const a of alerts) {
     const p = get(a.email); if (!p) continue; fill(p, a);

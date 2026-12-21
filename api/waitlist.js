@@ -18,6 +18,7 @@
 import { sendWaitlistNotification } from './_lib/email.js';
 import { cleanAttr } from './_lib/attribution.js';
 import { formLimited } from './_lib/form-limit.js';
+import { LICENCE_KEYS } from './_lib/licence.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -90,6 +91,10 @@ export default async function handler(req, res) {
   const plan    = pick(clean(body.plan, 20).toLowerCase(),  PLANS,   'not-sure');
   const locale  = pick(clean(body.locale, 8).toLowerCase(), LOCALES, 'en');
   const source  = clean(body.source, 60).replace(/[^a-z0-9_-]/gi, '') || 'pricing';
+  // Report asked for (and licence): own table, because `waitlist` holds one row per email (migration 087).
+  const report     = clean(body.report, 60).replace(/[^a-z0-9_-]/gi, '');
+  const reportSlug = clean(body.report_slug, 120).replace(/[^a-z0-9_-]/gi, '');
+  const licence    = LICENCE_KEYS.includes(body.licence) ? body.licence : null;
 
   if (!EMAIL_RE.test(email)) { res.status(400).json({ error: 'email_invalid' }); return; }
 
@@ -119,6 +124,13 @@ export default async function handler(req, res) {
 
   try {
     const ins = await supabase('waitlist', 'POST', row);
+
+    // Ask for a report / licence: kept per (email, report); a repeat is ignored (409). Never fails the sign-up.
+    if (report || licence) {
+      try {
+        await supabase('waitlist_reports', 'POST', { email, report_code: report || reportSlug || '', report_slug: reportSlug || null, licence, locale, source, ...(attribution ? { attribution } : {}) });
+      } catch (e) { console.error('[waitlist] report row failed:', e.message); }
+    }
 
     // Already on the list: stay silent. An unauthenticated repeat must not overwrite someone's
     // plan/name/company/role, nor re-send an admin email (security audit H5/L7).
