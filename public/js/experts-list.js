@@ -15,11 +15,11 @@
   const GROUPS = [
     { key: 'interview_type', param: 'type', label: 'Interview type' },
     { key: 'market', param: 'market', label: t('market') },
-    { key: 'industry', param: 'industry', label: 'Industry' },
+    { key: 'sector', param: 'sector', label: t('sector'), fmt: (v) => (v === 'other' ? 'Other' : t('sector_' + v)) },   // the library's 12 sectors, not the ~150 free-text industries
     { key: 'expert_group', param: 'expert', label: 'Expert' },
   ];
   const plural = (n) => n + (n === 1 ? ' transcript' : ' transcripts');
-  const state = { interview_type: '', market: '', industry: '', expert_group: '', q: '', sort: 'recent' };
+  const state = { interview_type: '', market: '', sector: '', expert_group: '', q: '', sort: 'recent' };
   const ui = { collapsed: {} };
   let items = [];
 
@@ -49,14 +49,15 @@
   function groupHtml(g, where) {
     const counts = {};
     items.forEach((it) => { if (match(it, g.key)) counts[it[g.key]] = (counts[it[g.key]] || 0) + 1; });
-    const opts = [...new Set(items.map((it) => it[g.key]))].sort().map((v) => ({ v, n: counts[v] || 0 }));
+    const fmt = g.fmt || ((v) => v);
+    const opts = [...new Set(items.map((it) => it[g.key]))].sort((a, b) => (a === 'other') - (b === 'other') || fmt(a).localeCompare(fmt(b))).map((v) => ({ v, n: counts[v] || 0 }));
     if (!opts.length) return '';
     const id = where + '-' + g.key;
     return '<div class="fgrp' + (ui.collapsed[g.key] ? ' collapsed' : '') + '" data-group="' + g.key + '">' +
       '<button type="button" class="fgrp-head" aria-expanded="' + !ui.collapsed[g.key] + '" aria-controls="' + id + '">' + esc(g.label) + ic('down') + '</button>' +
       '<div class="fgrp-body" id="' + id + '">' +
         opts.map((o) => '<label class="fopt' + (o.n === 0 ? ' zero' : '') + '"><input type="checkbox" data-filter="' + g.key + '" value="' + esc(o.v) + '"' + (state[g.key] === o.v ? ' checked' : '') + '>' +
-          '<span class="lbl">' + esc(o.v) + '</span><span class="n">' + o.n + '</span></label>').join('') +
+          '<span class="lbl">' + esc(fmt(o.v)) + '</span><span class="n">' + o.n + '</span></label>').join('') +
       '</div></div>';
   }
   const filtersHtml = (where) => GROUPS.map((g) => groupHtml(g, where)).join('');
@@ -107,7 +108,7 @@
     const initials = it.expert.split(/[\s,]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
     return '<a class="lrow' + (it.thumb ? ' xt-wide' : '') + '" href="' + BASE + encodeURIComponent(it.slug) + '">' +
       '<div class="cover-thumb' + (it.thumb ? ' xt-img' : '') + '">' + (it.thumb
-        ? '<img src="' + esc(it.thumb) + '" alt="" loading="lazy" decoding="async" width="288" height="288">'
+        ? '<img src="' + esc(it.thumb) + '" alt="" loading="lazy" decoding="async" width="288" height="288" data-t="' + Math.max(0, TYPES.indexOf(it.interview_type)) + '" data-i="' + esc(initials) + '" data-l="' + esc(it.interview_type || 'Expert interview') + '">'
         : '<div class="ph xt-ph" data-t="' + Math.max(0, TYPES.indexOf(it.interview_type)) + '"><span class="xt-ph-av">' + esc(initials) + '</span><b>KIRA</b><span>' + esc(it.interview_type || 'Expert interview') + '</span></div>') + '</div>' +
       '<div class="lrow-body">' +
         '<div class="lrow-chips"><span class="chip">' + esc(it.interview_type) + '</span><span class="chip">' + esc(it.industry) + '</span><span class="chip xt-fmt">' + esc(it.format) + '</span></div>' +
@@ -122,6 +123,14 @@
       '<div class="go"><span class="r-btn r-btn-outline">Read transcript' + ic('arrow') + '</span><span class="ic-chev">' + ic('chev') + '</span></div>' +
     '</a>';
   }
+  // A thumbnail that fails to load falls back to the initials tile instead of an empty beige square.
+  app.addEventListener('error', (e) => {
+    const im = e.target;
+    if (!im || im.tagName !== 'IMG' || !im.closest('.cover-thumb.xt-img')) return;
+    const box = im.parentElement;
+    box.classList.remove('xt-img');
+    box.innerHTML = '<div class="ph xt-ph" data-t="' + esc(im.dataset.t) + '"><span class="xt-ph-av">' + esc(im.dataset.i) + '</span><b>KIRA</b><span>' + esc(im.dataset.l) + '</span></div>';
+  }, true);
   function emptyHtml() {
     return '<div class="r-empty"><div class="r-empty-ic">' + ic('search') + '</div>' +
       '<h3>No transcripts found</h3><p>No transcript matches these filters yet. Try removing a filter.</p>' +
@@ -135,7 +144,7 @@
     const nSel = GROUPS.filter((g) => state[g.key]).length;
     $('.fcount').textContent = nSel ? ' (' + nSel + ')' : '';
     $('.lib2-active').innerHTML = GROUPS.filter((g) => state[g.key]).map((g) =>
-      '<button type="button" data-filter="' + g.key + '" value="' + esc(state[g.key]) + '">' + esc(state[g.key]) + ic('x') + '</button>').join('');
+      '<button type="button" data-filter="' + g.key + '" value="' + esc(state[g.key]) + '">' + esc((g.fmt || ((v) => v))(state[g.key])) + ic('x') + '</button>').join('');
     $('[data-sort]').value = state.sort;
     const byDate = (a, b) => (a.published || '').localeCompare(b.published || '') || a.title.localeCompare(b.title);
     const shown = items.filter((it) => match(it)).sort(state.sort === 'oldest' ? byDate : (a, b) => byDate(b, a));

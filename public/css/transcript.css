@@ -15,7 +15,8 @@
 .tv-toc li:last-child a { border-bottom: 0; }
 .tv-toc a::before { content: counter(t, decimal-leading-zero); color: var(--muted-dim); font-variant-numeric: tabular-nums; }
 .tv-toc a .lk { margin-left: auto; color: var(--muted-dim); flex: none; display: inline-flex; }
-.tv-toc a.locked { color: var(--muted); }
+.tv-toc a.locked { color: var(--muted-dim); }
+.tv-toc a.locked span:first-child { opacity: .75; }
 .tv-toc a:hover { color: var(--primary); }
 .tv-legend { display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--muted); }
 .tv-legend div { display: flex; gap: 8px; align-items: flex-start; }
@@ -27,6 +28,8 @@
 .tv-meta dt { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted-dim); }
 .tv-meta dd { margin: 2px 0 0; font-size: 14px; font-weight: 500; }
 .tv-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.tv-tags { align-items: center; }
+.tv-tags-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-right: 2px; }
 .tv-tag { font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; background: var(--haze, #F1F6FD); color: var(--primary); }
 .tv-note { margin-top: 16px; background: #FFF8E6; border: 1px solid #F2D58A; border-radius: 8px; padding: 12px 14px; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
 .tv-note b { color: var(--text); }
@@ -89,3 +92,13 @@
   .tv-head, .tv-block { padding: 18px 16px; }
   .tv-ghost { padding: 18px 16px; }
 }
+
+/* Lock box: email form while transcripts are not on sale. The server-rendered box has no blurred ghost behind it. */
+.tv-locked-static { border: 0; background: none; overflow: visible; display: flex; justify-content: center; }
+.tv-locked-static .tv-lock-card { margin: 18px 0; }
+.tv-wl { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
+.tv-wl input[type="email"] { flex: 1 1 180px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 14px; }
+.tv-wl .r-btn { width: auto; flex: none; }
+.tv-lock-card .tv-wl-msg { flex-basis: 100%; margin: 0; font-size: 12.5px; min-height: 1em; }
+.tv-lock-card .tv-wl-done { margin: 0; color: var(--text); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

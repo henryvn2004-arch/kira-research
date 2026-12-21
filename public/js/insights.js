@@ -14,8 +14,7 @@
 
   // Chips: markets and sectors with the most published articles.
   const MARKETS = ['vietnam', 'indonesia', 'malaysia', 'thailand', 'philippines', 'singapore', 'japan', 'south-korea', 'taiwan', 'australia', 'new-zealand', 'cambodia', 'laos', 'myanmar', 'brunei'];   // every market with published insights (QC 2026-12-16)
-  const SECTORS = ['fintech', 'tourism', 'retail', 'fmcg', 'healthcare'];
-  const SECTOR_LABEL = { fmcg: 'FMCG' };
+  const SECTORS = ['food', 'consumer', 'finance', 'tech', 'health', 'property', 'auto', 'logistics', 'energy', 'industrial', 'travel', 'services'];   // the library's 12 sectors (api/_lib/sectors.js)
   const ALLOWED = new Set(MARKETS.concat(SECTORS));
 
   const p0 = new URLSearchParams(location.search);
@@ -27,7 +26,7 @@
   function chipsHtml() {
     const b = (v, label) => '<button type="button" data-cat="' + v + '" aria-pressed="' + (cat === v) + '">' + esc(label) + '</button>';
     return b('', t('all')) + MARKETS.map(m => b(m, R.country(m))).join('') + '<span class="div" aria-hidden="true"></span>' +
-      SECTORS.map(s => b(s, SECTOR_LABEL[s] || R.sector(s))).join('');
+      SECTORS.map(s => b(s, t('sector_' + s))).join('');
   }
   function syncUrl() {
     const u = new URLSearchParams();
