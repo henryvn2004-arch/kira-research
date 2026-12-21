@@ -828,12 +828,13 @@
       const owns = !!purchaseState.purchased;
       d.toc = normToc(d.toc);
       curToc = owns ? null : d.toc;
+      const indL = (locale !== 'en' && d.sector) ? R.t('sector_' + d.sector) : d.industry;   // no translated industry names yet: show the sector
       const crumbs = '<nav class="r-crumbs" aria-label="Breadcrumb">' +
         '<a href="/' + locale + '/library">' + escapeHtml(t('library')) + '</a>' +
         (d.country ? '<span class="sep">›</span><a href="/' + locale + '/library?country=' + encodeURIComponent(d.country.toLowerCase()) + '">' + escapeHtml(R.country(d.country)) + '</a>' : '') +
-        (d.industry ? '<span class="sep">›</span><a href="/' + locale + '/library?industry=' + encodeURIComponent(d.industry.toLowerCase()) + '">' + escapeHtml(d.industry) + '</a>' : '') +   // the report's own industry, not its broader sector (QC 2026-12-16: "Technology & media" over a data-center report)
+        (d.industry ? '<span class="sep">›</span><a href="/' + locale + '/library?industry=' + encodeURIComponent(d.industry.toLowerCase()) + '">' + escapeHtml(indL) + '</a>' : '') +   // the report's own industry, not its broader sector (QC 2026-12-16: "Technology & media" over a data-center report)
       '</nav>';
-      const eyebrow = d.eyebrow || [R.country(d.country), d.industry].filter(Boolean).join(' · ');
+      const eyebrow = d.eyebrow || [R.country(d.country), indL].filter(Boolean).join(' · ');
 
       let banners = '';
       if (captureResult) {
@@ -904,7 +905,7 @@
               (d.analysis ? '<dt>' + escapeHtml(t('analysis')) + '</dt><dd>' + escapeHtml(R.analysis(d.analysis)) + '</dd>' : '') +
             '</dl><h3 style="margin-top:16px">' + escapeHtml(t('language')) + '</h3>' + renderLangLinks(d.slug, locale, d.availableLocales || []) + '</div>' +
             '<div class="rd-box"><div class="rd-tags">' +
-              (d.industry ? '<a href="/' + locale + '/library?industry=' + encodeURIComponent(d.industry.toLowerCase()) + '">' + escapeHtml(d.industry) + '</a>' : '') +
+              (d.industry ? '<a href="/' + locale + '/library?industry=' + encodeURIComponent(d.industry.toLowerCase()) + '">' + escapeHtml(indL) + '</a>' : '') +
               (d.country ? '<a href="/' + locale + '/library?country=' + encodeURIComponent(d.country.toLowerCase()) + '">' + escapeHtml(R.country(d.country)) + '</a>' : '') +
             '</div></div>' +
             '<div class="rd-box"><h3>' + escapeHtml(t('citeThis')) + '</h3><p class="rd-cite">' + escapeHtml(citation) + '</p><div class="rd-share">' +
