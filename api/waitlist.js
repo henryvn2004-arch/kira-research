@@ -18,6 +18,7 @@
 import { sendWaitlistNotification } from './_lib/email.js';
 import { cleanAttr } from './_lib/attribution.js';
 import { formLimited } from './_lib/form-limit.js';
+import { LICENCE_KEYS } from './_lib/licence.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -89,7 +90,10 @@ export default async function handler(req, res) {
   const role    = clean(body.role, 200);
   const plan    = pick(clean(body.plan, 20).toLowerCase(),  PLANS,   'not-sure');
   const locale  = pick(clean(body.locale, 8).toLowerCase(), LOCALES, 'en');
-  const source  = clean(body.source, 60).replace(/[^a-z0-9_-]/gi, '') || 'pricing';
+  // No extra columns: the report code and the licence asked for go into `source` (e.g. report-VN-TRV-XPL-D26-01-team).
+  const report  = clean(body.report, 60).replace(/[^a-z0-9_-]/gi, '');
+  const licence = LICENCE_KEYS.includes(body.licence) ? body.licence : '';
+  const source  = ([clean(body.source, 60).replace(/[^a-z0-9_-]/gi, '') || 'pricing', report, licence].filter(Boolean).join('-')).slice(0, 60);
 
   if (!EMAIL_RE.test(email)) { res.status(400).json({ error: 'email_invalid' }); return; }
 

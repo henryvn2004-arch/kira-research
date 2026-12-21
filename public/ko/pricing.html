@@ -64,7 +64,8 @@
     .tiers {
       padding: 72px 0 24px;
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 440px));
+      justify-content: center;
       gap: 24px;
     }
     .tier {
@@ -381,6 +382,10 @@
     table.cmp .kira { color: var(--text); background: rgba(30,111,255,0.05); }
     .cmp-note { margin-top: 16px; color: var(--muted); font-size: 14px; line-height: 1.6; }
   </style>
+  <script>
+    // Arriving at #waitlist from a report page: jump straight to the form (the page-wide smooth scroll made a blank first second).
+    if (location.hash) { document.documentElement.style.scrollBehavior = 'auto'; window.addEventListener('load', function () { setTimeout(function () { document.documentElement.style.scrollBehavior = ''; }, 600); }); }
+  </script>
 </head>
 <body>
 
@@ -551,11 +556,16 @@
             <label for="wl-role"><span data-i18n="pricing.wlRole">직책</span> <span class="opt" data-i18n="pricing.wlOptional3">(선택)</span></label>
             <input type="text" id="wl-role" name="role" autocomplete="organization-title" />
           </div>
+          <div class="wl-field full">
+            <label for="wl-report"><span data-i18n="pricing.wlReport">Report code</span> <span class="opt" data-i18n="pricing.wlOptional">(선택)</span></label>
+            <input type="text" id="wl-report" name="report" maxlength="60" autocomplete="off" />
+          </div>
           <fieldset class="wl-field full">
-            <legend data-i18n="pricing.wlPlan">관심 있는 요금제</legend>
+            <legend data-i18n="pricing.wlLic">관심 있는 요금제</legend>
             <div class="wl-plans">
-              <label class="wl-plan"><input type="radio" name="plan" value="report" /> <span data-i18n="pricing.wlPlanReport">단건 보고서</span></label>
-              <label class="wl-plan"><input type="radio" name="plan" value="not-sure" checked /> <span data-i18n="pricing.wlPlanUnsure">미정</span></label>
+              <label class="wl-plan"><input type="radio" name="licence" value="single" checked /> <span data-i18n="pricing.licN1">개인</span></label>
+              <label class="wl-plan"><input type="radio" name="licence" value="team" /> <span data-i18n="pricing.licN2">팀</span></label>
+              <label class="wl-plan"><input type="radio" name="licence" value="company" /> <span data-i18n="pricing.licN3">전사</span></label>
             </div>
           </fieldset>
 
@@ -601,7 +611,7 @@
   <script src="/js/i18n.js" defer></script>
   <script src="/js/pricing-live.js" defer></script>
   <script defer>
-    // Waitlist form → POST /api/waitlist (Sprint S5). Plan buttons preselect the radio.
+    // Waitlist form → POST /api/waitlist (Sprint S5). Report code (optional) and licence go with the request.
     document.addEventListener('DOMContentLoaded', () => {
       const form    = document.getElementById('wl-form');
       const success = document.getElementById('wl-success');
@@ -609,12 +619,11 @@
       const submit  = document.getElementById('wl-submit');
       if (!form) return;
 
-      document.querySelectorAll('a[data-plan]').forEach(a => {
-        a.addEventListener('click', () => {
-          const radio = form.querySelector('input[name="plan"][value="' + a.dataset.plan + '"]');
-          if (radio) radio.checked = true;
-        });
-      });
+      // Arriving from a report page (?report=<code>): prefill the report code.
+      try {
+        const rc = new URLSearchParams(location.search).get('report');
+        if (rc) form.elements.report.value = rc.slice(0, 60);
+      } catch (_e) { /* no prefill */ }
 
       function showError(msg) {
         errBox.textContent = msg;
@@ -629,6 +638,7 @@
         const data = Object.fromEntries(new FormData(form).entries());
         data.locale = (window.kira && window.kira.locale) || 'ko';
         data.source = 'pricing';
+        data.plan = 'report';
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email || '').trim())) {
           showError('유효한 이메일 주소를 입력해 주십시오.');
           return;
