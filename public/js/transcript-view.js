@@ -17,7 +17,7 @@
     btn.disabled = true; msg.textContent = '';
     try {
       const r = await fetch('/api/waitlist', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, hp: f.elements.hp.value, plan: 'not-sure', locale: 'en', source: ('transcript-' + (f.dataset.slug || '')).slice(0, 60) }) });
+        body: JSON.stringify({ email, hp: f.elements.hp.value, plan: 'not-sure', locale: 'en', source: 'transcript', report: ('tr-' + (f.dataset.slug || '')).slice(0, 60), report_slug: f.dataset.slug || '' }) });
       if (r.status === 429) { btn.disabled = false; msg.textContent = 'Too many tries. Please retry in a few minutes.'; return; }
       if (!r.ok) throw new Error(r.status);
       f.innerHTML = '<p class="tv-wl-done">Thank you. We will email you when this transcript goes on sale.</p>';
