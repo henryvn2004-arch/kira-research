@@ -2,7 +2,7 @@
 // Used by api/library-list.js when the page asks for status=all or status=soon.
 //
 //   soonRows(f)    one page of topics shaped like library rows ({ soon: true, ... }), plus the total
-//   soonFacets(q)  counts for the sidebar (market, sector, year, stage, analysis), cached for 10 minutes (not when q is set)
+//   soonFacets(q)  light rows of every queued topic for the sidebar counts, cached for 10 minutes (not when q is set)
 //
 // Filters mirror the published ones where the data allows it: market, sector (tax_industries.sector,
 // migration 055), year, stage (competency stage: explore/enter/expand = XPL/ENT/XPN),
@@ -63,29 +63,31 @@ export async function soonRows(f) {
   };
 }
 
-let cache = null;   // { at, data } — warm function instances reuse it; the CDN caches the response too
+let cache = null;   // { at, rows } — warm function instances reuse it; the CDN caches the response too
+// Every queued topic as a light row for the sidebar counts; api/library-list.js counts them against the current filters.
+// Only the unfiltered list is cached (a text search reads its own).
 export async function soonFacets(q) {
-  if (!q && cache && Date.now() - cache.at < 600000) return cache.data;   // only the unfiltered counts are cached
+  if (!q && cache && Date.now() - cache.at < 600000) return cache.rows;
   const where = q ? `${BASE}&title=ilike.${encodeURIComponent(`*${q}*`)}` : BASE;
   const all = [];
   // PostgREST returns at most 1000 rows a request: read the queue in pages (about 1,900 topics today).
   for (let off = 0; off < 8000; off += 1000) {
     const { rows } = await sb(
       `topics?${where}&order=slug.asc&limit=1000&offset=${off}` +
-      '&select=year,competency_key,tax_countries(name),tax_industries(sector),tax_competencies(stage)'
+      '&select=year,competency_key,tax_countries(name),tax_industries(name,sector),tax_competencies(stage)'
     );
     all.push(...rows);
     if (rows.length < 1000) break;
   }
-  const data = { total: all.length, countries: {}, sectors: {}, years: {}, stages: {}, analyses: {} };
-  const bump = (o, k) => { if (k) o[k] = (o[k] || 0) + 1; };
-  all.forEach(r => {
-    bump(data.countries, r.tax_countries && r.tax_countries.name ? r.tax_countries.name.toLowerCase() : '');
-    bump(data.sectors, r.tax_industries && r.tax_industries.sector);
-    bump(data.years, r.year);
-    bump(data.stages, r.tax_competencies && CODE_OF[r.tax_competencies.stage]);
-    bump(data.analyses, r.competency_key);
-  });
-  if (!q) cache = { at: Date.now(), data };
-  return data;
+  const rows = all.map(r => ({
+    country: r.tax_countries && r.tax_countries.name ? r.tax_countries.name.toLowerCase() : '',
+    industry: r.tax_industries && r.tax_industries.name ? r.tax_industries.name.toLowerCase() : '',
+    sector: (r.tax_industries && r.tax_industries.sector) || '',
+    year: r.year ? String(r.year) : '',
+    stage: (r.tax_competencies && CODE_OF[r.tax_competencies.stage]) || '',
+    analysis: r.competency_key || '',
+    type: 'D'
+  }));
+  if (!q) cache = { at: Date.now(), rows };
+  return rows;
 }

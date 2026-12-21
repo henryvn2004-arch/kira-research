@@ -932,10 +932,10 @@ test.describe('library and insights pages', () => {
   });
 
   test('homepage headline numbers come from the live library', async ({ page, request }) => {
-    // published reports + coming-soon topics, as the library counts them
-    const body = await (await request.get('/api/library-list?locale=en&limit=24&sort=recent&status=all')).json();
+    // published reports only: coming-soon topics are not reports yet
+    const body = await (await request.get('/api/library-list?locale=en&limit=24&sort=recent&status=published')).json();
     await page.goto('/en/');
-    await expect(page.locator('[data-stat="reports"]')).toHaveText(String(body.facets.totalPublished + (body.facets.totalSoon || 0)), { timeout: 10000 });
+    await expect(page.locator('[data-stat="reports"]')).toHaveText(String(body.facets.totalPublished), { timeout: 10000 });
   });
 
   test('homepage use-case slider renders in every locale', async ({ page }) => {
