@@ -107,7 +107,7 @@ export function answersForDoc(slug, limit = 15) {
 // Which of these slugs are published reports / transcripts? → { reports: Map(slug→title), transcripts: Map(slug→title) }
 export async function docTitles(slugs, loc = 'en') {
   const list = [...new Set(slugs.filter(Boolean))];
-  const out = { reports: new Map(), transcripts: new Map() };
+  const out = { reports: new Map(), transcripts: new Map(), dates: new Map() };   // dates: report slug → published_at (month shown in the answer opener)
   if (!list.length) return out;
   const pick = (rows, k, m) => {
     for (const r of rows) {
@@ -119,10 +119,11 @@ export async function docTitles(slugs, loc = 'en') {
   for (let i = 0; i < list.length; i += 80) {          // chunks keep the request URL short
     const part = list.slice(i, i + 80);
     const [reps, trs] = await Promise.all([
-      sb(`living_reports?status=eq.published&slug=${inList(part)}&select=slug,report_translations(locale,title,status)`),
+      sb(`living_reports?status=eq.published&slug=${inList(part)}&select=slug,published_at,report_translations(locale,title,status)`),
       sb(`expert_transcripts?status=eq.published&slug=${inList(part)}&select=slug,expert_transcript_translations(locale,title,status)`),
     ]);
     pick(reps, 'report_translations', out.reports);
+    reps.forEach((r) => { if (r.published_at) out.dates.set(r.slug, r.published_at); });
     pick(trs, 'expert_transcript_translations', out.transcripts);
   }
   return out;

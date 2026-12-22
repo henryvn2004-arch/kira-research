@@ -33,6 +33,7 @@
 // for the sidebar filter counts (plus years, stages, types).
 // ============================================================
 
+import { kindOf, SNAPSHOT_MAX_PAGES } from './_lib/report-kind.js';
 import { coverUrls } from './_lib/cover.js';
 import { cardText } from './_lib/lede.js';
 import { SECTORS, sectorOf } from './_lib/sectors.js';
@@ -128,7 +129,7 @@ export default async function handler(req, res) {
     if (year && /^\d{4}$/.test(year)) where.push(`year=eq.${year}`);
     if (stage) where.push(`stage=eq.${stage}`);
     if (analysis) where.push(`analysis=eq.${analysis}`);
-    if (type)  where.push(`report_type=eq.${type}`);
+    if (type)  where.push(type === 'S' ? `pages=lte.${SNAPSHOT_MAX_PAGES}` : `pages=gt.${SNAPSHOT_MAX_PAGES}`);   // kind from page count (report-kind.js)
     let qCond = '';   // the text-search clause, reused for the sidebar counts so they follow the query
     if (q) {
       // Code prefix (VN, VN-FSV, VN-FSV-ENT-D26-01) or text in slug / segment /
@@ -157,7 +158,7 @@ export default async function handler(req, res) {
       `&order=${sort}` +
       `&limit=${mixed ? offset + limit : limit}` +
       `&offset=${mixed ? 0 : offset}` +
-      `&select=id,code,slug,country,industry,industry_code,year,pages,price,stage,analysis,report_type,published_at,cover_url,cover_thumb_url`;
+      `&select=id,code,slug,country,industry,industry_code,year,pages,price,stage,analysis,report_type,superseded_by,published_at,cover_url,cover_thumb_url`;
 
     // PostgREST answers 416 when the offset is past the last row, which happens when the page lies
     // wholly in the coming-soon part of the list: count first and skip the query then.
@@ -191,6 +192,14 @@ export default async function handler(req, res) {
       }
     });
 
+    // Newer report for each superseded row (one query)
+    const supIds = [...new Set(reports.map(r => r.superseded_by).filter(Boolean))];
+    const supSlug = new Map();
+    if (supIds.length) {
+      const { rows } = await sb(`living_reports?id=in.${encodeURIComponent(`(${supIds.join(',')})`)}&status=eq.published&select=id,slug`);
+      rows.forEach(x => supSlug.set(x.id, x.slug));
+    }
+
     // ── 3) Stitch results ──────────────────────────────────────
     const items = reports.map(r => {
       const t = byId.get(r.id) || null;
@@ -207,7 +216,8 @@ export default async function handler(req, res) {
         price:    r.price,
         stage:    r.stage || null,
         analysis: r.analysis || null,
-        type:     r.report_type || null,
+        type:     kindOf(r.pages, r.report_type),
+        superseded_by: supSlug.get(r.superseded_by) || null,
         published_at: r.published_at || null,
         cover:    coverUrls(r, t ? t.locale : 'en'),
         title:    (t && t.title) || null,
@@ -241,11 +251,11 @@ export default async function handler(req, res) {
     // Standard faceting: each group is counted with every OTHER active filter applied, so the numbers follow the
     // current selection. Rows are read once (published narrowed by the text search only, plus the cached queue) and counted here.
     const { rows: pub } = await sb(
-      `living_reports?status=eq.published${qCond ? '&' + qCond : ''}&select=country,industry,industry_code,year,stage,analysis,report_type&limit=2000`
+      `living_reports?status=eq.published${qCond ? '&' + qCond : ''}&select=country,industry,industry_code,year,stage,analysis,report_type,pages&limit=2000`
     );
     const pubRows = pub.map(r => ({
       country: (r.country || '').toLowerCase(), industry: (r.industry || '').toLowerCase(), sector: sectorOf(r.industry_code) || '',
-      year: r.year ? String(r.year) : '', stage: r.stage || '', analysis: r.analysis || '', type: r.report_type || ''
+      year: r.year ? String(r.year) : '', stage: r.stage || '', analysis: r.analysis || '', type: kindOf(r.pages, r.report_type) || ''
     }));
     const soonAll = withSoon ? await soonFacets(q) : [];
     const interviewFacets = status === 'soon' ? [] : filterInterviews(allInterviews, { q }).map(r => ({

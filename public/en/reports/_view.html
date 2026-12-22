@@ -878,6 +878,7 @@
             '<div class="rd-eyebrow">' + escapeHtml(eyebrow) + '</div>' +
             '<h1>' + escapeHtml(d.title || d.slug) + '</h1>' +
             (d.preview && d.preview.hook ? '<p class="rd-hook">' + escapeHtml(d.preview.hook) + '</p>' : '') +
+            (d.superseded_by ? '<p class="rd-newer" style="font-size:14px;margin:0 0 14px;padding:8px 12px;border-left:3px solid var(--primary);background:var(--bg-soft,#f5f5f5)">' + escapeHtml(t('newerNote')) + ' <a href="/' + locale + '/reports/' + encodeURIComponent(d.superseded_by.slug) + '">' + escapeHtml(d.superseded_by.title || d.superseded_by.slug) + '</a></p>' : '') +
             (lede && d.abstract ? '<p class="rd-lede">' + escapeHtml(lede) + '</p>' : '') +
             '<div class="rd-facts">' +
               fact('cal', t('published'), R.date(d.published_at)) +
@@ -899,6 +900,7 @@
             renderAccessBox(d, { purchased: owns, anyLocale: purchaseState.anyLocale, ownedLocale: purchaseState.ownedLocale, pdfUrl: fullContent && fullContent.pdf_url, subPdf: fullContent && fullContent.pdf, exhibits: fullContent && fullContent.exhibits, subscription: d.subscription }) +
             '<div class="rd-box"><h3>' + escapeHtml(t('reportDetails')) + '</h3><dl class="rd-dl">' +
               (d.published_at ? '<dt>' + escapeHtml(t('published')) + '</dt><dd>' + escapeHtml(R.date(d.published_at)) + '</dd>' : '') +
+              (d.type ? '<dt>' + escapeHtml(t('kind')) + '</dt><dd>' + escapeHtml(t(d.type)) + '</dd>' : '') +
               (d.pages ? '<dt>' + escapeHtml(t('pages')) + '</dt><dd>' + d.pages + '</dd>' : '') +
               '<dt>' + escapeHtml(t('format')) + '</dt><dd>PDF</dd>' +
               (d.code ? '<dt>' + escapeHtml(t('reportCode')) + '</dt><dd>' + escapeHtml(d.code) + '</dd>' : '') +

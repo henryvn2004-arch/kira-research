@@ -19,6 +19,7 @@ import { sectorOf } from './_lib/sectors.js';
 import { getConfig } from './_lib/config.js';
 import { REPORT_PRICE_DEFAULT, SUBSCRIPTION_MONTH_PRICE } from './_lib/pricing.js';
 import { packOpen, packFor } from './_lib/pack.js';
+import { kindOf } from './_lib/report-kind.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -260,8 +261,23 @@ export default async function handler(req, res) {
       console.warn('[library-report] pack lookup failed:', packErr.message);
     }
 
+    // A newer published report on the same topic (living_reports.superseded_by, migration 088): the page labels
+    // the older one and links to it; nothing is hidden.
+    let supersededBy = null;
+    if (base.superseded_by) {
+      try {
+        const nr = await sb(`living_reports?id=eq.${base.superseded_by}&status=eq.published&select=id,slug,published_at&limit=1`);
+        if (nr[0]) {
+          const nt = await sb(`report_translations?report_id=eq.${nr[0].id}&status=eq.published&locale=in.(${effectiveLocale},en)&select=locale,title`);
+          const pick = nt.find(x => x.locale === effectiveLocale) || nt[0];
+          supersededBy = { slug: nr[0].slug, title: pick ? pick.title : null, published_at: nr[0].published_at || null };
+        }
+      } catch (e) { console.warn('[library-report] superseded lookup failed:', e.message); }
+    }
+
     res.status(200).json({
       slug:           base.slug,
+      superseded_by:  supersededBy,   // {slug,title,published_at} or null
       status:         base.status || null,   // read by api/mcp.js (only published reports are shown to agents)
       country:        base.country || '',
       industry:       base.industry || '',
@@ -277,7 +293,7 @@ export default async function handler(req, res) {
       sector:         sectorOf(base.industry_code),
       stage:          base.stage || null,
       analysis:       base.analysis || null,
-      type:           base.report_type || null,
+      type:           kindOf(base.pages, base.report_type),   // 'S' Snapshot (<30 pages) | 'D' Deep report
       cover:          coverUrls(base),
       published_at:   translation?.published_at || base.published_at || null,
       last_refresh:   translation?.updated_at   || base.updated_at   || null,

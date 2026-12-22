@@ -189,7 +189,7 @@
     return '<a class="lrow' + (it.cover && it.cover.slide ? ' lrow-slide' : '') + '" href="/' + locale + '/reports/' + encodeURIComponent(it.slug) + '">' +
       coverHtml(it, isNew) +
       '<div class="lrow-body">' +
-        '<div class="lrow-chips">' + chips.map(c => '<span class="chip">' + esc(c) + '</span>').join('') + '</div>' +
+        '<div class="lrow-chips">' + chips.map(c => '<span class="chip">' + esc(c) + '</span>').join('') + (it.superseded_by ? '<span class="chip" title="/' + locale + '/reports/' + esc(it.superseded_by) + '">' + esc(t('newerTag')) + '</span>' : '') + '</div>' +
         '<h3>' + esc(title) + '</h3>' +
         (it.hook ? '<p class="lrow-hook">' + esc(it.hook) + '</p>' : '') +
         (it.excerpt ? '<p>' + esc(it.excerpt) + '</p>' : '') +
