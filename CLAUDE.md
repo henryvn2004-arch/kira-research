@@ -207,6 +207,19 @@ When this conversation continues on a different machine:
 
 ---
 
+## Opening a browser for the owner (cloud session, owner on a phone)
+
+When the owner says "mở browser", or a step needs a site the owner must be logged in to (Paddle, Google, Bing, Naver, LinkedIn...), do it here instead of writing a note for Claude in Chrome. Tested 2026-12-22 with Paddle. Use the Vercel / Supabase connectors, not the browser, for anything they cover.
+
+1. Vercel connector (load the tools with ToolSearch): `open_sandbox_desktop`. Reuse a desktop listed in `otherDesktops` (Chrome is already installed there); create a new one only if there is none. Right after a reopen the first command can fail with exit 143: check `uptime`, then go on.
+2. If Chrome is missing: download `google-chrome-stable_current_amd64.deb` from dl.google.com and `apt-get install` it. Start it with `sandbox_desktop_run`, `background: true`: `rm -f ~/.config/google-chrome/Singleton*; google-chrome --no-first-run --no-default-browser-check --password-store=basic --start-maximized <url>`.
+3. The phone app shows only screenshots, so the owner needs the live viewer link: `<url>/#token=<token>`, with `url` and `tokenFile` from `screen-relay status --json`. The request to open the browser is the owner's OK to get this link in that private chat. The link gives full control: never put it (or the token) in a file, commit, PR or any other place.
+4. The owner opens it in Safari/Chrome, taps **Take control**, logs in and says "xong". Never ask for a password or code in chat, and take no screenshot during the login. Then check with a screenshot that the login worked, and carry on with `sandbox_desktop_click` / `_type` / `_key` / `_screenshot`.
+5. The owner does card entry, purchases, CAPTCHAs and logins. Ask before a change that costs money, publishes, deletes or changes account settings. If a site refuses the login, do not work around it.
+6. A desktop runs at most 30 minutes, then stops; reopening within 7 days keeps its files (whether logins survive is not tested). It is billed to the Vercel team. Delete it (`close_sandbox_desktop`) only when the owner says so.
+
+---
+
 ## Communication style
 
 - Owner speaks Vietnamese mixed with English technical terms
