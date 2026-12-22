@@ -184,11 +184,14 @@ test('refund: only an approved full refund marks the purchase refunded', async (
   const adj = { id: 'adj_1', action: 'refund', status: 'approved', type: 'full', transaction_id: t.id };
   assert.equal((await markRefunded({ ...adj, status: 'pending_approval' }, w.deps)).result, 'ignored');
   assert.equal((await markRefunded({ ...adj, action: 'credit' }, w.deps)).result, 'ignored');
-  assert.equal((await markRefunded({ ...adj, type: 'partial' }, w.deps)).result, 'partial_logged');
+  w.deps.getTransaction = async () => ({ details: { totals: { grand_total: '3100' } } });
+  assert.equal((await markRefunded({ ...adj, type: 'partial', totals: { total: '1000' } }, w.deps)).result, 'partial_logged');
   assert.equal(w.tables.purchases[0].status, 'completed');
   assert.equal((await markRefunded(adj, w.deps)).result, 'refunded');
   assert.equal(w.tables.purchases[0].status, 'refunded');
   assert.equal((await markRefunded(adj, w.deps)).result, 'no_purchase');
+  w.tables.purchases[0].status = 'completed';
+  assert.equal((await markRefunded({ ...adj, type: 'partial', totals: { total: '3100' } }, w.deps)).result, 'refunded');
 });
 
 test('webhook router: event types, and transaction ids are recognised', async () => {
