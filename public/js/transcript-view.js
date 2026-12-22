@@ -6,12 +6,28 @@
 (async function () {
   const root = document.getElementById('tv-root');
   if (!root) return;
+  // "Tell me when it is on sale" form in the lock box (also present in the server-rendered page): posts to /api/waitlist.
+  root.addEventListener('submit', async (e) => {
+    const f = e.target.closest('form.tv-wl');
+    if (!f) return;
+    e.preventDefault();
+    const msg = f.querySelector('.tv-wl-msg'), btn = f.querySelector('button');
+    const email = (f.elements.email.value || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = 'Please enter a valid email address.'; return; }
+    btn.disabled = true; msg.textContent = '';
+    try {
+      const r = await fetch('/api/waitlist', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, hp: f.elements.hp.value, plan: 'not-sure', locale: 'en', source: 'transcript', report: ('tr-' + (f.dataset.slug || '')).slice(0, 60), report_slug: f.dataset.slug || '' }) });
+      if (r.status === 429) { btn.disabled = false; msg.textContent = 'Too many tries. Please retry in a few minutes.'; return; }
+      if (!r.ok) throw new Error(r.status);
+      f.innerHTML = '<p class="tv-wl-done">Thank you. We will email you when this transcript goes on sale.</p>';
+    } catch (_e) { btn.disabled = false; msg.textContent = 'Could not save your email. Please retry.'; }
+  });
   const R = window.kiraR;
   const ic = (n) => (R && R.icon ? R.icon(n) : '');
   const parts = location.pathname.split('/').filter(Boolean);
   const locale = ['en', 'ja', 'ko', 'zh'].includes(parts[0]) ? parts[0] : 'en';
   const slug = (parts[3] || '').replace(/\/$/, '');
-  const WAITLIST = '/en/pricing#waitlist';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TAG = /\[([NF]\d+)\]/g;
 
@@ -100,6 +116,14 @@
     '<li><a href="#' + (t.locked && !data.sections[i] ? 'tv-locked' : 's' + (i + 1)) + '"' + (t.locked ? ' class="locked"' : '') + '><span>' + esc(t.title) + '</span>' +
     (t.locked ? '<span class="lk">' + ic('lock') + '</span>' : '') + '</a></li>').join('');
 
+  // Which sections are (partly) hidden, e.g. "Sections 02–07".
+  const lockedNos = data.toc.map((t, i) => (t.locked ? String(i + 1).padStart(2, '0') : '')).filter(Boolean);
+  const lockedLabel = lockedNos.length < 2 ? 'Section ' + (lockedNos[0] || '') : 'Sections ' + lockedNos[0] + '–' + lockedNos[lockedNos.length - 1];
+  const wlForm = '<form class="tv-wl" data-slug="' + esc(slug) + '" novalidate>' +
+    '<input type="text" name="hp" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">' +
+    '<label class="sr-only" for="tv-wl-email">Email</label><input type="email" id="tv-wl-email" name="email" placeholder="you@company.com" autocomplete="email" required>' +
+    '<button class="r-btn r-btn-primary" type="submit">Tell me</button><p class="tv-wl-msg" role="status"></p></form>';
+
   const lockedHtml = !locked ? '' :
     '<div class="tv-locked" id="tv-locked">' +
       '<div class="tv-ghost" aria-hidden="true">' +
@@ -113,13 +137,13 @@
             '<p>You have read the opening ' + (data.totalTurns - data.lockedTurns) + ' of ' + data.totalTurns + ' turns. Buy the full transcript, with every marked source, for $' + data.purchase.price + '. One purchase covers every language it is published in.</p>' +
             window.kiraCheckout.licenceHtml(data.purchase.price, locale) +
             '<button class="r-btn r-btn-primary" id="tv-buy" type="button">Buy full transcript — $' + data.purchase.price + '</button>' +
-            '<p class="alt" style="font-size:12px">' + esc(window.kiraCheckout.t('guestNote', locale)) + '</p>' +
+            '<p class="alt" style="font-size:12px" data-co-t="guestNote" data-co-loc="' + locale + '">' + esc(window.kiraCheckout.t('guestNote', locale)) + '</p>' +
             (window.kiraBuyCopy ? window.kiraBuyCopy.block('transcript', { length_label: data.length_label }) : '') +
             (subOn ? '<button class="r-btn r-btn-outline" id="tv-subscribe" type="button">Or subscribe — $' + data.subscription.price + '/month, every transcript and report included</button>' : '')
           : '<h3>Read the full interview</h3>' +
-            '<p>You have read the opening ' + (data.totalTurns - data.lockedTurns) + ' of ' + data.totalTurns + ' turns. The full transcript, with every marked source, will be on sale soon.</p>' +
-            (subOn ? '<button class="r-btn r-btn-primary" id="tv-subscribe" type="button">Subscribe — $' + data.subscription.price + '/month</button>'
-                   : '<a class="r-btn r-btn-primary" href="' + WAITLIST + '">Tell me when it is on sale</a>')) +
+            '<p>' + esc(lockedLabel) + ' open when transcripts go on sale. Leave your email and we will tell you.</p>' +
+            wlForm +
+            (subOn ? '<button class="r-btn r-btn-outline" id="tv-subscribe" type="button">Or subscribe — $' + data.subscription.price + '/month</button>' : '')) +
         '<a class="alt" href="/auth.html?next=' + encodeURIComponent(location.pathname) + '&lang=' + locale + '" id="tv-signin">Already have access? Sign in</a>' +
       '</div></div>' +
     '</div>';
@@ -154,7 +178,7 @@
           '<dl class="tv-meta"><div><dt>Format</dt><dd>' + esc(data.format) + '</dd></div><div><dt>As of</dt><dd>' + esc(data.as_of) + '</dd></div>' +
             '<div><dt>Market</dt><dd>' + esc(data.market) + '</dd></div><div><dt>Industry</dt><dd>' + esc(data.industry) + '</dd></div>' +
             '<div><dt>Length</dt><dd>' + esc(data.length_label || '') + '</dd></div></dl>' +
-          '<div class="tv-tags">' + data.companies.map((c) => '<span class="tv-tag">' + esc(c) + '</span>').join('') + '</div>' +
+          (data.companies.length ? '<div class="tv-tags"><span class="tv-tags-label">Sources cited:</span>' + data.companies.map((c) => '<span class="tv-tag">' + esc(c) + '</span>').join('') + '</div>' : '') +
           '<div class="tv-note"><b>' + esc(data.format) + '.</b> ' + esc(data.basis) + '</div>' +
         '</div>' +
         '<div class="tv-block"><h2>Summary</h2><ul class="tv-summary">' + data.summary.map((s) => '<li>' + chips(s) + '</li>').join('') + '</ul></div>' +

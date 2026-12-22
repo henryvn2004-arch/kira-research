@@ -20,8 +20,11 @@ const exOf = (tr) => cleanLede(tr.excerpt);
 import { plannedOf } from './_lib/planned.js';
 import { logGeoHit } from './_lib/geo-hits.js';
 import { fixEyebrow } from './_lib/eyebrow.js';
+import { countryLabel, sectorLabel } from './_lib/geo-i18n.js';
 import { keyQuestionsHtml, keyPointsHtml, reportCompaniesHtml, transcriptCompaniesHtml } from './_lib/geo-slots.js';
 import { loadTranscript, splitFree, sourcesFor, sb as sbT } from './_lib/transcripts.js';
+import { getConfig } from './_lib/config.js';
+import { transcriptPriceOf } from './_lib/pricing.js';
 import {
   BASE, LOCALES, esc, loadTemplate, fillTemplate, send, crumbJson, titleCase, plain,
 } from './_lib/ssr.js';
@@ -80,7 +83,7 @@ async function renderTranscript(req, res, loc, slug) {
   if (!found) return null;
   const { base, tr } = found;
   const served = found.locale;                                   // the language of the text on the page
-  const { free, toc } = await splitFree(tr.sections || []);
+  const { free, toc, lockedTurns } = await splitFree(tr.sections || []);
   const texts = (tr.summary || []).concat(free.flatMap((s) => s.turns.map((t) => t.text)));
   const sources = sourcesFor(tr.sources, texts);
 
@@ -106,7 +109,24 @@ async function renderTranscript(req, res, loc, slug) {
     return `<section class="tv-sec" id="s${i + 1}"><h3><span class="no">${String(i + 1).padStart(2, '0')}</span>${esc(s.title)}</h3>${turns}</section>`;
   }).join('');
 
-  const tocHtml = toc.map((t, i) => `<li><a href="#s${i + 1}"><span>${esc(t.title)}</span></a></li>`).join('');
+  // Locked sections stay in the contents, greyed with a lock, and point at the lock box (a fully locked section has no anchor of its own).
+  const LOCK = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
+  const tocHtml = toc.map((t, i) => `<li><a href="#${t.locked && i >= free.length ? 'tv-locked' : 's' + (i + 1)}"${t.locked ? ' class="locked"' : ''}><span>${esc(t.title)}</span>${t.locked ? `<span class="lk">${LOCK}</span>` : ''}</a></li>`).join('');
+  // The box that says what is hidden: an email form while transcripts are not on sale, the price when they are
+  // (transcript-view.js draws the buy button itself and replaces this box).
+  const lockedNos = toc.map((t, i) => (t.locked ? String(i + 1).padStart(2, '0') : '')).filter(Boolean);
+  const lockedLabel = lockedNos.length < 2 ? `Section ${lockedNos[0] || ''}` : `Sections ${lockedNos[0]}–${lockedNos[lockedNos.length - 1]}`;
+  const onSale = lockedTurns > 0 && await getConfig('checkout.transcript_enabled').catch(() => false);
+  const lockBox = !lockedTurns ? '' :
+    `<div class="tv-locked tv-locked-static" id="tv-locked"><div class="tv-lock-card">` + LOCK +
+      '<h3>Read the full interview</h3>' +
+      (onSale
+        ? `<p>${lockedLabel} are included in the full transcript, $${transcriptPriceOf(base)}. Turn on JavaScript to buy it on this page.</p>`
+        : `<p>${lockedLabel} open when transcripts go on sale. Leave your email and we will tell you.</p>` +
+          `<form class="tv-wl" data-slug="${esc(base.slug)}" novalidate><input type="text" name="hp" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">` +
+          '<label class="sr-only" for="tv-wl-email">Email</label><input type="email" id="tv-wl-email" name="email" placeholder="you@company.com" autocomplete="email" required>' +
+          '<button class="r-btn r-btn-primary" type="submit">Tell me</button><p class="tv-wl-msg" role="status"></p></form>') +
+    '</div></div>';
   const refs = order.filter((t) => sources[t]).map((t) => {
     const s = sources[t];
     const link = s.url ? ` · <a href="${esc(s.url)}" target="_blank" rel="noopener">link</a>` : '';
@@ -121,10 +141,10 @@ async function renderTranscript(req, res, loc, slug) {
       '</aside><div>' +
         `<div class="tv-head"><div class="tv-kicker">${esc(base.interview_type)} · Expert interview</div><h1>${esc(tr.title)}</h1>` +
           `<dl class="tv-meta"><div><dt>Format</dt><dd>${esc(base.format)}</dd></div><div><dt>As of</dt><dd>${esc(tr.as_of)}</dd></div><div><dt>Market</dt><dd>${esc(base.market)}</dd></div><div><dt>Industry</dt><dd>${esc(base.industry)}</dd></div><div><dt>Length</dt><dd>${esc(tr.length_label || '')}</dd></div></dl>` +
-          `<div class="tv-tags">${(tr.companies || []).map((c) => `<span class="tv-tag">${esc(c)}</span>`).join('')}</div>` +
+          ((tr.companies || []).length ? `<div class="tv-tags"><span class="tv-tags-label">Sources cited:</span>${tr.companies.map((c) => `<span class="tv-tag">${esc(c)}</span>`).join('')}</div>` : '') +
           `<div class="tv-note"><b>${esc(base.format)}.</b> ${esc(tr.basis)}</div></div>` +
         `<div class="tv-block"><h2>Summary</h2><ul class="tv-summary">${(tr.summary || []).map((s) => `<li>${chips(s)}</li>`).join('')}</ul></div>` +
-        `<div class="tv-block"><h2>Transcript</h2>${secHtml}</div>` +
+        `<div class="tv-block"><h2>Transcript</h2>${secHtml}</div>` + lockBox +
         `<div class="tv-block"><h2>Sources and basis</h2><ol class="tv-refs">${refs}</ol></div>` +
       '</div></div><!--/SSR-->';
 
@@ -258,11 +278,13 @@ async function renderReport(req, res, loc, slug) {
     ? `<p>${esc(tr.abstract)}</p>`
     : (lede ? `<p><strong>${esc(lede)}</strong></p>` : '') + (Array.isArray(pv.paragraphs) ? pv.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('') : '');
   const glossary = (Array.isArray(tr.glossary_json) ? tr.glossary_json : []).filter((g) => g && g.term);
-  const eyebrow = fixEyebrow(tr.eyebrow, base.analysis) || [titleCase(base.country), base.industry, base.year].filter(Boolean).join(' · ');
+  const mkt = countryLabel(base.country, served) || titleCase(base.country);
+  const ind = sectorLabel(base.industry_code, served) || base.industry;
+  const eyebrow = fixEyebrow(tr.eyebrow, base.analysis) || [mkt, ind, base.year].filter(Boolean).join(' · ');
   const published = dateOf(tr.published_at || base.published_at);
 
   const content = '<!--SSR--><div class="r-band"><div class="r-container" style="padding-block:14px 0">' +
-    `<nav class="r-crumbs" aria-label="Breadcrumb"><a href="/${served}/library">${esc(t.library)}</a>${base.country ? `<span class="sep">›</span><a href="/${served}/library?country=${encodeURIComponent(String(base.country).toLowerCase())}">${esc(titleCase(base.country))}</a>` : ''}${base.industry ? `<span class="sep">›</span><a href="/${served}/library?industry=${encodeURIComponent(String(base.industry).toLowerCase())}">${esc(base.industry)}</a>` : ''}</nav></div></div>` +
+    `<nav class="r-crumbs" aria-label="Breadcrumb"><a href="/${served}/library">${esc(t.library)}</a>${base.country ? `<span class="sep">›</span><a href="/${served}/library?country=${encodeURIComponent(String(base.country).toLowerCase())}">${esc(mkt)}</a>` : ''}${base.industry ? `<span class="sep">›</span><a href="/${served}/library?industry=${encodeURIComponent(String(base.industry).toLowerCase())}">${esc(ind)}</a>` : ''}</nav></div></div>` +
     // .rd is a 3-column grid (rail | main | buy box): keep the same columns as the client render so the text does not
     // land in the 220px rail and jump when the script re-renders (QC 2026-12-16); the empty aside holds the buy box's place.
     '<div class="r-container"><div class="rd"><div class="rd-pad" aria-hidden="true"></div><article class="rd-main">' +
@@ -275,8 +297,8 @@ async function renderReport(req, res, loc, slug) {
         (base.pages ? `<dt>${esc(t.pages)}</dt><dd>${esc(base.pages)}</dd>` : '') +
         `<dt>${esc(t.format)}</dt><dd>PDF</dd>` +
         (base.code ? `<dt>${esc(t.code)}</dt><dd>${esc(base.code)}</dd>` : '') +
-        (base.country ? `<dt>${esc(t.market)}</dt><dd>${esc(titleCase(base.country))}</dd>` : '') +
-        (base.industry ? `<dt>${esc(t.industry)}</dt><dd>${esc(base.industry)}</dd>` : '') +
+        (base.country ? `<dt>${esc(t.market)}</dt><dd>${esc(mkt)}</dd>` : '') +
+        (base.industry ? `<dt>${esc(t.industry)}</dt><dd>${esc(ind)}</dd>` : '') +
         (base.year ? `<dt>${esc(t.year)}</dt><dd>${esc(base.year)}</dd>` : '') +
       '</dl></section>' +
       (toc.length ? `<section class="rd-sec" id="contents"><h2 class="rd-sec-h">${esc(t.contents(toc.length))}</h2><ol class="rd-contents">${toc.map((r) => `<li><span class="num">${esc(r.num || '')}</span> ${esc(r.name)}</li>`).join('')}</ol></section>` : '') +
@@ -305,7 +327,7 @@ async function renderReport(req, res, loc, slug) {
     hreflang: have.map((l) => ({ locale: l, url: `${BASE}/${l}/reports/${base.slug}` })),
     xDefault: `${BASE}/en/reports/${base.slug}`, ld, content,
     aud: { page_type: 'report', country: base.country, segment: base.market_map_segment, analysis: base.analysis },
-    slots: { KQ: await keyQuestionsHtml(base.slug, served).catch(() => ''), KB: await reportCompaniesHtml(base.slug, served, base).catch(() => '') },
+    slots: { KQ: await keyQuestionsHtml(base.slug, served, base.published_at).catch(() => ''), KB: await reportCompaniesHtml(base.slug, served, base).catch(() => '') },
   }));
   return true;
 }

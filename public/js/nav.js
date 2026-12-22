@@ -157,7 +157,7 @@
     </div>
     <div class="footer-bottom">
       <span data-i18n="footer.copyright">© 2026 KIRA RESEARCH</span>
-      <span data-i18n="footer.cities">HO CHI MINH CITY · SINGAPORE · BANGKOK</span>
+      <span data-i18n="footer.cities">HO CHI MINH CITY · SINGAPORE · BANGKOK · SEOUL · TOKYO</span>
     </div>
   </div>
 </footer>`;

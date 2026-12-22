@@ -788,7 +788,7 @@
           window.kiraCheckout.licenceHtml(d.price, locale) +
           (state.anyLocale ? '<p>' + escapeHtml(t('owned')) + ' (' + escapeHtml((state.ownedLocale || 'en').toUpperCase()) + ')</p>' : '') +
           '<button class="r-btn r-btn-primary r-btn-block" id="buy-btn">' + escapeHtml(t('accessTitle')) + R.icon('arrow') + '</button>' +
-          '<p class="small" style="margin-top:8px">' + escapeHtml(window.kiraCheckout.t('guestNote', locale)) + '</p>' + (window.kiraBuyCopy ? kiraBuyCopy.block('report', { pages: d.pages, exhibits: d.exhibits }) + kiraBuyCopy.why({ hasExhibits: !!d.exhibits }) : '') + incl + subBox + '</div>';
+          '<p class="small" style="margin-top:8px" data-co-t="guestNote" data-co-loc="' + locale + '">' + escapeHtml(window.kiraCheckout.t('guestNote', locale)) + '</p>' + (window.kiraBuyCopy ? kiraBuyCopy.block('report', { pages: d.pages, exhibits: d.exhibits }) + kiraBuyCopy.why({ hasExhibits: !!d.exhibits }) : '') + incl + subBox + '</div>';
       }
       // Buying is switched off: show the real price and take the email right here (sent with the report code).
       return '<div class="rd-box rd-access"><h3>' + escapeHtml(t('accessTitle')) + '</h3>' +
@@ -828,18 +828,19 @@
       const owns = !!purchaseState.purchased;
       d.toc = normToc(d.toc);
       curToc = owns ? null : d.toc;
+      const indL = (locale !== 'en' && d.sector) ? R.t('sector_' + d.sector) : d.industry;   // no translated industry names yet: show the sector
       const crumbs = '<nav class="r-crumbs" aria-label="Breadcrumb">' +
         '<a href="/' + locale + '/library">' + escapeHtml(t('library')) + '</a>' +
         (d.country ? '<span class="sep">›</span><a href="/' + locale + '/library?country=' + encodeURIComponent(d.country.toLowerCase()) + '">' + escapeHtml(R.country(d.country)) + '</a>' : '') +
-        (d.industry ? '<span class="sep">›</span><a href="/' + locale + '/library?industry=' + encodeURIComponent(d.industry.toLowerCase()) + '">' + escapeHtml(d.industry) + '</a>' : '') +   // the report's own industry, not its broader sector (QC 2026-12-16: "Technology & media" over a data-center report)
+        (d.industry ? '<span class="sep">›</span><a href="/' + locale + '/library?industry=' + encodeURIComponent(d.industry.toLowerCase()) + '">' + escapeHtml(indL) + '</a>' : '') +   // the report's own industry, not its broader sector (QC 2026-12-16: "Technology & media" over a data-center report)
       '</nav>';
-      const eyebrow = d.eyebrow || [R.country(d.country), d.industry].filter(Boolean).join(' · ');
+      const eyebrow = d.eyebrow || [R.country(d.country), indL].filter(Boolean).join(' · ');
 
       let banners = '';
       if (captureResult) {
         banners += captureResult.ok
           ? '<div class="rd-banner"><strong>Purchase complete.</strong> Your full report is unlocked below.' + (captureResult.guestEmail ? ' ' + escapeHtml(window.kiraCheckout.t('doneGuest', locale).replace('{email}', captureResult.guestEmail)) : '') + '</div>'
-          : '<div class="rd-banner warn"><strong>We could not finalise your purchase.</strong> Please retry, or email hello@kiraresearch.com with your PayPal receipt.</div>';
+          : '<div class="rd-banner warn">' + escapeHtml(window.kiraCheckout.t('failed', locale)) + '</div>';   // wording follows the payment provider
       } else if (paypalReturn === 'cancel') {
         window.kiraCheckout.cancelSeen('report');
         banners += '<div class="rd-banner warn">Checkout cancelled. Your card was not charged.</div>';
@@ -906,7 +907,7 @@
               (d.analysis ? '<dt>' + escapeHtml(t('analysis')) + '</dt><dd>' + escapeHtml(R.analysis(d.analysis)) + '</dd>' : '') +
             '</dl><h3 style="margin-top:16px">' + escapeHtml(t('language')) + '</h3>' + renderLangLinks(d.slug, locale, d.availableLocales || []) + '</div>' +
             '<div class="rd-box"><div class="rd-tags">' +
-              (d.industry ? '<a href="/' + locale + '/library?industry=' + encodeURIComponent(d.industry.toLowerCase()) + '">' + escapeHtml(d.industry) + '</a>' : '') +
+              (d.industry ? '<a href="/' + locale + '/library?industry=' + encodeURIComponent(d.industry.toLowerCase()) + '">' + escapeHtml(indL) + '</a>' : '') +
               (d.country ? '<a href="/' + locale + '/library?country=' + encodeURIComponent(d.country.toLowerCase()) + '">' + escapeHtml(R.country(d.country)) + '</a>' : '') +
             '</div></div>' +
             '<div class="rd-box"><h3>' + escapeHtml(t('citeThis')) + '</h3><p class="rd-cite">' + escapeHtml(citation) + '</p><div class="rd-share">' +

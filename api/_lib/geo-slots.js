@@ -16,7 +16,8 @@ import { answerBlock, claimItem, modelledNote } from './geo-html.js';
 import { T, countryName, companyDataHtml } from './geo-i18n.js';
 import { rankAnswers } from './geo-rank.js';
 
-const CSS = '<style>.geo-slot{padding-block:8px 48px;max-width:860px}.geo-slot h2{font-size:22px;margin:32px 0 12px}.geo-slot h3{font-size:17px;line-height:1.35;margin:20px 0 6px}.geo-slot p{margin:0 0 6px;line-height:1.6}.geo-slot .geo-src,.geo-slot .geo-basis{color:var(--muted);font-size:13px}.geo-slot .geo-basis{display:block}.geo-slot .geo-claims{list-style:none;padding:0}.geo-slot .geo-claims li{margin:0 0 14px;line-height:1.6}</style>';
+const KQ_SHOW = 5;
+const CSS = '<style>.kq-item,.kq-more{border-bottom:1px solid var(--border,#e5e7eb)}.kq-item>summary,.kq-more>summary{cursor:pointer;padding:12px 0;font-weight:600;line-height:1.4}.kq-more>summary{color:var(--primary,#1d4ed8)}.kq-item>p{margin:0 0 8px}.geo-slot{padding-block:8px 48px;max-width:860px}.geo-slot h2{font-size:22px;margin:32px 0 12px}.geo-slot h3{font-size:17px;line-height:1.35;margin:20px 0 6px}.geo-slot p{margin:0 0 6px;line-height:1.6}.geo-slot .geo-src,.geo-slot .geo-basis{color:var(--muted);font-size:13px}.geo-slot .geo-basis{display:block}.geo-slot .geo-claims{list-style:none;padding:0}.geo-slot .geo-claims li{margin:0 0 14px;line-height:1.6}</style>';
 
 // Language of the block: the page's own when its rows are translated, else English.
 const pickLang = (loc, items, fn) => {
@@ -24,13 +25,20 @@ const pickLang = (loc, items, fn) => {
   return tr.length ? { vl: loc, rows: tr } : { vl: 'en', rows: items };
 };
 
-export async function keyQuestionsHtml(slug, loc = 'en') {
+export async function keyQuestionsHtml(slug, loc = 'en', reportDate = null) {
   const answers = await answersForDoc(slug, 15);
   if (!answers.length) return '';
   const { vl, rows } = pickLang(loc, answers, ansLoc);
   const L = T[vl];
   const titles = await docTitles([slug], vl);
-  const body = rankAnswers(rows).map((a) => answerBlock(a, titles, L, vl)).join('');
+  titles.reports.delete(slug);   // no link from a report's own page back to itself
+  // An answer drawn from this report carries the report's own date, not the date its row was last touched.
+  const dated = rows.map((a) => (reportDate && a.source_ref && a.source_ref.slug === slug ? { ...a, updated_at: reportDate } : a));
+  // Accordion: each question is a <details>; the first KQ_SHOW are listed, the rest sit in one more <details>.
+  // Everything stays in the HTML (FAQ JSON-LD and crawlers see all of it); only the visible list is shorter.
+  const items = rankAnswers(dated).map((a) => `<details class="kq-item"><summary>${esc(a.question)}</summary>${answerBlock(a, titles, L, vl, 'span').replace(/^<span>.*?<\/span>/, '')}</details>`);
+  const body = items.slice(0, KQ_SHOW).join('') +
+    (items.length > KQ_SHOW ? `<details class="kq-more"><summary>${esc(L.showAll(items.length))}</summary>${items.slice(KQ_SHOW).join('')}</details>` : '');
 
   // "More on <segment> in <country>": only for a hub with enough answers in that language.
   let more = '';

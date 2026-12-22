@@ -11,6 +11,9 @@
 //       &stage=XPL|ENT|XPN          (optional; investor stage — explore / enter / expand)
 //       &analysis=market_assessment (optional; analysis type = tax_competencies.key, migration 056)
 //       &type=D|S                   (optional; report type — deep report / snapshot)
+//       &with=interviews            (optional; the library page: expert transcripts join the published list,
+//                                    merged by the same sort; see api/_lib/interviews.js. Adds facets.products)
+//       &product=report|interview   (optional, with=interviews only; product type)
 //       &q=VN-FSV | coffee chain    (optional; report-code prefix, or text in
 //                                    slug / segment / industry — see
 //                                    skills/kira-research-report/docs/naming_convention.md)
@@ -35,6 +38,7 @@ import { coverUrls } from './_lib/cover.js';
 import { cardText } from './_lib/lede.js';
 import { SECTORS, sectorOf } from './_lib/sectors.js';
 import { soonRows, soonFacets } from './_lib/soon.js';
+import { interviewRows, filterInterviews, COMPARE } from './_lib/interviews.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -105,7 +109,11 @@ export default async function handler(req, res) {
   const analysisIn = clean(url.searchParams.get('analysis'));
   const analysis = ANALYSIS_RE.test(analysisIn) ? analysisIn : '';
   const q        = (url.searchParams.get('q') || '').trim().slice(0, 60);
-  const sort     = SORTS[url.searchParams.get('sort')] || SORTS.recent;
+  const sortKey  = Object.prototype.hasOwnProperty.call(SORTS, url.searchParams.get('sort')) ? url.searchParams.get('sort') : 'recent';
+  const sort     = SORTS[sortKey];
+  const withInterviews = url.searchParams.get('with') === 'interviews';
+  const productIn = clean(url.searchParams.get('product'));
+  const product  = withInterviews && (productIn === 'report' || productIn === 'interview') ? productIn : '';
   const limit    = int(url.searchParams.get('limit'),  24, 96);
   const offset   = int(url.searchParams.get('offset'),  0, 9600);
   const statusIn = clean(url.searchParams.get('status'));
@@ -137,19 +145,27 @@ export default async function handler(req, res) {
       if (ors.length) { qCond = `or=(${ors.join(',')})`; where.push(qCond); }
     }
 
+    // Interviews in the list: both kinds share one sort, so read reports from the top and cut the page after merging.
+    const yearSel = /^\d{4}$/.test(year || '') ? year : '';
+    const allInterviews = withInterviews ? await interviewRows(locale) : [];
+    const interviews = status !== 'soon' && product !== 'report'
+      ? filterInterviews(allInterviews, { country, industry, sector, year: yearSel, stage, analysis, type, q }) : [];
+    const mixed = interviews.length > 0;
+    const skipReports = product === 'interview';
+
     const baseQs =
       where.join('&') +
       `&order=${sort}` +
-      `&limit=${limit}` +
-      `&offset=${offset}` +
+      `&limit=${mixed ? offset + limit : limit}` +
+      `&offset=${mixed ? 0 : offset}` +
       `&select=id,code,slug,country,industry,industry_code,year,pages,price,stage,analysis,report_type,superseded_by,published_at,cover_url,cover_thumb_url`;
 
     // PostgREST answers 416 when the offset is past the last row, which happens when the page lies
     // wholly in the coming-soon part of the list: count first and skip the query then.
     let reports = [], total = 0;
-    if (status !== 'soon') {
-      if (offset > 0) total = (await sb(`living_reports?${where.join('&')}&select=id&limit=1`)).total;
-      if (offset === 0 || offset < total) ({ rows: reports, total } = await sb(`living_reports?${baseQs}`));
+    if (status !== 'soon' && !skipReports) {
+      if (offset > 0 && !mixed) total = (await sb(`living_reports?${where.join('&')}&select=id&limit=1`)).total;
+      if (mixed || offset === 0 || offset < total) ({ rows: reports, total } = await sb(`living_reports?${baseQs}`));
     }
 
     // ── 2) Fetch matching translations in a single in() query ───
@@ -212,9 +228,15 @@ export default async function handler(req, res) {
       };
     });
 
+    if (mixed) {
+      const merged = items.concat(interviews).sort(COMPARE[sortKey]).slice(offset, offset + limit);
+      items.length = 0; items.push(...merged);
+      total += interviews.length;
+    }
+
     // ── 3b) Coming-soon topics fill the rest of the page, after every published report ──
     let soonTotal = 0;
-    if (status !== 'published') {
+    if (status !== 'published' && !skipReports) {
       const pubTotal = status === 'all' ? total : 0;
       const room = limit - items.length;   // free places on this page after the published rows
       const soon = await soonRows({
@@ -236,9 +258,14 @@ export default async function handler(req, res) {
       year: r.year ? String(r.year) : '', stage: r.stage || '', analysis: r.analysis || '', type: kindOf(r.pages, r.report_type) || ''
     }));
     const soonAll = withSoon ? await soonFacets(q) : [];
-    const sel = { country, industry, sector, year: /^\d{4}$/.test(year || '') ? year : '', stage, analysis, type };
+    const interviewFacets = status === 'soon' ? [] : filterInterviews(allInterviews, { q }).map(r => ({
+      country: String(r.country || '').toLowerCase(), industry: String(r.industry || '').toLowerCase(), sector: '',
+      year: r.year ? String(r.year) : '', stage: '', analysis: '', type: '', product: 'interview'
+    }));
+    const sel = { country, industry, sector, year: yearSel, stage, analysis, type, product };
     const fits = (r, soon, skip) => Object.keys(sel).every(k => {
       if (k === skip || !sel[k]) return true;
+      if (k === 'product') return (r.product || 'report') === sel.product;
       if (k === 'industry') return soon ? r.industry.includes(sel.industry) : r.industry === sel.industry;   // same matching as the lists
       return r[k] === sel[k];
     });
@@ -249,9 +276,15 @@ export default async function handler(req, res) {
       const out = facets[g], bump = r => { if (r[k]) out[r[k]] = (out[r[k]] || 0) + 1; };
       if (inPub) pubRows.forEach(r => { if (fits(r, false, k)) bump(r); });
       if (inSoon) soonAll.forEach(r => { if (fits(r, true, k)) bump(r); });
+      interviewFacets.forEach(r => { if (fits(r, false, k)) bump(r); });
     });
+    if (withInterviews) {
+      const reportRows = (inPub ? pubRows.filter(r => fits(r, false, 'product')).length : 0) + (inSoon ? soonAll.filter(r => fits(r, true, 'product')).length : 0);
+      facets.products = { report: reportRows, interview: interviewFacets.filter(r => fits(r, false, 'product')).length };
+    }
     // The status group shows both kinds under the other filters.
-    facets.totalPublished = pubRows.filter(r => fits(r, false, '')).length;
+    facets.totalPublished = pubRows.filter(r => fits(r, false, '')).length +
+      filterInterviews(allInterviews, { q }).map(r => ({ country: String(r.country || '').toLowerCase(), industry: String(r.industry || '').toLowerCase(), year: r.year ? String(r.year) : '', sector: '', stage: '', analysis: '', type: '', product: 'interview' })).filter(r => fits(r, false, '')).length;
     if (withSoon) facets.totalSoon = soonAll.filter(r => fits(r, true, '')).length;
 
     res.status(200).json({ items, total: total + soonTotal, publishedTotal: total, limit, offset, facets, locale });
