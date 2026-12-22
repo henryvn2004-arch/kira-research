@@ -439,7 +439,7 @@
     try {
       const session = (await window.db.auth.getSession()).data.session;
       if (!session) { renderGate(); throw new Error('halt'); }
-      const r = await fetch('/api/library-my-purchases', {
+      const r = await fetch('/api/library-my-purchases?locale=ko', {
         headers: { 'Authorization': 'Bearer ' + session.access_token }
       });
       if (r.status === 401) { renderGate(); throw new Error('halt'); }
@@ -571,7 +571,7 @@
 
     function renderList(items, email, memberSince) {
       const cardsHtml = items.map(it => {
-        const meta = [it.industry, it.year].filter(Boolean).join(' · ').toUpperCase();
+        const meta = [it.industryLabel || it.industry, it.year].filter(Boolean).join(' · ').toUpperCase();
         const country = (it.country || '').toUpperCase();
         const localeChip = (it.locale || 'en').toUpperCase();
         const reportUrl = '/' + locale + '/reports/' + escAttr(it.slug);

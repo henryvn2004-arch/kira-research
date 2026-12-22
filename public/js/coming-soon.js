@@ -177,7 +177,7 @@
 
   function page(root, t) {
     const done = t.state === 'scoping' ? 1 : t.state === 'approved' ? 2 : 3;
-    const chips = [t.country, t.industry, t.competency, t.year].filter(Boolean);
+    const chips = [t.country, t.industryLabel || t.industry, t.competency, t.year].filter(Boolean);
     document.title = t.title + ' — KIRA RESEARCH';
     seoMeta(t);
     const cv = coverIdx(t.slug);
@@ -218,7 +218,7 @@
       items.map(t =>
         '<a class="cs-row" href="/' + L + '/reports/' + encodeURIComponent(t.slug) + '">' +
           '<span class="cs-tag">' + esc(s('soonTag')) + '</span><b>' + esc(t.title) + '</b>' +
-          '<span class="cs-meta">' + esc([t.country, t.industry, t.year].filter(Boolean).join(' · ')) + '</span></a>').join('') +
+          '<span class="cs-meta">' + esc([t.country, t.industryLabel || t.industry, t.year].filter(Boolean).join(' · ')) + '</span></a>').join('') +
       '</div>';
   }
 

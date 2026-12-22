@@ -8,6 +8,7 @@
 
 import { activeSubscription } from './subscription.js';
 import { getConfig } from './config.js';
+import { industryLabel } from './industry-i18n.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -56,6 +57,7 @@ export function meta({ base, tr, locale, isFallback }) {
     country_code: base.country_code,
     market: base.market,
     industry: base.industry,
+    industryLabel: industryLabel(base.industry, locale),   // JA/KO/ZH display name, else null
     expert_group: base.expert_group,
     format: base.format,
     published_at: base.published_at,

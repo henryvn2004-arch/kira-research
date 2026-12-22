@@ -281,7 +281,7 @@
     try {
       const r = await fetch('/api/topic-search', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ q: state.q, unmet: empty && firstTime(state.q.toLowerCase()) })
+        body: JSON.stringify({ q: state.q, unmet: empty && firstTime(state.q.toLowerCase()), locale })
       });
       if (r.ok) items = (await r.json()).items || [];
     } catch (_e) { /* the library list stays usable without it */ }

@@ -19,7 +19,7 @@
   function build(box, opts) {
     var country = slug(opts.country), industry = slug(opts.industry);
     if (!country) return;
-    var who = nice(country) + (industry ? ' · ' + nice(industry) : '');
+    var who = nice(country) + (industry ? ' · ' + (opts.industryLabel || nice(industry)) : '');   // label is display only; the English slug is what is sent
     box.innerHTML = '<div style="border:1px solid var(--border,#ddd);border-radius:10px;padding:18px 20px;margin:28px 0;background:var(--surface,transparent)">' +
       '<h3 style="margin:0 0 6px;font-size:16px">' + esc(T.h.replace('{w}', who)) + '</h3>' +
       '<p style="margin:0 0 12px;font-size:13px;line-height:1.5;color:var(--muted,#666)">' + esc(T.p) + '</p>' +

@@ -11,6 +11,7 @@
 
 import { coverUrls, insightCoverUrls } from './_lib/cover.js';
 import { cardText, cleanLede } from './_lib/lede.js';
+import { industryLabel } from './_lib/industry-i18n.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -141,7 +142,7 @@ export default async function handler(req, res) {
         return {
           slug:     r.slug,
           country:  r.country,
-          industry: r.industry,
+          industry: industryLabel(r.industry, locale) || r.industry,
           year:     r.year,
           price:    r.price,
           pages:    r.pages || null,
