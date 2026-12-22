@@ -20,6 +20,7 @@ const exOf = (tr) => cleanLede(tr.excerpt);
 import { plannedOf } from './_lib/planned.js';
 import { logGeoHit } from './_lib/geo-hits.js';
 import { fixEyebrow } from './_lib/eyebrow.js';
+import { countryLabel, sectorLabel } from './_lib/geo-i18n.js';
 import { keyQuestionsHtml, keyPointsHtml, reportCompaniesHtml, transcriptCompaniesHtml } from './_lib/geo-slots.js';
 import { loadTranscript, splitFree, sourcesFor, sb as sbT } from './_lib/transcripts.js';
 import { getConfig } from './_lib/config.js';
@@ -277,11 +278,13 @@ async function renderReport(req, res, loc, slug) {
     ? `<p>${esc(tr.abstract)}</p>`
     : (lede ? `<p><strong>${esc(lede)}</strong></p>` : '') + (Array.isArray(pv.paragraphs) ? pv.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('') : '');
   const glossary = (Array.isArray(tr.glossary_json) ? tr.glossary_json : []).filter((g) => g && g.term);
-  const eyebrow = fixEyebrow(tr.eyebrow, base.analysis) || [titleCase(base.country), base.industry, base.year].filter(Boolean).join(' · ');
+  const mkt = countryLabel(base.country, served) || titleCase(base.country);
+  const ind = sectorLabel(base.industry_code, served) || base.industry;
+  const eyebrow = fixEyebrow(tr.eyebrow, base.analysis) || [mkt, ind, base.year].filter(Boolean).join(' · ');
   const published = dateOf(tr.published_at || base.published_at);
 
   const content = '<!--SSR--><div class="r-band"><div class="r-container" style="padding-block:14px 0">' +
-    `<nav class="r-crumbs" aria-label="Breadcrumb"><a href="/${served}/library">${esc(t.library)}</a>${base.country ? `<span class="sep">›</span><a href="/${served}/library?country=${encodeURIComponent(String(base.country).toLowerCase())}">${esc(titleCase(base.country))}</a>` : ''}${base.industry ? `<span class="sep">›</span><a href="/${served}/library?industry=${encodeURIComponent(String(base.industry).toLowerCase())}">${esc(base.industry)}</a>` : ''}</nav></div></div>` +
+    `<nav class="r-crumbs" aria-label="Breadcrumb"><a href="/${served}/library">${esc(t.library)}</a>${base.country ? `<span class="sep">›</span><a href="/${served}/library?country=${encodeURIComponent(String(base.country).toLowerCase())}">${esc(mkt)}</a>` : ''}${base.industry ? `<span class="sep">›</span><a href="/${served}/library?industry=${encodeURIComponent(String(base.industry).toLowerCase())}">${esc(ind)}</a>` : ''}</nav></div></div>` +
     // .rd is a 3-column grid (rail | main | buy box): keep the same columns as the client render so the text does not
     // land in the 220px rail and jump when the script re-renders (QC 2026-12-16); the empty aside holds the buy box's place.
     '<div class="r-container"><div class="rd"><div class="rd-pad" aria-hidden="true"></div><article class="rd-main">' +
@@ -294,8 +297,8 @@ async function renderReport(req, res, loc, slug) {
         (base.pages ? `<dt>${esc(t.pages)}</dt><dd>${esc(base.pages)}</dd>` : '') +
         `<dt>${esc(t.format)}</dt><dd>PDF</dd>` +
         (base.code ? `<dt>${esc(t.code)}</dt><dd>${esc(base.code)}</dd>` : '') +
-        (base.country ? `<dt>${esc(t.market)}</dt><dd>${esc(titleCase(base.country))}</dd>` : '') +
-        (base.industry ? `<dt>${esc(t.industry)}</dt><dd>${esc(base.industry)}</dd>` : '') +
+        (base.country ? `<dt>${esc(t.market)}</dt><dd>${esc(mkt)}</dd>` : '') +
+        (base.industry ? `<dt>${esc(t.industry)}</dt><dd>${esc(ind)}</dd>` : '') +
         (base.year ? `<dt>${esc(t.year)}</dt><dd>${esc(base.year)}</dd>` : '') +
       '</dl></section>' +
       (toc.length ? `<section class="rd-sec" id="contents"><h2 class="rd-sec-h">${esc(t.contents(toc.length))}</h2><ol class="rd-contents">${toc.map((r) => `<li><span class="num">${esc(r.num || '')}</span> ${esc(r.name)}</li>`).join('')}</ol></section>` : '') +
@@ -324,7 +327,7 @@ async function renderReport(req, res, loc, slug) {
     hreflang: have.map((l) => ({ locale: l, url: `${BASE}/${l}/reports/${base.slug}` })),
     xDefault: `${BASE}/en/reports/${base.slug}`, ld, content,
     aud: { page_type: 'report', country: base.country, segment: base.market_map_segment, analysis: base.analysis },
-    slots: { KQ: await keyQuestionsHtml(base.slug, served).catch(() => ''), KB: await reportCompaniesHtml(base.slug, served, base).catch(() => '') },
+    slots: { KQ: await keyQuestionsHtml(base.slug, served, base.published_at).catch(() => ''), KB: await reportCompaniesHtml(base.slug, served, base).catch(() => '') },
   }));
   return true;
 }

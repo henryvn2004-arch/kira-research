@@ -1,4 +1,5 @@
 // ============================================================
+import { sectorOf } from './sectors.js';
 // KIRA RESEARCH — api/_lib/geo-i18n.js
 // Interface text of the GEO hubs / trade pages / key blocks in the four site languages. The Q&A and claim
 // text itself comes from kira_answers.i18n / field_claims.i18n (see geo.js lib: ansLoc / claimLoc).
@@ -31,6 +32,7 @@ const en = {
   dataLink: 'Economic statistics: economy, trade and investment →', dataCLink: (c) => `${c}: economic statistics (economy, trade, investment) →`,
   marketsH1: 'Market facts by country', marketsMeta: (n) => `Sourced answers and practitioner views on ${n} markets, grouped by industry. Every figure shows its year and source.`,
   countryH1: (c) => `${c}: market facts by industry`, countryMeta: (n) => `${n} industries with sourced answers from KIRA RESEARCH reports and field research.`, answersN: (n) => `${n} answers`, industriesN: (n) => (n === 1 ? "1 industry" : `${n} industries`),
+  showAll: (n) => `Show all ${n}`,
   keyQuestions: 'Key questions', keyPoints: 'Key points', companiesHere: 'Companies in this market',
   moreSeg: (s, c) => `More on ${s} in ${c}`, acrossAsia: (i, t) => `${i}: ${t.toLowerCase()} across Asia`,
   nfTitle: 'Page not found', nfBody: 'There is nothing published at this address.', nfBrowse: 'Browse the library',
@@ -65,6 +67,7 @@ const ja = {
   dataLink: '経済統計：経済・貿易・投資 →', dataCLink: (c) => `${c}：経済統計（経済・貿易・投資） →`,
   marketsH1: '国別の市場ファクト', marketsMeta: (n) => `${n} か国の市場について、出典付きの回答と現場の見解を業種別に整理。すべての数値に年と出典を示しています。`,
   countryH1: (c) => `${c}：業種別の市場ファクト`, countryMeta: (n) => `KIRA RESEARCH のレポートと現地調査に基づく出典付き回答のある ${n} 業種。`, answersN: (n) => `回答 ${n} 件`, industriesN: (n) => `${n} 業種`,
+  showAll: (n) => `${n}件すべて表示`,
   keyQuestions: '主要な問い', keyPoints: '要点', companiesHere: 'この市場の企業',
   moreSeg: (s, c) => `${c}の${s}についてさらに見る`, acrossAsia: (i, t) => `${i}：アジア各国の${t}`,
   nfTitle: 'ページが見つかりません', nfBody: 'このアドレスには公開されているページがありません。', nfBrowse: 'ライブラリを見る',
@@ -99,6 +102,7 @@ const ko = {
   dataLink: '경제 통계: 경제·무역·투자 →', dataCLink: (c) => `${c}: 경제 통계(경제·무역·투자) →`,
   marketsH1: '국가별 시장 팩트', marketsMeta: (n) => `${n}개국 시장에 대한 출처 포함 답변과 업계 의견을 산업별로 정리했습니다. 모든 수치에 연도와 출처를 표시합니다.`,
   countryH1: (c) => `${c}: 산업별 시장 팩트`, countryMeta: (n) => `KIRA RESEARCH 보고서와 현장 조사에 근거한 출처 포함 답변이 있는 ${n}개 산업.`, answersN: (n) => `답변 ${n}건`, industriesN: (n) => `${n}개 산업`,
+  showAll: (n) => `${n}개 모두 보기`,
   keyQuestions: '핵심 질문', keyPoints: '핵심 포인트', companiesHere: '이 시장의 기업',
   moreSeg: (s, c) => `${c} ${s} 더 보기`, acrossAsia: (i, t) => `${i}: 아시아 각국의 ${t}`,
   nfTitle: '페이지를 찾을 수 없습니다', nfBody: '이 주소에 게시된 페이지가 없습니다.', nfBrowse: '라이브러리 보기',
@@ -133,6 +137,7 @@ const zh = {
   dataLink: '经济统计：经济、贸易与投资 →', dataCLink: (c) => `${c}：经济统计（经济、贸易、投资） →`,
   marketsH1: '各国市场事实', marketsMeta: (n) => `${n} 个国家市场的带出处回答与业内观点，按行业整理。每个数字都标明年份和来源。`,
   countryH1: (c) => `${c}：分行业市场事实`, countryMeta: (n) => `${n} 个行业，回答均来自 KIRA RESEARCH 报告与实地调研并附出处。`, answersN: (n) => `${n} 条回答`, industriesN: (n) => `${n} 个行业`,
+  showAll: (n) => `显示全部 ${n} 条`,
   keyQuestions: '关键问题', keyPoints: '要点', companiesHere: '该市场的企业',
   moreSeg: (s, c) => `更多关于${c}${s}`, acrossAsia: (i, t) => `${i}：亚洲各国的${t}`,
   nfTitle: '找不到页面', nfBody: '此地址没有已发布的内容。', nfBrowse: '浏览资料库',
@@ -150,3 +155,13 @@ const COUNTRY = {
   zh: { VN: '越南', ID: '印度尼西亚', TH: '泰国', SG: '新加坡', MY: '马来西亚', PH: '菲律宾', JP: '日本', KR: '韩国', TW: '台湾', AU: '澳大利亚', NZ: '新西兰', MM: '缅甸', KH: '柬埔寨', LA: '老挝', BN: '文莱' },
 };
 export const countryName = (c, loc) => (COUNTRY[loc] && COUNTRY[loc][c.code]) || c.name;
+
+// Report pages: market by English name, industry by its sector (no translated industry names exist yet).
+const NAME_CODE = { vietnam: 'VN', indonesia: 'ID', thailand: 'TH', singapore: 'SG', malaysia: 'MY', philippines: 'PH', japan: 'JP', 'south korea': 'KR', korea: 'KR', taiwan: 'TW', australia: 'AU', 'new zealand': 'NZ', myanmar: 'MM', cambodia: 'KH', laos: 'LA', brunei: 'BN' };
+export const countryLabel = (name, loc) => (COUNTRY[loc] && COUNTRY[loc][NAME_CODE[String(name || '').toLowerCase().replace(/-/g, ' ')]]) || null;
+const SECTOR = {
+  ja: { food: '食品・農業', consumer: '消費財・小売', finance: '金融サービス', tech: 'テクノロジー・メディア', health: 'ヘルスケア', property: '不動産・建設', auto: '自動車・モビリティ', logistics: '運輸・物流', energy: 'エネルギー・資源', industrial: '製造業', travel: '観光・ホスピタリティ', services: '教育・専門サービス' },
+  ko: { food: '식품·농업', consumer: '소비재·유통', finance: '금융 서비스', tech: '기술·미디어', health: '헬스케어', property: '부동산·건설', auto: '자동차·모빌리티', logistics: '운송·물류', energy: '에너지·자원', industrial: '제조업', travel: '관광·숙박', services: '교육·전문 서비스' },
+  zh: { food: '食品与农业', consumer: '消费品与零售', finance: '金融服务', tech: '科技与传媒', health: '医疗健康', property: '房地产与建筑', auto: '汽车与出行', logistics: '运输与物流', energy: '能源与资源', industrial: '工业制造', travel: '旅游与酒店', services: '教育与专业服务' },
+};
+export const sectorLabel = (industryCode, loc) => (SECTOR[loc] && SECTOR[loc][sectorOf(industryCode)]) || null;
