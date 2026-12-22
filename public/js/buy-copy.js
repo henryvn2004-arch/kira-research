@@ -1,4 +1,4 @@
-// Text that goes next to every buy button (owner decisions 2026-11-27): why the item costs what it costs, the technical-only
+// Text that goes next to every buy button (owner decisions 2026-11-27): what the item includes, the technical-only
 // refund line, the EU/UK delivery line, and the short "why a report" block. EN / JA / KO / ZH.
 // Display only: it never touches a click handler. Pages call kiraBuyCopy.block(kind, data, opts) and put the HTML under the button.
 //   kind 'report'      data { pages, exhibits }          → "44 pages · 26 charts · EN/JA/KO/ZH"
@@ -11,7 +11,7 @@
   const S = {
     en: {
       pages: (n) => n + ' pages', charts: (n) => n + ' charts', langs: 'EN/JA/KO/ZH', excel: 'Excel file', every: 'every marked source',
-      read: (m) => 'about ' + m + ' min read', companies: (n) => n + ' companies', whyPrice: 'Why this price:',
+      read: (m) => 'about ' + m + ' min read', companies: (n) => n + ' companies', whyPrice: 'Included:',
       refund: 'Can’t open or download it? Full refund within 7 days.', refundLink: 'Refund terms',
       eu: 'Delivery starts immediately; by buying you agree this ends the 14-day withdrawal right (EU/UK).',
       whyHead: 'Why buy a report instead of asking a chatbot?',
@@ -22,7 +22,7 @@
     },
     ja: {
       pages: (n) => n + 'ページ', charts: (n) => '図表' + n + '点', langs: 'EN/JA/KO/ZH', excel: 'Excelファイル', every: '全出典付き',
-      read: (m) => '読了目安 約' + m + '分', companies: (n) => n + '社', whyPrice: '価格の理由：',
+      read: (m) => '読了目安 約' + m + '分', companies: (n) => n + '社', whyPrice: '内容：',
       refund: '開けない・ダウンロードできない場合は、7日以内に全額返金します。', refundLink: '返金について',
       eu: '購入と同時に提供を開始します。購入により、EU・英国における14日間の撤回権が終了することに同意したものとみなします。',
       whyHead: 'チャットボットではなく、なぜレポートを買うのか。',
@@ -33,7 +33,7 @@
     },
     ko: {
       pages: (n) => n + '페이지', charts: (n) => '도표 ' + n + '개', langs: 'EN/JA/KO/ZH', excel: 'Excel 파일', every: '모든 출처 표시',
-      read: (m) => '읽는 시간 약 ' + m + '분', companies: (n) => '기업 ' + n + '개', whyPrice: '가격의 이유:',
+      read: (m) => '읽는 시간 약 ' + m + '분', companies: (n) => '기업 ' + n + '개', whyPrice: '구성:',
       refund: '열거나 내려받을 수 없나요? 7일 이내 전액 환불해 드립니다.', refundLink: '환불 안내',
       eu: '구매 즉시 제공이 시작되며, 구매하시면 이로써 EU·영국의 14일 철회권이 종료됨에 동의하시게 됩니다.',
       whyHead: '챗봇 대신 보고서를 사는 이유.',
@@ -44,7 +44,7 @@
     },
     zh: {
       pages: (n) => n + '页', charts: (n) => n + '张图表', langs: 'EN/JA/KO/ZH', excel: 'Excel文件', every: '标明全部来源',
-      read: (m) => '阅读约' + m + '分钟', companies: (n) => n + '家企业', whyPrice: '价格说明：',
+      read: (m) => '阅读约' + m + '分钟', companies: (n) => n + '家企业', whyPrice: '包含内容：',
       refund: '无法打开或下载？7天内全额退款。', refundLink: '退款条款',
       eu: '购买后立即交付；购买即表示您同意由此终止欧盟/英国的14天撤销权。',
       whyHead: '为什么买报告，而不是问聊天机器人？',

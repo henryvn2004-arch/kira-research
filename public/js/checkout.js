@@ -24,45 +24,45 @@
     en: {
       waiverNeeded: 'Please tick the box to confirm that delivery starts immediately and ends the 14-day withdrawal right (EU/UK), then buy.',
       licHead: 'Licence', single: 'Single user', team: 'Team (up to 10 people, same company)', company: 'Company-wide',
-      guestNote: 'No account needed. After payment we create one from your PayPal email and send your receipt and a sign-in link.',
+      guestNote: 'No sign-up needed. Your receipt and a sign-in link go to your PayPal email.',
       finalising: 'Finalising your purchase…', dontClose: 'Please do not close this tab.',
       done: 'Purchase complete.', doneGuest: 'We emailed a sign-in link to {email} to keep this in My Library.',
       failed: 'We could not finish the purchase. If PayPal charged you, email hello@kiraresearch.com with the PayPal receipt and we will fix it.',
       startFail: 'Could not start checkout', network: 'Network error starting checkout. Please retry.', cancelled: 'Checkout cancelled. You were not charged.',
-      guestNoteP: 'No account needed. After payment we create one from the email you pay with and send your receipt and a sign-in link. Payments are processed by Paddle, our merchant of record.',
+      guestNoteP: 'No sign-up needed. Your receipt and a sign-in link go to the email you pay with. Payments are processed by Paddle, our merchant of record.',
       failedP: 'We could not finish the purchase. If you were charged, email hello@kiraresearch.com with your Paddle receipt and we will fix it.'
     },
     ja: {
       waiverNeeded: '購入前に、提供が直ちに始まり、EU・英国の14日間の撤回権が終了することへの同意欄にチェックを入れてください。',
       licHead: 'ライセンス', single: '個人利用(1名)', team: 'チーム(同一企業で最大10名)', company: '全社利用',
-      guestNote: 'アカウント登録は不要です。お支払い後、PayPalのメールアドレスでアカウントを作成し、領収書とサインイン用リンクをお送りします。',
+      guestNote: '事前の登録は不要です。領収書とサインイン用リンクは、PayPalのメールアドレスにお送りします。',
       finalising: 'ご購入を確定しています…', dontClose: 'このタブを閉じないでください。',
       done: 'ご購入ありがとうございます。', doneGuest: 'マイライブラリに保存するためのサインイン用リンクを {email} に送信しました。',
       failed: '購入を完了できませんでした。PayPalで請求済みの場合は、PayPalの領収書を添えて hello@kiraresearch.com までご連絡ください。',
       startFail: 'チェックアウトを開始できませんでした', network: '通信エラーが発生しました。もう一度お試しください。', cancelled: 'チェックアウトをキャンセルしました。請求は発生していません。',
-      guestNoteP: 'アカウント登録は不要です。お支払い後、ご入力のメールアドレスでアカウントを作成し、領収書とサインイン用リンクをお送りします。決済は販売代理店(Merchant of Record)のPaddleが処理します。',
+      guestNoteP: '事前の登録は不要です。領収書とサインイン用リンクは、お支払いに使うメールアドレスにお送りします。決済は販売代理店(Merchant of Record)のPaddleが処理します。',
       failedP: '購入を完了できませんでした。請求済みの場合は、Paddleの領収書を添えて hello@kiraresearch.com までご連絡ください。'
     },
     ko: {
       waiverNeeded: '구매 전에, 제공이 즉시 시작되며 EU·영국의 14일 철회권이 종료됨에 동의하는 칸에 체크해 주세요.',
       licHead: '라이선스', single: '개인 (1인)', team: '팀 (같은 회사 최대 10명)', company: '전사 라이선스',
-      guestNote: '계정이 필요 없습니다. 결제 후 PayPal 이메일로 계정을 만들고 영수증과 로그인 링크를 보내 드립니다.',
+      guestNote: '사전 가입이 필요 없습니다. 영수증과 로그인 링크는 PayPal 이메일로 보내 드립니다.',
       finalising: '구매를 마무리하는 중입니다…', dontClose: '이 탭을 닫지 마세요.',
       done: '구매가 완료되었습니다.', doneGuest: '내 라이브러리에 보관할 수 있도록 로그인 링크를 {email} (으)로 보냈습니다.',
       failed: '구매를 완료하지 못했습니다. PayPal에서 결제되었다면 PayPal 영수증과 함께 hello@kiraresearch.com 으로 문의해 주세요.',
       startFail: '결제를 시작하지 못했습니다', network: '네트워크 오류가 발생했습니다. 다시 시도해 주세요.', cancelled: '결제가 취소되었습니다. 요금은 청구되지 않았습니다.',
-      guestNoteP: '계정이 필요 없습니다. 결제 후 입력하신 이메일로 계정을 만들고 영수증과 로그인 링크를 보내 드립니다. 결제는 판매 대행사(Merchant of Record)인 Paddle이 처리합니다.',
+      guestNoteP: '사전 가입이 필요 없습니다. 영수증과 로그인 링크는 결제에 사용한 이메일로 보내 드립니다. 결제는 판매 대행사(Merchant of Record)인 Paddle이 처리합니다.',
       failedP: '구매를 완료하지 못했습니다. 결제되었다면 Paddle 영수증과 함께 hello@kiraresearch.com 으로 문의해 주세요.'
     },
     zh: {
       waiverNeeded: '购买前请勾选确认：交付立即开始，并由此终止欧盟/英国的14天撤销权。',
       licHead: '授权', single: '个人(1人)', team: '团队(同一公司最多10人)', company: '全公司授权',
-      guestNote: '无需注册账号。付款后,我们会用您的PayPal邮箱创建账号,并发送收据和登录链接。',
+      guestNote: '无需事先注册。收据和登录链接会发送到您的PayPal邮箱。',
       finalising: '正在确认您的购买…', dontClose: '请不要关闭此标签页。',
       done: '购买完成。', doneGuest: '我们已向 {email} 发送登录链接,用于将其保存在“我的资料库”。',
       failed: '未能完成购买。如果PayPal已扣款,请把PayPal收据发到 hello@kiraresearch.com,我们会处理。',
       startFail: '无法开始结账', network: '网络错误,请重试。', cancelled: '结账已取消,未产生扣款。',
-      guestNoteP: '无需注册账号。付款后,我们会用您付款时填写的邮箱创建账号,并发送收据和登录链接。付款由我们的销售代理商(Merchant of Record)Paddle处理。',
+      guestNoteP: '无需事先注册。收据和登录链接会发送到您付款时使用的邮箱。付款由我们的销售代理商(Merchant of Record)Paddle处理。',
       failedP: '未能完成购买。如果已扣款,请把Paddle收据发到 hello@kiraresearch.com,我们会处理。'
     }
   };
