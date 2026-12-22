@@ -67,7 +67,7 @@
     if (group === 'analysis') return R.analysis(value);
     if (group === 'product') return t('prod_' + value);
     if (group === 'country') return R.country(value);
-    if (group === 'industry') return R.sector(value);
+    if (group === 'industry') return (facets && facets.industryLabels && facets.industryLabels[value]) || R.sector(value);
     if (group === 'sector') return t('sector_' + value);
     return String(value);
   }
@@ -177,14 +177,14 @@
     return '<div class="cover-thumb">' +
       (c && c.slide ? '<img src="' + esc(c.slide) + '" alt="" loading="lazy" decoding="async" width="800" height="450" data-fallback="' + esc(c.wide) + '">'
          : c ? '<img src="' + esc(c.sm || c.thumb) + '" alt="" loading="lazy" decoding="async" width="228" height="304" data-fallback="' + esc(c.thumb) + '">'
-         : '<div class="ph"><b>KIRA</b><span>' + esc(R.country(it.country)) + ' ' + esc(R.sector(it.industry)) + '</span></div>') +
+         : '<div class="ph"><b>KIRA</b><span>' + esc(R.country(it.country)) + ' ' + esc(it.industryLabel || R.sector(it.industry)) + '</span></div>') +
       (isNew ? '<span class="tag-new">' + esc(t('newTag')) + '</span>' : '') +
     '</div>';
   }
   function rowHtml(it) {
     const isNew = it.published_at && (Date.now() - new Date(it.published_at).getTime()) < 30 * 864e5;
     const title = it.title || String(it.slug || '').replace(/-/g, ' ');
-    const chips = [it.industry ? R.sector(it.industry) : '', it.analysis ? R.analysis(it.analysis) : ''].filter(Boolean);
+    const chips = [it.industry ? it.industryLabel || R.sector(it.industry) : '', it.analysis ? R.analysis(it.analysis) : ''].filter(Boolean);
     const pages = it.pages ? '<span>' + ic('pages') + esc(t('nPages', it.pages)) + '</span>' : '';
     return '<a class="lrow' + (it.cover && it.cover.slide ? ' lrow-slide' : '') + '" href="/' + locale + '/reports/' + encodeURIComponent(it.slug) + '">' +
       coverHtml(it, isNew) +
@@ -205,11 +205,11 @@
   }
   // An expert transcript: the same row with its picture and a link to the transcript page.
   function interviewRowHtml(it) {
-    const chips = [t('prod_interview'), it.industry || ''].filter(Boolean);
+    const chips = [t('prod_interview'), it.industryLabel || it.industry || ''].filter(Boolean);
     return '<a class="lrow" href="/' + locale + '/experts/transcripts/' + encodeURIComponent(it.slug) + '">' +
       '<div class="cover-thumb xt-img">' + (it.thumb
         ? '<img src="' + esc(it.thumb) + '" alt="" loading="lazy" decoding="async" width="228" height="304">'
-        : '<div class="ph"><b>KIRA</b><span>' + esc(R.country(it.country)) + ' ' + esc(it.industry || '') + '</span></div>') + '</div>' +
+        : '<div class="ph"><b>KIRA</b><span>' + esc(R.country(it.country)) + ' ' + esc(it.industryLabel || it.industry || '') + '</span></div>') + '</div>' +
       '<div class="lrow-body">' +
         '<div class="lrow-chips">' + chips.map(c => '<span class="chip">' + esc(c) + '</span>').join('') + '</div>' +
         '<h3>' + esc(it.title) + '</h3>' +
@@ -222,9 +222,9 @@
   }
   // A topic still in the production queue: same row, a ribbon instead of a cover, "Get notified" instead of "View".
   function soonRowHtml(it) {
-    const chips = [it.industry || '', it.planned ? t('plannedTag') : ''].filter(Boolean);   // the "Coming soon" ribbon on the cover already says it
+    const chips = [it.industryLabel || it.industry || '', it.planned ? t('plannedTag') : ''].filter(Boolean);   // the "Coming soon" ribbon on the cover already says it
     return '<a class="lrow soonrow" href="/' + locale + '/reports/' + encodeURIComponent(it.slug) + '">' +
-      '<div class="cover-thumb soon"><div class="ph"><b>KIRA</b><span>' + esc(R.country(it.country)) + ' ' + esc(it.industry || '') + '</span></div><span class="ribbon">' + esc(t('soonTag')) + '</span></div>' +
+      '<div class="cover-thumb soon"><div class="ph"><b>KIRA</b><span>' + esc(R.country(it.country)) + ' ' + esc(it.industryLabel || it.industry || '') + '</span></div><span class="ribbon">' + esc(t('soonTag')) + '</span></div>' +
       '<div class="lrow-body">' +
         '<div class="lrow-chips">' + chips.map(c => '<span class="chip">' + esc(c) + '</span>').join('') + '</div>' +
         '<h3>' + esc(it.title) + '</h3>' +

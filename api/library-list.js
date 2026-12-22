@@ -39,6 +39,7 @@ import { cardText } from './_lib/lede.js';
 import { SECTORS, sectorOf } from './_lib/sectors.js';
 import { soonRows, soonFacets } from './_lib/soon.js';
 import { interviewRows, filterInterviews, COMPARE } from './_lib/interviews.js';
+import { industryLabel } from './_lib/industry-i18n.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -286,6 +287,10 @@ export default async function handler(req, res) {
     facets.totalPublished = pubRows.filter(r => fits(r, false, '')).length +
       filterInterviews(allInterviews, { q }).map(r => ({ country: String(r.country || '').toLowerCase(), industry: String(r.industry || '').toLowerCase(), year: r.year ? String(r.year) : '', sector: '', stage: '', analysis: '', type: '', product: 'interview' })).filter(r => fits(r, false, '')).length;
     if (withSoon) facets.totalSoon = soonAll.filter(r => fits(r, true, '')).length;
+
+    // Translated industry names (JA/KO/ZH) for the rows and the industry filter chip; values stay English.
+    items.forEach(it => { const l = industryLabel(it.industry, locale); if (l) it.industryLabel = l; });
+    facets.industryLabels = Object.fromEntries(Object.keys(facets.industries).map(k => [k, industryLabel(k, locale)]).filter(([, l]) => l));
 
     res.status(200).json({ items, total: total + soonTotal, publishedTotal: total, limit, offset, facets, locale });
   } catch (err) {

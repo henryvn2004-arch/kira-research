@@ -829,7 +829,7 @@
       const owns = !!purchaseState.purchased;
       d.toc = normToc(d.toc);
       curToc = owns ? null : d.toc;
-      const indL = (locale !== 'en' && d.sector) ? R.t('sector_' + d.sector) : d.industry;   // no translated industry names yet: show the sector
+      const indL = d.industryLabel || ((locale !== 'en' && d.sector) ? R.t('sector_' + d.sector) : d.industry);   // untranslated label: show the sector
       const crumbs = '<nav class="r-crumbs" aria-label="Breadcrumb">' +
         '<a href="/' + locale + '/library">' + escapeHtml(t('library')) + '</a>' +
         (d.country ? '<span class="sep">›</span><a href="/' + locale + '/library?country=' + encodeURIComponent(d.country.toLowerCase()) + '">' + escapeHtml(R.country(d.country)) + '</a>' : '') +

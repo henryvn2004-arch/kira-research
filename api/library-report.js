@@ -20,6 +20,7 @@ import { getConfig } from './_lib/config.js';
 import { REPORT_PRICE_DEFAULT, SUBSCRIPTION_MONTH_PRICE } from './_lib/pricing.js';
 import { packOpen, packFor } from './_lib/pack.js';
 import { kindOf } from './_lib/report-kind.js';
+import { industryLabel } from './_lib/industry-i18n.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -169,7 +170,7 @@ export default async function handler(req, res) {
           return {
             slug:      i.slug,
             country:   i.country,
-            industry:  i.industry,
+            industry:  industryLabel(i.industry, locale) || i.industry,
             title:     t.title,
             excerpt:   cardText(t.excerpt, 300),
             read_time: t.read_time,
@@ -236,7 +237,7 @@ export default async function handler(req, res) {
           return {
             slug:     r.slug,
             country:  r.country,
-            industry: r.industry,
+            industry: industryLabel(r.industry, locale) || r.industry,
             year:     r.year,
             price:    r.price || REPORT_PRICE_DEFAULT,
             title:    t.title,
@@ -281,6 +282,7 @@ export default async function handler(req, res) {
       status:         base.status || null,   // read by api/mcp.js (only published reports are shown to agents)
       country:        base.country || '',
       industry:       base.industry || '',
+      industryLabel:  industryLabel(base.industry, locale),   // JA/KO/ZH display name, else null
       year:           base.year || null,
       price:          base.price || REPORT_PRICE_DEFAULT,
       exhibits:       base.exhibits > 0 ? base.exhibits : null,   // chart count; also tells the page the report has exhibit data (Excel / PowerPoint)

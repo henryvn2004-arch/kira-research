@@ -48,7 +48,7 @@
     return '<a class="rcard" href="' + reportHref(it) + '">' +
       '<div class="img' + (it.cover && it.cover.slide ? ' slide' : '') + '">' + (it.cover ? R.slideImg(it.cover) : '') +
         (featured ? '<span class="home-pill">' + esc(t('newTag')) + '</span>' : '') + '</div>' +
-      '<div class="body"><div class="kick"><span>' + esc([R.country(it.country), it.sector ? t('sector_' + it.sector) : it.industry].filter(Boolean).join(' · ')) + '</span>' +
+      '<div class="body"><div class="kick"><span>' + esc([R.country(it.country), it.industryLabel || (it.sector ? t('sector_' + it.sector) : it.industry)].filter(Boolean).join(' · ')) + '</span>' +
         '<span class="d">' + esc(R.date(it.published_at)) + '</span></div>' +
         '<h3>' + esc(it.title || it.slug) + '</h3>' + (it.excerpt ? '<p>' + esc(it.excerpt) + '</p>' : '') +
         '<div class="foot"><span class="meta"><span>' + ic('doc') + esc(t(it.type || 'D')) + '</span>' +
