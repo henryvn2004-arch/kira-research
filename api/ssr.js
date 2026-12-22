@@ -21,6 +21,7 @@ import { plannedOf } from './_lib/planned.js';
 import { logGeoHit } from './_lib/geo-hits.js';
 import { fixEyebrow } from './_lib/eyebrow.js';
 import { countryLabel, sectorLabel } from './_lib/geo-i18n.js';
+import { industryLabel } from './_lib/industry-i18n.js';
 import { keyQuestionsHtml, keyPointsHtml, reportCompaniesHtml, transcriptCompaniesHtml } from './_lib/geo-slots.js';
 import { loadTranscript, splitFree, sourcesFor, sb as sbT } from './_lib/transcripts.js';
 import { getConfig } from './_lib/config.js';
@@ -279,7 +280,7 @@ async function renderReport(req, res, loc, slug) {
     : (lede ? `<p><strong>${esc(lede)}</strong></p>` : '') + (Array.isArray(pv.paragraphs) ? pv.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('') : '');
   const glossary = (Array.isArray(tr.glossary_json) ? tr.glossary_json : []).filter((g) => g && g.term);
   const mkt = countryLabel(base.country, served) || titleCase(base.country);
-  const ind = sectorLabel(base.industry_code, served) || base.industry;
+  const ind = industryLabel(base.industry, served) || sectorLabel(base.industry_code, served) || base.industry;
   const eyebrow = fixEyebrow(tr.eyebrow, base.analysis) || [mkt, ind, base.year].filter(Boolean).join(' · ');
   const published = dateOf(tr.published_at || base.published_at);
 
