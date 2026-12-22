@@ -39,6 +39,8 @@
 
 /* ── Library body ── */
 .lib2 { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 32px; padding-block: 28px 64px; align-items: start; }
+/* The lists are filled by JS: keep the footer below the fold meanwhile, so it does not jump (CLS). */
+#lib-app, #xt-app { min-height: 100vh; }
 .lib2-side { border: 1px solid var(--border); border-radius: var(--card-radius); background: #fff; }
 .lib2-side-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--border); }
 .lib2-side-head h2 { margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--text); font-weight: 700; }
@@ -181,7 +183,7 @@
 .rd-tabs a.on, .rd-tabs a:hover { color: var(--primary); border-bottom-color: var(--primary); }
 
 .rd-sec { margin-bottom: 40px; scroll-margin-top: 130px; }
-.rd-sec-h { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-family: 'Satoshi', var(--font-cjk, sans-serif), sans-serif; font-size: 22px; font-weight: 800; letter-spacing: -0.015em; }
+.rd-sec-h { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; font-family: 'Satoshi', var(--font-cjk, sans-serif), sans-serif; font-size: 22px; font-weight: 800; letter-spacing: -0.015em; }
 .rd-sec-h .ib { width: 32px; height: 32px; border-radius: 8px; background: #EEF4FF; color: var(--primary); display: grid; place-items: center; flex: none; }
 .rd-badge { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--primary); background: #EEF4FF; padding: 3px 9px; border-radius: 100px; margin-left: 4px; }
 .rd-note { font-size: 13px; color: var(--muted-dim); margin: -6px 0 14px; }
