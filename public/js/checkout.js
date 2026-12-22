@@ -75,7 +75,12 @@
   // payment provider have a Paddle variant under key + 'P'.
   var provider = 'paypal';
   try {
-    if (typeof fetch === 'function') fetch('/api/checkout-status').then(function (r) { return r.json(); }).then(function (j) { if (j && j.provider === 'paddle') provider = 'paddle'; }).catch(function () { /* keep paypal wording */ });
+    if (typeof fetch === 'function') fetch('/api/checkout-status').then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || j.provider !== 'paddle') return;
+      provider = 'paddle';
+      // A page may have written a provider text before this answer arrived: rewrite those (data-co-t="key").
+      Array.prototype.forEach.call(document.querySelectorAll('[data-co-t]'), function (el) { el.textContent = t(el.getAttribute('data-co-t'), el.getAttribute('data-co-loc')); });
+    }).catch(function () { /* keep paypal wording */ });
   } catch (_e) { /* keep paypal wording */ }
   function t(key, loc) { var l = TXT[lang(loc)]; var k = provider === 'paddle' && (l && l[key + 'P'] || TXT.en[key + 'P']) ? key + 'P' : key; return (l && l[k]) || TXT.en[k] || TXT.en[key] || key; }
 

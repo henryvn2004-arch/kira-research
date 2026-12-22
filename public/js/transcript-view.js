@@ -113,7 +113,7 @@
             '<p>You have read the opening ' + (data.totalTurns - data.lockedTurns) + ' of ' + data.totalTurns + ' turns. Buy the full transcript, with every marked source, for $' + data.purchase.price + '. One purchase covers every language it is published in.</p>' +
             window.kiraCheckout.licenceHtml(data.purchase.price, locale) +
             '<button class="r-btn r-btn-primary" id="tv-buy" type="button">Buy full transcript — $' + data.purchase.price + '</button>' +
-            '<p class="alt" style="font-size:12px">' + esc(window.kiraCheckout.t('guestNote', locale)) + '</p>' +
+            '<p class="alt" style="font-size:12px" data-co-t="guestNote" data-co-loc="' + locale + '">' + esc(window.kiraCheckout.t('guestNote', locale)) + '</p>' +
             (window.kiraBuyCopy ? window.kiraBuyCopy.block('transcript', { length_label: data.length_label }) : '') +
             (subOn ? '<button class="r-btn r-btn-outline" id="tv-subscribe" type="button">Or subscribe — $' + data.subscription.price + '/month, every transcript and report included</button>' : '')
           : '<h3>Read the full interview</h3>' +
