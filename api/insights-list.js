@@ -4,7 +4,8 @@
 //
 //   GET /api/insights-list?
 //       locale=en
-//       &category=fintech|methodology|vietnam|...   (optional)
+//       &category=fintech|methodology|vietnam|...   (optional; one of the library's 12 sector keys, e.g. finance,
+//                                                    matches every insight whose industry folds into that sector)
 //       &q=coffee+vietnam                           (optional — server-side
 //                                                    keyword search across
 //                                                    title, excerpt, slug,
@@ -17,6 +18,7 @@
 
 import { insightCoverUrls } from './_lib/cover.js';
 import { cardText } from './_lib/lede.js';
+import { SECTORS, sectorOfText } from './_lib/sectors.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -47,6 +49,23 @@ function cors(res) {
 }
 
 const SUPPORTED = new Set(['en', 'ja', 'ko', 'zh']);
+
+// The sector chips (the library's 12 sectors) filter by the insight's free-text industry ("fintech-and-payments",
+// "oil and gas"), folded into a sector at read time; the stored values stay as written. Distinct industries are
+// read once and kept for 10 minutes.
+let industryCache = { at: 0, list: [] };
+async function sectorIndustries(key) {
+  if (Date.now() - industryCache.at > 600000) {
+    const seen = new Set();
+    for (let off = 0; off < 5000; off += 1000) {
+      const { rows } = await sb(`insights?status=eq.published&industry=not.is.null&select=industry&order=id&limit=1000&offset=${off}`);
+      rows.forEach(r => seen.add(r.industry));
+      if (rows.length < 1000) break;
+    }
+    industryCache = { at: Date.now(), list: [...seen] };
+  }
+  return industryCache.list.filter(v => sectorOfText(v) === key);
+}
 
 function clean(s) { return typeof s === 'string' ? s.trim().toLowerCase() : ''; }
 function int(s, def, max) {
@@ -92,7 +111,11 @@ export default async function handler(req, res) {
       'status=eq.published',
       `published_at=lte.${encodeURIComponent(nowIso)}`
     ];
-    if (category) {
+    if (Object.prototype.hasOwnProperty.call(SECTORS, category)) {
+      const names = await sectorIndustries(category);
+      if (!names.length) { res.status(200).json({ items: [], total: 0, limit, offset, locale }); return; }
+      where.push(`industry=in.(${names.map(n => encodeURIComponent('"' + n.replace(/["\\]/g, '') + '"')).join(',')})`);
+    } else if (category) {
       // category matches either an explicit category column OR a country/industry tag.
       where.push(
         `or=(category.ilike.${encodeURIComponent(category)},` +

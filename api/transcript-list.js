@@ -1,11 +1,12 @@
 // ============================================================
 // KIRA RESEARCH — api/transcript-list.js
 //   GET /api/transcript-list?locale=en
-//   → { items: [{ slug, interview_type, market, industry, expert_group, format, published,
+//   → { items: [{ slug, interview_type, market, industry, sector (one of the library's 12 sector keys, or 'other'), expert_group, format, published,
 //                 title, blurb, expert, expert_type, as_of, length, companies, thumb }] }
 // Published transcripts only; each item in the requested locale, else EN.
 // ============================================================
 import { sb, pickLocale } from './_lib/transcripts.js';
+import { sectorOfText } from './_lib/sectors.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') { res.status(405).json({ error: 'method_not_allowed' }); return; }
@@ -26,6 +27,7 @@ export default async function handler(req, res) {
       if (!tr) return null;
       return {
         slug: b.slug, interview_type: b.interview_type, market: b.market, industry: b.industry,
+        sector: sectorOfText(b.industry) || 'other',
         expert_group: b.expert_group, format: b.format, published: b.published_at,
         title: tr.title, blurb: tr.blurb, expert: tr.expert_role, expert_type: tr.expert_type,
         as_of: tr.as_of, length: tr.length_label, companies: tr.companies || [], locale: tr.locale,
