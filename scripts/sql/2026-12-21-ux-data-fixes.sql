@@ -1,4 +1,4 @@
--- 2026-12-21 UX wave 2 (S6): report data fixes. NOT applied by the author. Commander applies after owner approval.
+-- 2026-12-21 UX wave 2 (S6): report data fixes. Blocks 1 and 2 applied to production 2026-12-22 (owner approved; 29 labels, 9 superseded pairs).
 -- Order: migration 088 first (adds living_reports.superseded_by), then this file. Every statement is idempotent.
 -- Each block starts with a dry-run SELECT (rows that WOULD change); the UPDATE after it changes only those rows.
 
@@ -66,21 +66,5 @@ where o.slug = s.old_slug and n.slug = s.new_slug
   and o.status='published' and n.status='published' and n.published_at > o.published_at
   and o.superseded_by is distinct from n.id;
 
--- ============================================================
--- 3) Preview TOC numbering: numeric labels restart at 01 (coffee-chains started at "03").
---    Letter labels ("ES" = executive summary, used by 128 reports) are kept as written.
--- ============================================================
--- dry run
-select r.slug, t.locale, t.toc->0->>'num' first_num, jsonb_array_length(t.toc) rows
-from report_translations t join living_reports r on r.id = t.report_id
-where jsonb_typeof(t.toc) = 'array' and jsonb_array_length(t.toc) > 0
-  and (t.toc->0->>'num') ~ '^[0-9]+$' and (t.toc->0->>'num') not in ('01','1','001')
-  and not exists (select 1 from jsonb_array_elements(t.toc) e where coalesce(e->>'num','') !~ '^[0-9]+$')
-order by r.slug, t.locale;
-
-update report_translations t set toc = (
-  select jsonb_agg(jsonb_set(e.v, '{num}', to_jsonb(lpad(e.ord::text, 2, '0'))) order by e.ord)
-  from jsonb_array_elements(t.toc) with ordinality as e(v, ord))
-where jsonb_typeof(t.toc) = 'array' and jsonb_array_length(t.toc) > 0
-  and (t.toc->0->>'num') ~ '^[0-9]+$' and (t.toc->0->>'num') not in ('01','1','001')
-  and not exists (select 1 from jsonb_array_elements(t.toc) e where coalesce(e->>'num','') !~ '^[0-9]+$');
+-- 3) Preview TOC renumbering: NOT applied (2026-12-22). The numbers are the report's own chapter numbers
+--    (rows 01/02 = Methodology and Contents are not in the preview), so 03 in the preview matches 03 in the report.
