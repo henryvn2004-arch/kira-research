@@ -167,7 +167,8 @@
     let purchaseState = { purchased: false, anyLocale: false };
     let fullContent   = null;
     const user = await window.kiraAuth.getUser();
-    if (user) {
+    // A guest buyer has no session, only the token of this report.
+    if (user || window.kiraCheckout.guestHeaders('report', slug)['X-Guest-Token']) {
       purchaseState = await verifyPurchase(data.slug, locale);
       if (purchaseState.purchased) {
         fullContent = await fetchFullContent(data.slug, locale);
