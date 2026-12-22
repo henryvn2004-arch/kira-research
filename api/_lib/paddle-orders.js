@@ -197,7 +197,13 @@ export async function readPaddleOrder(kind, buyer, txnId, deps = defaultDeps) {
 /** Webhook adjustment.*: an approved FULL refund marks the purchase refunded. → { result } */
 export async function markRefunded(adj, deps = defaultDeps) {
   if (!adj || adj.action !== 'refund' || adj.status !== 'approved' || !isPaddleOrderId(adj.transaction_id)) return { result: 'ignored' };
-  if (adj.type !== 'full') { console.warn('[paddle] partial refund not applied automatically, check by hand', adj.id, adj.transaction_id); return { result: 'partial_logged' }; }
+  // A dashboard refund typed as the whole amount still arrives as type 'partial': compare the money.
+  let full = adj.type === 'full';
+  if (!full) {
+    const paid = Number((await deps.getTransaction(adj.transaction_id))?.details?.totals?.grand_total);
+    full = paid > 0 && Number(adj.totals?.total) >= paid;
+  }
+  if (!full) { console.warn('[paddle] partial refund not applied automatically, check by hand', adj.id, adj.transaction_id); return { result: 'partial_logged' }; }
   let n = 0;
   for (const k of Object.values(KINDS)) {
     const upd = await deps.sb(`${k.table}?paypal_order_id=eq.${encodeURIComponent(adj.transaction_id)}&status=eq.completed`, 'PATCH', { status: 'refunded' });
