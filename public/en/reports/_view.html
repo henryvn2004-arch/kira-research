@@ -839,7 +839,7 @@
       if (captureResult) {
         banners += captureResult.ok
           ? '<div class="rd-banner"><strong>Purchase complete.</strong> Your full report is unlocked below.' + (captureResult.guestEmail ? ' ' + escapeHtml(window.kiraCheckout.t('doneGuest', locale).replace('{email}', captureResult.guestEmail)) : '') + '</div>'
-          : '<div class="rd-banner warn"><strong>We could not finalise your purchase.</strong> Please retry, or email hello@kiraresearch.com with your PayPal receipt.</div>';
+          : '<div class="rd-banner warn">' + escapeHtml(window.kiraCheckout.t('failed', locale)) + '</div>';   // wording follows the payment provider
       } else if (paypalReturn === 'cancel') {
         window.kiraCheckout.cancelSeen('report');
         banners += '<div class="rd-banner warn">Checkout cancelled. Your card was not charged.</div>';
