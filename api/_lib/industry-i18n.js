@@ -5,6 +5,8 @@
 // row here falls back to the sector name or English; add it below and to tests/industry-i18n.test.mjs.
 // ============================================================
 import { MORE } from './industry-i18n-more.js';
+import { sectorOfText } from './sectors.js';
+import { sectorKeyLabel } from './geo-i18n.js';
 
 const NAMES = {
   // label: [ja, ko, zh]
@@ -97,3 +99,6 @@ const COL = { ja: 0, ko: 1, zh: 2 };
 
 // The translated name, or null (English pages and unknown labels).
 export const industryLabel = (name, loc) => (loc in COL && NAMES[String(name || '').toLowerCase()]?.[COL[loc]]) || null;
+
+// For free-text names that grow every day (expert transcripts): the exact name, else its translated sector.
+export const industryTextLabel = (name, loc) => industryLabel(name, loc) || sectorKeyLabel(sectorOfText(name), loc);
