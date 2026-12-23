@@ -21,7 +21,7 @@ import { plannedOf } from './_lib/planned.js';
 import { logGeoHit } from './_lib/geo-hits.js';
 import { fixEyebrow } from './_lib/eyebrow.js';
 import { countryLabel, sectorLabel } from './_lib/geo-i18n.js';
-import { industryLabel } from './_lib/industry-i18n.js';
+import { industryLabel, industryTextLabel } from './_lib/industry-i18n.js';
 import { keyQuestionsHtml, keyPointsHtml, reportCompaniesHtml, transcriptCompaniesHtml } from './_lib/geo-slots.js';
 import { loadTranscript, splitFree, sourcesFor, sb as sbT } from './_lib/transcripts.js';
 import { getConfig } from './_lib/config.js';
@@ -141,7 +141,7 @@ async function renderTranscript(req, res, loc, slug) {
         `<div class="tv-card"><h4>Contents</h4><ol class="tv-toc">${tocHtml}</ol></div>` +
       '</aside><div>' +
         `<div class="tv-head"><div class="tv-kicker">${esc(base.interview_type)} · Expert interview</div><h1>${esc(tr.title)}</h1>` +
-          `<dl class="tv-meta"><div><dt>Format</dt><dd>${esc(base.format)}</dd></div><div><dt>As of</dt><dd>${esc(tr.as_of)}</dd></div><div><dt>Market</dt><dd>${esc(base.market)}</dd></div><div><dt>Industry</dt><dd>${esc(industryLabel(base.industry, served) || base.industry)}</dd></div><div><dt>Length</dt><dd>${esc(tr.length_label || '')}</dd></div></dl>` +
+          `<dl class="tv-meta"><div><dt>Format</dt><dd>${esc(base.format)}</dd></div><div><dt>As of</dt><dd>${esc(tr.as_of)}</dd></div><div><dt>Market</dt><dd>${esc(base.market)}</dd></div><div><dt>Industry</dt><dd>${esc(industryTextLabel(base.industry, served) || base.industry)}</dd></div><div><dt>Length</dt><dd>${esc(tr.length_label || '')}</dd></div></dl>` +
           ((tr.companies || []).length ? `<div class="tv-tags"><span class="tv-tags-label">Sources cited:</span>${tr.companies.map((c) => `<span class="tv-tag">${esc(c)}</span>`).join('')}</div>` : '') +
           `<div class="tv-note"><b>${esc(base.format)}.</b> ${esc(tr.basis)}</div></div>` +
         `<div class="tv-block"><h2>Summary</h2><ul class="tv-summary">${(tr.summary || []).map((s) => `<li>${chips(s)}</li>`).join('')}</ul></div>` +

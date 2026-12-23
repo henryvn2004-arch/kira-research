@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { industryLabel } from '../api/_lib/industry-i18n.js';
+import { industryLabel, industryTextLabel } from '../api/_lib/industry-i18n.js';
 
 // SELECT DISTINCT industry FROM living_reports WHERE status = 'published' (2026-12-22)
 const PUBLISHED = [
@@ -37,4 +37,11 @@ test('English and unknown labels get no translation', () => {
   assert.equal(industryLabel('Banking', 'en'), null);
   assert.equal(industryLabel('Something new', 'ja'), null);
   assert.equal(industryLabel(null, 'ko'), null);
+});
+
+test('a transcript industry missing from the list falls back to its translated sector, English stays null', () => {
+  assert.equal(industryTextLabel('Online travel', 'ja'), '観光・ホスピタリティ');
+  assert.equal(industryTextLabel('Street lighting', 'ja'), industryLabel('Street lighting', 'ja'));
+  assert.equal(industryTextLabel('Online travel', 'en'), null);
+  assert.equal(industryTextLabel('', 'ja'), null);
 });

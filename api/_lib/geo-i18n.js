@@ -165,3 +165,4 @@ const SECTOR = {
   zh: { food: '食品与农业', consumer: '消费品与零售', finance: '金融服务', tech: '科技与传媒', health: '医疗健康', property: '房地产与建筑', auto: '汽车与出行', logistics: '运输与物流', energy: '能源与资源', industrial: '工业制造', travel: '旅游与酒店', services: '教育与专业服务' },
 };
 export const sectorLabel = (industryCode, loc) => (SECTOR[loc] && SECTOR[loc][sectorOf(industryCode)]) || null;
+export const sectorKeyLabel = (key, loc) => (SECTOR[loc] && SECTOR[loc][key]) || null;   // by sector key (food, tech, ...)
