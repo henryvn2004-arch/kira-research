@@ -30,6 +30,8 @@ const ADMIN_EMAILS   = (process.env.ADMIN_EMAILS || '')
   .split(',')
   .map(s => s.trim())
   .filter(Boolean);
+// Form notices (custom research, waitlist, topic and list requests) go to the public contact mailbox (owner, 2026-12-23).
+const FORM_INBOX     = process.env.FORM_INBOX    || 'hello@kiraresearch.com';
 
 import { tr, noun as nounOf } from './email-i18n.js';
 import { renderMail, unsubHeaders } from './email-layout.js';
@@ -255,10 +257,6 @@ export async function sendCreditTopupReceipt({
 
 // ── Lead notification ────────────────────────────────────
 export async function sendLeadNotification(lead) {
-  if (ADMIN_EMAILS.length === 0) {
-    console.warn('[email] ADMIN_EMAILS empty — skipping lead notification');
-    return false;
-  }
 
   const id      = lead.leadId || lead.id || '';
   const name    = lead.name    || '(no name)';
@@ -307,17 +305,13 @@ export async function sendLeadNotification(lead) {
 </body></html>`.trim();
 
   // Use the lead's email as reply-to so the admin can reply directly.
-  return resendSend({ to: ADMIN_EMAILS, subject, html, text, replyTo: email });
+  return resendSend({ to: FORM_INBOX, subject, html, text, replyTo: email });
 }
 
 // ── Waitlist notification (Sprint S5) ────────────────────
 //   sendWaitlistNotification({ id, email, name, company, role, plan, locale, source, repeat })
 //     → Tell admins someone joined (or re-joined) the subscription waitlist.
 export async function sendWaitlistNotification(entry) {
-  if (ADMIN_EMAILS.length === 0) {
-    console.warn('[email] ADMIN_EMAILS empty — skipping waitlist notification');
-    return false;
-  }
   const email   = entry.email   || '(no email)';
   const name    = entry.name    || '';
   const company = entry.company || '';
@@ -355,7 +349,16 @@ export async function sendWaitlistNotification(entry) {
   <p style="margin:18px 0 0;font-size:12px;color:#666;"><a href="${esc(APP_URL)}/en/admin/waitlist">Open the waitlist admin</a></p>
 </body></html>`.trim();
 
-  return resendSend({ to: ADMIN_EMAILS, subject, html, text, replyTo: entry.email || undefined });
+  return resendSend({ to: FORM_INBOX, subject, html, text, replyTo: entry.email || undefined });
+}
+
+// ── Owner notice for "email me" requests (coming-soon topic, keyword, company list) ──
+// api/topic-request.js used to save the row and mail only the reader, so the owner never heard about it.
+export async function sendTopicRequestNotification({ email, title, locale = 'en', kind = 'keyword' }) {
+  const what = String(title || '').replace(/\s+/g, ' ').trim();
+  const crm  = `${APP_URL}/en/admin/crm`;
+  const text = [`Someone left an email on kiraresearch.com.`, ``, `Email:  ${email}`, `Wants:  ${what}`, `Type:   ${kind}`, `Locale: ${locale}`, ``, `Reply to this email to write to them. All requests: ${crm}`].join('\n');
+  return resendSend({ to: FORM_INBOX, subject: `New request: ${what.slice(0, 120)}`, html: `<pre style="font:14px/1.5 sans-serif;white-space:pre-wrap;">${esc(text)}</pre>`, text, replyTo: email });
 }
 
 // ── "We got your request" — sent the moment a reader leaves an email on a coming-soon page ──

@@ -13,7 +13,7 @@
 // sync-approved-topics.mjs moves requested topics up the production queue.
 // ============================================================
 
-import { sendTopicRequestConfirmation } from './_lib/email.js';
+import { sendTopicRequestConfirmation, sendTopicRequestNotification } from './_lib/email.js';
 import { cleanAttr } from './_lib/attribution.js';
 import { topicEta, formatEtaEn } from './_lib/eta.js';
 import { autoApprove, recordPromise } from './_lib/topic-demand.js';
@@ -60,6 +60,16 @@ async function confirm({ id, email, ip, title, url, eta, locale }) {
       await sb(`topic_requests?id=eq.${id}`, 'PATCH', { confirmed_at: new Date().toISOString() });
     }
   } catch (err) { console.error('[topic-request] confirmation failed:', err.message); }
+}
+
+// Tell the owner. Awaited, because work left running after the response can be cut off. Past the per-IP cap the row is
+// still saved but no mail goes out, so the form can not flood the inbox; never throws.
+async function notifyOwner({ email, ip, title, locale, kind }) {
+  try {
+    const hour = new Date(Date.now() - 3600000).toISOString();
+    if (ip && await count(`topic_requests?ip_address=eq.${encodeURIComponent(ip)}&created_at=gte.${hour}&select=id`) > CONFIRM_PER_IP_HOUR) return;
+    await sendTopicRequestNotification({ email, title, locale, kind });
+  } catch (err) { console.error('[topic-request] owner notice failed:', err.message); }
 }
 
 export default async function handler(req, res) {
@@ -114,6 +124,7 @@ export default async function handler(req, res) {
         await recordPromise(topic, eta);
       }
       await confirm({ id: saved[0].id, email, ip, title, url, locale, eta: eta ? formatEtaEn(eta.date) : null });
+      await notifyOwner({ email, ip, title, locale, kind: topic ? 'topic' : 'keyword' });
     }
     return res.status(200).json({ ok: true });
   } catch (err) {

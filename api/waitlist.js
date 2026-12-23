@@ -136,8 +136,9 @@ export default async function handler(req, res) {
     // plan/name/company/role, nor re-send an admin email (security audit H5/L7).
     if (ins.status === 409) { res.status(200).json({ ok: true }); return; }
 
-    // Fire-and-forget admin notification — never block or fail the response.
-    sendWaitlistNotification({ ...row, repeat: false }).catch(e =>
+    // Awaited: a send left running after the response can be cut off.
+    // A failure never fails the sign-up.
+    await sendWaitlistNotification({ ...row, repeat: false }).catch(e =>
       console.error('[waitlist] notify threw despite absorber:', e.message)
     );
 
