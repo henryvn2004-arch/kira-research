@@ -1,9 +1,11 @@
 // ============================================================
 // KIRA RESEARCH — api/_lib/industry-i18n.js
-// JA / KO / ZH names for the industry labels of published reports (living_reports.industry), keyed by the
-// lowercase English label. Display only: slugs, URLs and filter values stay English. A new label without a
+// JA / KO / ZH names for industry names, keyed by the lowercase English name: published report labels
+// (living_reports.industry) below; topic and transcript names in ./industry-i18n-more.js. Display only: slugs, URLs and filter values stay English. A new label without a
 // row here falls back to the sector name or English; add it below and to tests/industry-i18n.test.mjs.
 // ============================================================
+import { MORE } from './industry-i18n-more.js';
+
 const NAMES = {
   // label: [ja, ko, zh]
   'agriculture & agribusiness': ['農業・アグリビジネス', '농업·농식품 산업', '农业与农业综合企业'],
@@ -87,6 +89,10 @@ const NAMES = {
   'wellness': ['ウェルネス', '웰니스', '康养'],
   'wine': ['ワイン', '와인', '葡萄酒'],
 };
+for (const line of MORE.trim().split('\n')) {
+  const [name, ...names] = line.split('|');
+  NAMES[name.toLowerCase()] ||= names;
+}
 const COL = { ja: 0, ko: 1, zh: 2 };
 
 // The translated name, or null (English pages and unknown labels).

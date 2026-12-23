@@ -2,7 +2,7 @@
 // KIRA RESEARCH — api/topic-search.js
 // Public. The "no published report" layers of library search.
 //
-// GET  /api/topic-search?q=convenience stores vietnam
+// GET  /api/topic-search?q=convenience stores vietnam   (&locale=ja|ko|zh adds industryLabel to the items)
 //   Read only. Planned topics matching the query (typo-tolerant, pg_trgm).
 //   → { items: [{ slug, title, country, country_code, industry, competency, year, state }] }
 //
@@ -29,6 +29,7 @@
 
 import { interpretSearch, coveredIndustries } from './_lib/search-interpret.js';
 import { outline, cleanQuery } from './_lib/search-rules.js';
+import { industryLabel } from './_lib/industry-i18n.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -72,24 +73,27 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
 
-  let q, unmet = false;
+  let q, unmet = false, loc = (req.query || {}).locale;
   if (req.method === 'POST') {
     let body;
     try { body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {}); }
     catch { return res.status(400).json({ error: 'invalid_json' }); }
     q = cleanQuery(body && body.q);
     unmet = !!(body && body.unmet);
+    loc = body && body.locale;
   } else {
     q = cleanQuery((req.query || {}).q);
   }
   if (q.length < 3) return res.status(200).json({ items: [] });
+
+  const found = items => res.status(200).json({ items: items.map(x => ({ ...x, industryLabel: industryLabel(x.industry, loc) })) });
 
   try {
     const rows = await rpc('search_topics', { q, lim: 6 });
     if (rows.length) {
       if (req.method === 'POST' && unmet && rows[0].score >= 0.6) await rpc('bump_topic_search', { p_slug: rows[0].slug });
       if (req.method === 'GET') res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
-      return res.status(200).json({ items: rows.map(item) });
+      return found(rows.map(item));
     }
 
     if (req.method === 'POST' && unmet) {
@@ -102,10 +106,10 @@ export default async function handler(req, res) {
         }))[0];
         if (made && made.o_status !== 'rejected') {
           await rpc('bump_topic_search', { p_slug: made.o_slug });
-          return res.status(200).json({ items: [{
+          return found([{
             slug: made.o_slug, title: made.o_title, country: pair.country_name, country_code: pair.country_code,
             industry: pair.industry_name, competency: null, year: new Date().getUTCFullYear(), state: 'scoping'
-          }] });
+          }]);
         }
       }
       // Not an exact industry: let the model file it under a covered parent industry.
@@ -119,10 +123,10 @@ export default async function handler(req, res) {
           }))[0];
           if (made && made.o_status !== 'rejected') {
             await rpc('bump_topic_search', { p_slug: made.o_slug });
-            return res.status(200).json({ items: [{
+            return found([{
               slug: made.o_slug, title: made.o_title, country: ctry.country_name, country_code: ctry.country_code,
               industry: verdict.industryName, competency: null, year: new Date().getUTCFullYear(), state: 'scoping'
-            }] });
+            }]);
           }
         }
       }

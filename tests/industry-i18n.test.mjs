@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { industryLabel } from '../api/_lib/industry-i18n.js';
 
 // SELECT DISTINCT industry FROM living_reports WHERE status = 'published' (2026-12-22)
@@ -20,6 +21,15 @@ const PUBLISHED = [
 
 test('every published industry label has ja, ko and zh names', () => {
   const missing = PUBLISHED.flatMap(name => ['ja', 'ko', 'zh'].filter(l => !industryLabel(name, l)).map(l => `${l}: ${name}`));
+  assert.deepEqual(missing, []);
+});
+
+// SELECTed 2026-12-22: tax_industries.name of every non-rejected topic (topic_names), the active top-level
+// parents reader placeholders use (covered_top_only), expert_transcripts.industry of published transcripts (tr).
+const MORE_NAMES = Object.values(JSON.parse(readFileSync(new URL('./fixtures/industry-names.json', import.meta.url)))).flat();
+
+test('every topic and transcript industry name has ja, ko and zh names', () => {
+  const missing = MORE_NAMES.flatMap(name => ['ja', 'ko', 'zh'].filter(l => !industryLabel(name, l)).map(l => `${l}: ${name}`));
   assert.deepEqual(missing, []);
 });
 

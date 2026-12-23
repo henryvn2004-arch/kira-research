@@ -2,7 +2,7 @@
 // KIRA RESEARCH — api/topic.js
 // Public. Everything the "coming soon" page shows for one topic.
 //
-// GET /api/topic?slug=2027-vn-modern-retail-convenience-stores-market-assessment
+// GET /api/topic?slug=2027-vn-modern-retail-convenience-stores-market-assessment[&locale=ja|ko|zh]
 //   → 200 { slug, title, buyer_question, questions[], country, country_code, industry,
 //           competency, year, kind, state }
 //   → 200 { published: '<report slug>' }   the report exists now — page redirects
@@ -27,6 +27,7 @@ import { topicEta } from './_lib/eta.js';
 import { getConfig } from './_lib/config.js';
 import { REPORT_PRICE_MIN, REPORT_PRICE_MAX } from './_lib/pricing.js';
 import { plannedOf } from './_lib/planned.js';
+import { industryLabel } from './_lib/industry-i18n.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -87,7 +88,9 @@ export default async function handler(req, res) {
       slug: t.slug, title: t.title, buyer_question: t.buyer_question,
       questions: Array.isArray(t.questions) ? t.questions : [],
       country: t.country ? t.country.name : null, country_code: t.country ? t.country.code : null,
-      industry: t.industry ? t.industry.name : null, competency: t.competency ? t.competency.label : null,
+      industry: t.industry ? t.industry.name : null,
+      industryLabel: industryLabel(t.industry && t.industry.name, req.query.locale),   // JA/KO/ZH display name, else null
+      competency: t.competency ? t.competency.label : null,
       year: t.year, kind: t.kind,
       state: t.status === 'queued' ? 'in_production' : t.status === 'approved' ? 'approved' : 'scoping'
     });

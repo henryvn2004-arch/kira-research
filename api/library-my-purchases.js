@@ -3,7 +3,7 @@
 // List the signed-in user's completed library purchases, joined
 // with report metadata for the profile / "My Library" page.
 //
-//   GET /api/library-my-purchases
+//   GET /api/library-my-purchases[?locale=ja|ko|zh]   (adds industryLabel in the page language)
 //   Authorization: Bearer <supabase-jwt>
 //   → { items: [{ slug, locale, title, country, industry, year, purchasedAt, hasPdf }] }
 //
@@ -12,6 +12,8 @@
 // existing /api/library-content endpoint which signs on demand. That
 // keeps the signed-URL TTL fresh and the signing logic in one place.
 // ============================================================
+
+import { industryLabel } from './_lib/industry-i18n.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -53,6 +55,8 @@ export default async function handler(req, res) {
 
   const user = await verifyBearer(req);
   if (!user) { res.status(401).json({ error: 'unauthenticated' }); return; }
+
+  const uiLocale = new URL(req.url, 'http://x').searchParams.get('locale');
 
   try {
     // 1) All completed purchases for this user, newest first.
@@ -127,6 +131,7 @@ export default async function handler(req, res) {
         title:       t ? t.title : (p.slug || '(untitled)'),
         country:     base.country  || null,
         industry:    base.industry || null,
+        industryLabel: industryLabel(base.industry, uiLocale),
         year:        base.year     || null,
         amount:      p.amount,
         currency:    p.currency || 'USD',

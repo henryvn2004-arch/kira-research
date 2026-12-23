@@ -176,7 +176,7 @@
         '<div class="tv-head"><div class="tv-kicker">' + esc(data.interview_type) + ' · Expert interview</div>' +
           '<h1>' + esc(data.title) + '</h1>' +
           '<dl class="tv-meta"><div><dt>Format</dt><dd>' + esc(data.format) + '</dd></div><div><dt>As of</dt><dd>' + esc(data.as_of) + '</dd></div>' +
-            '<div><dt>Market</dt><dd>' + esc(data.market) + '</dd></div><div><dt>Industry</dt><dd>' + esc(data.industry) + '</dd></div>' +
+            '<div><dt>Market</dt><dd>' + esc(data.market) + '</dd></div><div><dt>Industry</dt><dd>' + esc(data.industryLabel || data.industry) + '</dd></div>' +
             '<div><dt>Length</dt><dd>' + esc(data.length_label || '') + '</dd></div></dl>' +
           (data.companies.length ? '<div class="tv-tags"><span class="tv-tags-label">Sources cited:</span>' + data.companies.map((c) => '<span class="tv-tag">' + esc(c) + '</span>').join('') + '</div>' : '') +
           '<div class="tv-note"><b>' + esc(data.format) + '.</b> ' + esc(data.basis) + '</div>' +
