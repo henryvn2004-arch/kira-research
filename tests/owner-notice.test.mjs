@@ -1,11 +1,11 @@
 // Run: node --test tests/owner-notice.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-Object.assign(process.env, { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_KEY: 'k', RESEND_API_KEY: 'k', ADMIN_EMAILS: 'owner@example.com' });
+Object.assign(process.env, { SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_KEY: 'k', RESEND_API_KEY: 'k' });
 let mails = [], rowsThisHour = 1, resendOk = true;
 globalThis.fetch = async (url, o = {}) => {
   url = String(url);
-  if (url.includes('api.resend.com')) {
+  if (new URL(url).hostname === 'api.resend.com') {
     await new Promise(r => setTimeout(r, 20));      // slow send: only an awaited one is recorded before the response
     mails.push(JSON.parse(o.body));
     return new Response('{}', { status: resendOk ? 200 : 500 });
@@ -21,7 +21,7 @@ const call = async (path, body) => {
   await handler({ method: 'POST', headers: { 'x-forwarded-for': '1.2.3.4' }, body }, res);
   return res;
 };
-const toOwner = () => mails.filter(m => m.to.includes('owner@example.com'));
+const toOwner = () => mails.filter(m => m.to.includes('hello@kiraresearch.com'));
 
 test('a list request tells the owner, with the reader as reply-to', async () => {
   const res = await call('../api/topic-request.js', { email: 'buyer@example.com', keyword: 'List: Philippines Lifting', locale: 'en' });
