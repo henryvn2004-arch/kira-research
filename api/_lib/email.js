@@ -358,6 +358,19 @@ export async function sendWaitlistNotification(entry) {
   return resendSend({ to: ADMIN_EMAILS, subject, html, text, replyTo: entry.email || undefined });
 }
 
+// ── Owner notice for "email me" requests (coming-soon topic, keyword, company list) ──
+// api/topic-request.js used to save the row and mail only the reader, so the owner never heard about it.
+export async function sendTopicRequestNotification({ email, title, locale = 'en', kind = 'keyword' }) {
+  if (ADMIN_EMAILS.length === 0) {
+    console.warn('[email] ADMIN_EMAILS empty — skipping topic request notification');
+    return false;
+  }
+  const what = String(title || '').replace(/\s+/g, ' ').trim();
+  const crm  = `${APP_URL}/en/admin/crm`;
+  const text = [`Someone left an email on kiraresearch.com.`, ``, `Email:  ${email}`, `Wants:  ${what}`, `Type:   ${kind}`, `Locale: ${locale}`, ``, `Reply to this email to write to them. All requests: ${crm}`].join('\n');
+  return resendSend({ to: ADMIN_EMAILS, subject: `New request: ${what.slice(0, 120)}`, html: `<pre style="font:14px/1.5 sans-serif;white-space:pre-wrap;">${esc(text)}</pre>`, text, replyTo: email });
+}
+
 // ── "We got your request" — sent the moment a reader leaves an email on a coming-soon page ──
 // Two jobs: the reader sees right away whether our mail lands in the inbox or in spam, and the
 // reply-to is a real inbox. Plain on purpose (one link, no images) so it is not filtered.

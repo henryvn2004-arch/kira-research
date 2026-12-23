@@ -119,10 +119,10 @@ export default async function handler(req, res) {
     const inserted = await supabase('leads', 'POST', row);
     const id = Array.isArray(inserted) && inserted[0] ? inserted[0].id : null;
 
-    // Fire-and-forget admin notification — never block the API response on it
-    // and never propagate its failure. The helper itself absorbs errors, but
+    // Awaited: a send left running after the response can be cut off.
+    // Its failure is never propagated. The helper itself absorbs errors, but
     // wrap defensively anyway.
-    sendLeadNotification({ leadId: id, ...row }).catch(e =>
+    await sendLeadNotification({ leadId: id, ...row }).catch(e =>
       console.error('[leads] notify threw despite absorber:', e.message)
     );
 
