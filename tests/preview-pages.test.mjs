@@ -126,3 +126,12 @@ test('previewMeta: keeps the printed folio of each page, cover and closing witho
   assert.equal(meta.of, 40);
   assert.deepEqual(meta.pages.map(p => p.n ?? null), [null, 1, 2, null]);
 });
+
+test('dropCoverArt empties the cover pictures of a curated preview only', async () => {
+  const { dropCoverArt } = await import('../api/_lib/preview-pages.js');
+  const body = '<div class="page cover3" data-src-page="0" data-kira-role="cover"><img src="data:image/jpeg;base64,AAAA"></div>' +
+    '<div class="page" data-src-page="3" data-kira-role="free"><img src="data:image/png;base64,BBBB"></div>';
+  const out = dropCoverArt('<script id="kira-preview-meta">{}</script>' + body);
+  assert.ok(!out.includes('AAAA') && out.includes('BBBB'));
+  assert.equal(dropCoverArt(body), body);
+});

@@ -236,3 +236,17 @@ export function enforcePreview(html) {
   const body = keep.map(p => p.html);
   return ['<!DOCTYPE html>', `<html lang="${esc(parts.lang)}">`, head, '<body>', body.join('\n\n'), '</body>', '</html>', ''].join('\n');
 }
+
+/**
+ * The viewer never shows the cover of a curated preview, yet its picture is most of the file (about 75%).
+ * Swap the pictures inside the cover page for an empty image. Files without the page list keep their cover: there the
+ * viewer still shows it as page 1.
+ */
+export function dropCoverArt(html) {
+  if (!html.includes('id="kira-preview-meta"')) return html;
+  const from = html.search(/<[a-z]+ class="page[^>]*data-kira-role="cover"/);
+  if (from < 0) return html;
+  const next = html.slice(from + 1).search(/<[a-z]+ class="page[^>]*data-src-page=/);
+  const to = next < 0 ? html.length : from + 1 + next;
+  return html.slice(0, from) + html.slice(from, to).replace(/data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/g, 'data:,') + html.slice(to);
+}

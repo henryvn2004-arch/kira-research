@@ -475,7 +475,7 @@
       return rows ? '<div class="rd-card"><h3>' + escapeHtml(t('glossary')) + '</h3><dl class="rd-gloss">' + rows + '</dl></div>' : '';
     }
 
-    // Contents list (main column) and the sticky "In this report" rail.
+    // Contents list under the summary.
     // Free sections scroll to the preview; locked ones open the dialog.
     function tocAttrs(row, owns) {
       if (owns) return '';
@@ -491,14 +491,6 @@
             '<span data-pgref style="font-size:12px;color:var(--muted-dim);' + (free ? '' : 'display:none') + '">' + escapeHtml(r.pages || '') + '</span>' + (free ? '' : R.icon('lock')) + '</li>';
         }).join('') + '</ol></div>';
     }
-    function renderRail(toc, owns) {
-      if (!Array.isArray(toc) || !toc.length) return '<div class="rd-pad" aria-hidden="true"></div>';   // keeps the 3-column grid
-      return '<aside class="rd-toc" aria-label="' + escapeHtml(t('inThisReport')) + '"><h2>' + escapeHtml(t('inThisReport')) + '</h2><ol>' +
-        toc.map(r => '<li><button type="button" class="' + ((owns || r.locked === false) ? 'free' : '') + '"' + tocAttrs(r, owns) + '>' +
-          '<span class="num">' + escapeHtml(r.num) + '</span><span>' + escapeHtml(r.name) + '</span></button></li>').join('') +
-        '</ol></aside>';
-    }
-
     // Preview viewer: the source HTML is 1280×720 per page. One page at a time,
     // scaled to the full content width (and to the viewport height), with
     // previous / next and full screen.
@@ -586,9 +578,10 @@
       const total = Math.max(PREVIEW_PAGES, Number(d.pages) || 0);
       return '<section class="rd-sec rpt-preview-section" id="preview">' +
         '<h2 class="rd-sec-h"><span class="ib">' + R.icon('pages') + '</span>' + escapeHtml(t('previewTitle')) + '</h2>' +
+        '<p class="rd-pv-hint">' + escapeHtml(t('tapHint')) + '</p>' +
         '<div class="rd-preview" tabindex="0" aria-label="' + escapeHtml(t('previewTitle')) + '">' +
-          '<div class="rd-pv-stage"><div class="rd-preview-frame" data-page="0" data-total="' + total + '">' +
-            '<iframe src="' + src + '" title="' + escapeHtml(t('previewTitle')) + '" loading="lazy" referrerpolicy="same-origin" width="' + PREVIEW_PAGE_W + '" height="' + (PREVIEW_PAGE_H * PREVIEW_PAGES) + '" scrolling="no"></iframe>' +
+          '<div class="rd-pv-stage"><div class="rd-preview-frame is-loading" data-page="0" data-total="' + total + '">' +
+            '<iframe data-src="' + src + '" title="' + escapeHtml(t('previewTitle')) + '" referrerpolicy="same-origin" width="' + PREVIEW_PAGE_W + '" height="' + (PREVIEW_PAGE_H * PREVIEW_PAGES) + '" scrolling="no"></iframe>' +
             excelPage(d.preview && d.preview.data_file) +
             '<div class="rd-pv-lock" hidden><div class="rd-pv-lock-card">' + R.icon('lock') +
               '<div class="k"></div><h3>' + escapeHtml(t('lockedTitle')) + '</h3><p>' + escapeHtml(t('lockedPage')) + '</p>' + cta + summaryForm('viewer') + '</div></div>' +
@@ -602,6 +595,7 @@
           '<div class="rd-pv-strip" hidden aria-label="' + escapeHtml(t('stripTitle')) + '"></div>' +
         '</div></section>';
     }
+    function isUprightPhone() { return window.matchMedia('(orientation: portrait) and (max-width: 640px)').matches; }
     function fitPreviewFrame() {
       document.querySelectorAll('.rd-preview-frame').forEach(wrap => {
         const iframe = wrap.querySelector('iframe');
@@ -610,7 +604,10 @@
         // Full screen = the .is-full overlay (iPhone Safari has no element
         // full screen), plus native full screen where the browser has it.
         const full = box.classList.contains('is-full');
-        const pad = full ? 16 : 0;   // .is-full .rd-pv-stage padding, both sides
+        // Upright phone: the full-screen overlay is turned 90 degrees, so the wide slide uses the long side.
+        const turn = full && !document.fullscreenElement && isUprightPhone();
+        box.classList.toggle('is-turn', turn);
+        const pad = full && !turn ? 16 : 0;   // .is-full .rd-pv-stage padding, both sides
         const maxH = full ? stage.clientHeight - pad : window.innerHeight * 0.9 - 70;
         const fit = Math.min((stage.clientWidth - pad) / PREVIEW_PAGE_W, maxH / PREVIEW_PAGE_H);
         // Zoom (full screen only) enlarges past the fit; the stage then scrolls.
@@ -665,8 +662,8 @@
         free.forEach(pg => { if (pg >= from && pg < to) isFree = true; });
         r.locked = !isFree;
       });
-      document.querySelectorAll('.rd-contents li, .rd-toc li').forEach((li, idx) => {
-        const r = curToc[idx % curToc.length]; const btn = li.querySelector('button'); if (!r || !btn) return;
+      document.querySelectorAll('.rd-contents li').forEach((li, idx) => {
+        const r = curToc[idx]; const btn = li.querySelector('button'); if (!r || !btn) return;
         btn.removeAttribute('data-preview'); btn.removeAttribute('data-locked');
         if (r.locked) btn.setAttribute('data-locked', r.name); else btn.setAttribute('data-preview', '');
         li.classList.toggle('free', !r.locked); btn.classList.toggle('free', !r.locked);
@@ -729,8 +726,12 @@
             buildSeq(wrap, box, doc, pages);
           }
         } catch (_) { /* cross-origin or blocked: fall back to n × 720 */ }
+        wrap.classList.remove('is-loading');
         fitPreviewFrame();
       });
+      // The server-rendered page already started this request (api/ssr.js): use its answer. An iframe cannot share the
+      // browser cache with it, so a plain src would download the slides a second time.
+      Promise.resolve(window.kiraPvHtml).then(html => { if (html) iframe.srcdoc = html; else iframe.src = iframe.dataset.src; });
       const stage = wrap.parentElement;
       const go = step => {
         const total = Number(wrap.dataset.total) || PREVIEW_PAGES;
@@ -747,7 +748,7 @@
         box.classList.toggle('is-full', on);
         document.documentElement.classList.toggle('rd-pv-noscroll', on);
         wrap.dataset.zoom = '1';
-        if (on && box.requestFullscreen) box.requestFullscreen().catch(() => {});
+        if (on && !isUprightPhone() && box.requestFullscreen) box.requestFullscreen().catch(() => {});
         if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
         fitPreviewFrame();
         box.focus();
@@ -756,6 +757,8 @@
         const sb = e.target.closest('.rd-pv-strip button');
         if (sb) return goTo(Number(sb.dataset.pos) || 0, 'strip');
         const b = e.target.closest('[data-pv]');
+        // Phones: a tap on a free slide opens it full screen.
+        if (!b && !box.classList.contains('is-full') && window.innerWidth <= 900 && e.target.closest('.rd-preview-frame') && !e.target.closest('.rd-pv-lock')) return setFull(true);
         if (!b) return;
         const pv = b.dataset.pv;
         if (pv === 'fs') return setFull(!box.classList.contains('is-full'));
@@ -905,22 +908,13 @@
       const fact = (icon, k, v) => v ? '<div class="rd-fact">' + R.icon(icon) + '<div><div class="k">' + escapeHtml(k) + '</div><div class="v">' + escapeHtml(v) + '</div></div></div>' : '';
       const continueHtml = renderContinue(d);
 
-      const tabs = [['overview', 'tabOverview'], dataBlock ? ['data', 'tabFindings'] : null, owns ? null : ['preview', 'tabPreview'],
-        (d.toc && d.toc.length) ? ['contents', 'tabContents'] : null, continueHtml ? ['related', 'tabRelated'] : null].filter(Boolean);
-
-      // Aside cover = the report's cover slide (page 1 of the preview HTML, see wireCover); the art is the fallback.
-      const cover = d.cover
-        ? '<div class="rd-cover"><img src="' + escapeHtml(d.cover.full) + '" alt="" width="1536" height="1024" decoding="async" fetchpriority="high">' +
-          '<iframe src="/api/preview-html?slug=' + encodeURIComponent(d.slug) + '&locale=' + encodeURIComponent(locale) + '" aria-hidden="true" tabindex="-1" scrolling="no" loading="lazy" referrerpolicy="same-origin" width="' + PREVIEW_PAGE_W + '" height="' + PREVIEW_PAGE_H + '"></iframe></div>'
-        : '';
       const pageUrl = 'https://kiraresearch.com/' + locale + '/reports/' + encodeURIComponent(d.slug);
       const citation = 'KIRA Research, \u201C' + (d.title || d.slug) + '\u201D, ' + R.date(d.last_refresh || d.published_at) + '. ' + pageUrl;
 
       root.innerHTML =
         '<div class="r-band"><div class="r-container" style="padding-block:14px 0">' + crumbs + '</div></div>' +
-        '<div class="r-container"><div class="rd">' +
-          renderRail(d.toc, owns) +
-          '<article class="rd-main">' + banners +
+        // Title, then the slides at full width, then the text beside the buy column.
+        '<div class="r-container"><div class="rd-head"><div class="rd-main">' + banners +
             (d.cover ? '<div class="rd-mcover"><img src="' + escapeHtml(d.cover.wide) + '" alt="" width="800" height="500" decoding="async"></div>' : '') +
             '<div class="rd-eyebrow">' + escapeHtml(eyebrow) + '</div>' +
             '<h1>' + escapeHtml(d.title || d.slug) + '</h1>' +
@@ -935,7 +929,13 @@
               fact('clock', t('updated'), R.date(d.last_refresh, 'long')) +
               fact('user', t('analyst'), t('ourTeam')) +
             '</div>' +
-            '<nav class="rd-tabs" aria-label="' + escapeHtml(t('inThisReport')) + '">' + tabs.map(([id, k], i) => '<a href="#' + id + '"' + (i ? '' : ' class="on"') + '>' + escapeHtml(t(k)) + '</a>').join('') + '</nav>' +
+          '</div>' +
+          (!owns && PER_REPORT_PURCHASE && d.price ? '<div class="rd-box rd-quick"><b>$' + escapeHtml(String(d.price)) + '</b>' +
+            (window.kiraBuyCopy ? '<p>' + escapeHtml(kiraBuyCopy.reason('report', { pages: d.pages, exhibits: d.exhibits })) + '</p>' : '') +
+            '<button type="button" class="r-btn r-btn-primary r-btn-block" id="rd-quick-btn">' + escapeHtml(t('accessTitle')) + '</button></div>' : '') +
+        '</div>' +
+        (owns ? '' : renderPreviewFrame(d, locale)) +
+        '<div class="rd"><article class="rd-main">' +
             '<section class="rd-sec" id="overview">' +
               '<h2 class="rd-sec-h"><span class="ib">' + R.icon('doc') + '</span>' + escapeHtml(t('execSummary')) + (owns ? '' : '<span class="rd-badge">' + escapeHtml(t('freeToRead')) + '</span>') + '</h2>' +
               (owns ? '' : '<p class="rd-note">' + escapeHtml(t('freeNote')) + '</p>') +
@@ -943,7 +943,7 @@
             '</section>' +
             (dataBlock ? '<section class="rd-sec" id="data"><h2 class="rd-sec-h"><span class="ib">' + R.icon('layers') + '</span>' + escapeHtml(t('tabFindings')) + '</h2>' + dataBlock + '</section>' : '') +
           '</article>' +
-          '<aside class="rd-aside">' + cover +
+          '<aside class="rd-aside">' +
             renderAccessBox(d, { purchased: owns, anyLocale: purchaseState.anyLocale, ownedLocale: purchaseState.ownedLocale, pdfUrl: fullContent && fullContent.pdf_url, dataUrl: fullContent && fullContent.data_file_url, subPdf: fullContent && fullContent.pdf, exhibits: fullContent && fullContent.exhibits, subscription: d.subscription }) +
             '<div class="rd-box"><h3>' + escapeHtml(t('reportDetails')) + '</h3><dl class="rd-dl">' +
               (d.published_at ? '<dt>' + escapeHtml(t('published')) + '</dt><dd>' + escapeHtml(R.date(d.published_at)) + '</dd>' : '') +
@@ -966,11 +966,9 @@
               '<a href="https://x.com/intent/post?url=' + encodeURIComponent(pageUrl) + '" target="_blank" rel="noopener">X</a>' +
             '</div></div>' +
           '</aside>' +
-        // Same grid as the columns above (css .rd): the preview follows the text, not the end of the taller buy column.
-        (owns ? '' : renderPreviewFrame(d, locale)) +
         '<div class="rd-main rd-lower">' +
             ((d.toc && d.toc.length) || (d.glossary_json && d.glossary_json.length)
-              ? '<section class="rd-sec" id="contents"><div' + (hasDataFile(d) ? '' : ' class="rd-contents-narrow"') + '>' + renderContents(d.toc, owns) + '</div>' + renderGlossary(d.glossary_json) + '</section>' : '') +
+              ? '<section class="rd-sec" id="contents">' + renderContents(d.toc, owns) + renderGlossary(d.glossary_json) + '</section>' : '') +
             (owns ? renderFullBody(fullContent && fullContent.full_content) : '') +
             '<div id="rpt-market-slot"></div>' +
             '<div id="rpt-key-players-slot"></div>' +
@@ -979,6 +977,9 @@
 
       const buyBtn = document.getElementById('buy-btn');
       if (buyBtn) buyBtn.addEventListener('click', () => { buyBtn.disabled = true; startCheckout(d.slug, locale); });
+      // The short box beside the title leads to the buy box (licence choice and the EU/UK tick are there).
+      const quickBtn = document.getElementById('rd-quick-btn');
+      if (quickBtn && buyBtn) quickBtn.addEventListener('click', () => { buyBtn.scrollIntoView({ behavior: 'smooth', block: 'center' }); buyBtn.focus({ preventScroll: true }); });
       // Phones: the buy box sits about three screens down, so a bar at the bottom shows the price and jumps to it
       // (QC 2026-12-16). Hidden on wide screens (css .rd-sticky) and while the buy box itself is on screen.
       document.querySelectorAll('.rd-sticky').forEach(el => el.remove());
@@ -1058,51 +1059,13 @@
       });
 
       wireUnlockModal(d, purchaseState);
-      wireTabs();
       // "New reports on this market" alert (stage 1), at the very end of the page.
       if (window.kiraReportAlert && d.country && !d.isFallback) window.kiraReportAlert.mount(root, { country: d.country, industry: d.industry, industryLabel: d.industryLabel });
       // ?buy=1 (links in our emails): bring the buy box into view, nothing is charged or started.
       if (qs.get('buy') === '1' && !purchaseState.purchased) { const bb = document.getElementById('buy-btn'); if (bb) { bb.scrollIntoView({ behavior: 'smooth', block: 'center' }); bb.focus({ preventScroll: true }); } }
-      wireCover();
       wirePreview();
       fitPreviewFrame();
       window.addEventListener('resize', fitPreviewFrame);
-    }
-
-    // Scale the cover slide (first page of the preview document, same origin) to the aside column.
-    // No preview document (or blocked): the art stays.
-    function wireCover() {
-      const box = document.querySelector('.rd-cover');
-      const iframe = box && box.querySelector('iframe');
-      if (!iframe) return;
-      let top = 0;
-      const fit = () => { iframe.style.transform = 'scale(' + (box.getBoundingClientRect().width / PREVIEW_PAGE_W) + ') translateY(' + (-top) + 'px)'; };
-      iframe.addEventListener('load', () => {
-        try {
-          const doc = iframe.contentDocument;
-          const page = doc.querySelector('.page');
-          if (!page) return;
-          top = page.getBoundingClientRect().top + doc.defaultView.scrollY;   // templates pad the body, so the page does not start at 0
-          iframe.height = String(Math.ceil(top) + PREVIEW_PAGE_H);
-          fit();
-          box.classList.add('slide');
-        } catch (_) { /* cross-origin or blocked: keep the art */ }
-      });
-      window.addEventListener('resize', fit);
-    }
-
-    // Tabs + rail highlight the section in view; rail clicks scroll.
-    function wireTabs() {
-      const tabs = [...document.querySelectorAll('.rd-tabs a')];
-      const secs = tabs.map(a => document.getElementById(a.getAttribute('href').slice(1))).filter(Boolean);
-      if (!('IntersectionObserver' in window) || !secs.length) return;
-      const io = new IntersectionObserver(entries => {
-        entries.forEach(en => {
-          if (!en.isIntersecting) return;
-          tabs.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id));
-        });
-      }, { rootMargin: '-140px 0px -60% 0px' });
-      secs.forEach(s => io.observe(s));
     }
 
     function wireUnlockModal(d, purchaseState) {
