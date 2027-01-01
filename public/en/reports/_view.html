@@ -966,16 +966,16 @@
               '<a href="https://x.com/intent/post?url=' + encodeURIComponent(pageUrl) + '" target="_blank" rel="noopener">X</a>' +
             '</div></div>' +
           '</aside>' +
-        '</div>' +
+        // Same grid as the columns above (css .rd): the preview follows the text, not the end of the taller buy column.
         (owns ? '' : renderPreviewFrame(d, locale)) +
-        '<div class="rd rd-lower"><div class="rd-pad"></div><div class="rd-main">' +
+        '<div class="rd-main rd-lower">' +
             ((d.toc && d.toc.length) || (d.glossary_json && d.glossary_json.length)
               ? '<section class="rd-sec" id="contents"><div' + (hasDataFile(d) ? '' : ' class="rd-contents-narrow"') + '>' + renderContents(d.toc, owns) + '</div>' + renderGlossary(d.glossary_json) + '</section>' : '') +
             (owns ? renderFullBody(fullContent && fullContent.full_content) : '') +
             '<div id="rpt-market-slot"></div>' +
             '<div id="rpt-key-players-slot"></div>' +
             continueHtml +
-        '</div><div></div></div></div>';
+        '</div></div></div>';
 
       const buyBtn = document.getElementById('buy-btn');
       if (buyBtn) buyBtn.addEventListener('click', () => { buyBtn.disabled = true; startCheckout(d.slug, locale); });
