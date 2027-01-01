@@ -11,8 +11,10 @@ process.env.ADMIN_EMAILS = 'boss@kira.test';
 const { requireAdmin, resetRoleCache } = await import('../api/_lib/admin-auth.js');
 const { default: accessHandler } = await import('../api/admin-access.js');
 
-const TOKENS = Object.fromEntries(['boss@kira.test', 'member@kira.test', 'co@kira.test', 'off@kira.test', 'rando@x.test']
-  .map((email, i) => [email.split('@')[0], { id: `a0000000-0000-4000-8000-00000000000${i}`, email }]));
+const TOKENS = Object.fromEntries(['boss@kira.test', 'member@kira.test', 'co@kira.test', 'off@kira.test', 'rando@x.test', 'new@kira.test']
+  .map((email, i) => [email.split('@')[0], { id: `a0000000-0000-4000-8000-00000000000${i}`, email, email_confirmed_at: '2027-01-01T00:00:00Z' }]));
+// the same people signed in on accounts whose email was never confirmed
+for (const n of ['boss', 'member', 'co']) TOKENS[n + '-raw'] = { ...TOKENS[n], email_confirmed_at: null };
 let attempts, users, audit, writes, tableStatus;
 
 globalThis.fetch = async (url, init = {}) => {
@@ -30,8 +32,7 @@ globalThis.fetch = async (url, init = {}) => {
       const v = u.searchParams.get(f);
       if (v) rows = rows.filter(a => String(a[f]) === v.slice(3));
     }
-    const not = u.searchParams.get('detail');
-    if (not) rows = rows.filter(a => !a.detail.startsWith(not.replace(/^not\.like\./, '').replace(/\*$/, '')));
+    for (const not of u.searchParams.getAll('detail')) rows = rows.filter(a => !a.detail.startsWith(not.replace(/^not\.like\./, '').replace(/\*$/, '')));
     return json(rows);
   }
   if (table === 'audit_log') { audit.push(JSON.parse(init.body)); return new Response(null, { status: 201 }); }
@@ -103,6 +104,18 @@ test('refused writes are logged but never throttle the member', async () => {
   assert.equal(attempts.filter(a => !a.success && a.detail.startsWith('owner_only')).length, 20);
   assert.equal((await gate('GET', 'member')).role, 'member');
   assert.deepEqual((await call(accessHandler, 'GET', 'boss')).body.blocked_ips, []);
+});
+
+test('table admins need a confirmed email; env admins are unchanged', async () => {
+  reset();
+  for (const t of ['member-raw', 'co-raw']) {
+    const r = await call(accessHandler, 'GET', t);
+    assert.deepEqual([r.code, r.body], [403, { error: 'email_not_confirmed' }]);
+  }
+  for (let i = 0; i < 6; i++) assert.equal((await gate('GET', 'member-raw')).status, 403);
+  assert.equal((await gate('GET', 'member')).role, 'member', 'no email throttle from unconfirmed tries');
+  assert.equal((await call(accessHandler, 'GET', 'member')).code, 200);
+  assert.equal((await gate('POST', 'boss-raw')).role, 'owner');
 });
 
 test('empty ADMIN_EMAILS is 500 even when the table has rows', async () => {

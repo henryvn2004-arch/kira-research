@@ -1,4 +1,4 @@
--- 089_admin_users.sql — admins added from /en/admin/access, next to the ADMIN_EMAILS env var (NOT YET APPLIED).
+-- 089_admin_users.sql — admins added from /en/admin/access, next to the ADMIN_EMAILS env var (APPLIED 2027-01-01).
 -- Read and written only with the service key (api/_lib/admin-auth.js, api/admin-access.js). RLS on, no policy:
 -- browsers with the anon or signed-in key see nothing. Emails in ADMIN_EMAILS stay 'owner' whatever this table says.
 -- role: 'owner' may read and write, 'member' may only read. Idempotent.

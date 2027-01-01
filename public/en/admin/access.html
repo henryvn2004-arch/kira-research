@@ -103,7 +103,7 @@
       const roleCell = a => edit && a.source === 'table'
         ? `<select data-role="${esc(a.email)}"><option value="member"${a.role === 'member' ? ' selected' : ''}>member</option><option value="owner"${a.role === 'owner' ? ' selected' : ''}>owner</option></select>`
         : esc(a.role);
-      root.innerHTML = state + `<div class="adm-note">An <b>owner</b> can do everything. A <b>member</b> can open every admin page and read, but cannot change anything. Emails from the <code>ADMIN_EMAILS</code> setting in Vercel are always owners. A change here takes up to 1 minute to apply everywhere.</div>
+      root.innerHTML = state + `<div class="adm-note">An <b>owner</b> can do everything. A <b>member</b> can open every admin page and read, but cannot change anything. Emails from the <code>ADMIN_EMAILS</code> setting in Vercel are always owners. A table admin needs a confirmed email. A change here takes up to 1 minute to apply everywhere.</div>
         ${edit ? `<form class="adm-bar" id="add">
           <input type="email" id="add-email" placeholder="name@company.com" required />
           <select id="add-role"><option value="member">member (read only)</option><option value="owner">owner (full access)</option></select>
