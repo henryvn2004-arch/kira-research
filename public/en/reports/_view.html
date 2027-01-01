@@ -458,7 +458,7 @@
         '<div class="rd-card rd-file"><h3>' + escapeHtml(t('dfName')) + '</h3><p class="rd-note" style="margin:0 0 12px">' + escapeHtml(t('dfBody')) + '</p>' +
         (sheets ? '<ul class="rd-incl" style="margin-bottom:16px">' + sheets + '</ul>' : '') +
         '<div class="rd-table"><table><thead><tr>' + f.columns.map(c => '<th>' + escapeHtml(c) + '</th>').join('') + '</tr></thead><tbody>' +
-          (f.sample || []).map(r => '<tr>' + r.map(v => '<td>' + escapeHtml(v == null ? '' : v) + '</td>').join('') + '</tr>').join('') +
+          (f.sample || []).map(r => '<tr>' + r.map(v => '<td' + (String(v == null ? '' : v).length <= 6 ? ' style="white-space:nowrap"' : '') + '>' + escapeHtml(v == null ? '' : v) + '</td>').join('') + '</tr>').join('') +
         '</tbody></table></div><p class="src">' + escapeHtml(t('dfSample', (f.sample || []).length, f.rows, f.all_columns || f.columns.length)) + '</p></div>';
     }
 
