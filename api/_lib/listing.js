@@ -4,6 +4,7 @@
 // (library, insights, expert transcripts), so crawlers that do not run JavaScript can follow them to
 // the items. The page script replaces the container content when it runs, as before.
 // ============================================================
+import { NOT_MARKET } from './report-kind.js';
 import { BASE, LOCALES, esc } from './ssr.js';
 
 export const LIMIT = 50;
@@ -46,7 +47,7 @@ export async function listItems(sb, type, loc) {
     return mine.find((t) => t.locale === loc) || mine.find((t) => t.locale === 'en');
   };
   if (type === 'library') {
-    const bases = await sb(`living_reports?status=eq.published&order=published_at.desc.nullslast&limit=${LIMIT}&select=id,slug`);
+    const bases = await sb(`living_reports?status=eq.published&${NOT_MARKET}&order=published_at.desc.nullslast&limit=${LIMIT}&select=id,slug`);
     if (!bases.length) return [];
     const trs = await sb(`report_translations?report_id=in.(${bases.map((b) => b.id).join(',')})&status=eq.published&locale=in.(${langs})&select=report_id,locale,title`);
     return bases.map((b) => { const t = pick(trs, 'report_id', b.id); return t && t.title ? { slug: b.slug, title: t.title, locale: t.locale } : null; }).filter(Boolean);

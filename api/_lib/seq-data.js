@@ -2,6 +2,7 @@
 // KIRA RESEARCH — api/_lib/seq-data.js
 // Reads and writes the sequence job needs (Supabase REST, service key). The rules are in sequences.js (pure).
 // ============================================================
+import { NOT_MARKET } from './report-kind.js';
 import { pagedAll } from './paged.js';
 
 const URL_ = process.env.SUPABASE_URL;
@@ -61,7 +62,7 @@ export async function paidOrderIds(ids) {
 // Titles/prices of what we sell. Reports and transcripts come whole (a few hundred rows); lists are read per country.
 export async function loadCatalog() {
   const [reports, rtr, transcripts, ttr] = await Promise.all([
-    sb('living_reports?status=eq.published&select=id,slug,country,industry,price,pages,exhibits,published_at&limit=2000'),
+    sb(`living_reports?status=eq.published&${NOT_MARKET}&select=id,slug,country,industry,price,pages,exhibits,published_at&limit=2000`),
     pagedAll(sb, 'report_translations?status=eq.published&select=id,report_id,locale,title').catch(() => []),
     sb('expert_transcripts?status=eq.published&select=id,slug,market,industry,price,published_at&limit=2000').catch(() => []),
     pagedAll(sb, 'expert_transcript_translations?status=eq.published&select=id,transcript_id,locale,title').catch(() => [])

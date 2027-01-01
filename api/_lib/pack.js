@@ -25,10 +25,10 @@ export async function packFor(slug, { report = null } = {}) {
   if (!isReportSlug(slug)) return null;
   let r = report;
   if (!r) {
-    const rows = await sb(`living_reports?slug=eq.${encodeURIComponent(slug)}&status=eq.published&select=id,slug,price,currency,market_map_country,market_map_segment&limit=1`);
+    const rows = await sb(`living_reports?slug=eq.${encodeURIComponent(slug)}&status=eq.published&select=id,slug,price,currency,report_type,market_map_country,market_map_segment&limit=1`);
     r = rows && rows[0];
   }
-  if (!r || !r.market_map_country || !r.market_map_segment) return null;
+  if (!r || r.report_type === 'M' || !r.market_map_country || !r.market_map_segment) return null;
   const mapSlug = `${r.market_map_country}/${r.market_map_segment}`;
   const maps = await sb(`market_maps?slug=eq.${encodeURIComponent(mapSlug)}&status=eq.published&select=id,slug,title,n_companies,definition:stats->meta->definition&limit=1`);
   const m = maps && maps[0];

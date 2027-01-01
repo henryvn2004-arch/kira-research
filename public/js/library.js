@@ -7,7 +7,7 @@
   const GROUPS = ['status', 'product', 'analysis', 'country', 'sector', 'year'];   // sidebar groups
   const FILTERS = ['status', 'product', 'analysis', 'country', 'sector', 'industry', 'year']; // + industry, set from links
   const SECTOR_KEYS = ['food', 'consumer', 'finance', 'tech', 'health', 'property', 'auto', 'logistics', 'energy', 'industrial', 'travel', 'services'];
-  const PRODUCTS = ['report', 'interview'], STATUSES = ['published', 'soon'];
+  const PRODUCTS = ['report', 'market', 'interview'], STATUSES = ['published', 'soon'];
   const LIST_LIMIT = 8;               // options shown before "Show more"
 
   const app = document.getElementById('lib-app');
@@ -194,7 +194,7 @@
         (it.hook ? '<p class="lrow-hook">' + esc(it.hook) + '</p>' : '') +
         (it.excerpt ? '<p>' + esc(it.excerpt) + '</p>' : '') +
         '<div class="meta">' +
-          '<span>' + ic('doc') + esc(t(it.type || 'D')) + '</span>' + pages +
+          '<span>' + ic('doc') + esc(t(it.type === 'M' ? 'prod_market' : it.type || 'D')) + '</span>' + pages +
           (it.published_at ? '<span>' + ic('cal') + esc(R.date(it.published_at)) + '</span>' : '') +
           (it.country ? '<span>' + ic('globe') + esc(R.country(it.country)) + '</span>' : '') +
         '</div>' +

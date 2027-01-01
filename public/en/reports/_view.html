@@ -440,9 +440,30 @@
           '<h3>' + escapeHtml(it.title || it.slug) + '</h3>' +
           '<div class="foot"><span></span><span class="go">' + escapeHtml(t('viewReport')) + R.icon('arrow') + '</span></div></div></a>'));
       const cards = ins.slice(0, 3).concat(reps).slice(0, 3);
-      if (!cards.length) return '';
+      const file = renderDataFile(d.preview && d.preview.data_file);
+      if (!cards.length && !file) return '';
+      if (!cards.length) return '<section class="rd-sec" id="related">' + file + '</section>';
+      if (file) return '<section class="rd-sec" id="related">' + file + '<h2 class="rd-sec-h" style="margin-top:32px"><span class="ib">' + R.icon('book') + '</span>' + escapeHtml(t('continueReading')) + '</h2>' +
+        '<div class="rcards">' + cards.join('') + '</div></section>';
       return '<section class="rd-sec" id="related"><h2 class="rd-sec-h"><span class="ib">' + R.icon('book') + '</span>' + escapeHtml(t('continueReading')) + '</h2>' +
         '<div class="rcards">' + cards.join('') + '</div></section>';
+    }
+
+    // The Excel file that comes with a report (preview.data_file, written by the publish script): what is in it and a few
+    // sample rows. It is part of the report, never sold on its own. { rows, sheets: [{name, rows}], columns: [..], sample: [[..]] }
+    function renderDataFile(f) {
+      if (!f || !Array.isArray(f.columns) || !f.columns.length) return '';
+      // every field of every data sheet, so the buyer knows exactly what the file holds
+      const fields = (f.sheets || []).filter(s => Array.isArray(s.fields) && s.fields.length).map(s =>
+        '<div class="rd-fields"><h4>' + escapeHtml(t('dfFields', s.name, s.fields.length)) + '</h4><ul>' + s.fields.map(c => '<li>' + escapeHtml(c) + '</li>').join('') + '</ul></div>').join('');
+      const sheets = (f.sheets || []).map(s => '<li>' + R.icon('check') + escapeHtml(s.name + (s.rows ? ' · ' + t('dfRows', s.rows) : '')) + '</li>').join('');
+      return '<h2 class="rd-sec-h"><span class="ib">' + R.icon('layers') + '</span>' + escapeHtml(t('dfTitle')) + '</h2>' +
+        '<div class="rd-card rd-file"><h3>' + escapeHtml(t('dfName')) + '</h3><p class="rd-note" style="margin:0 0 12px">' + escapeHtml(t('dfBody')) + '</p>' +
+        (sheets ? '<ul class="rd-incl" style="margin-bottom:16px">' + sheets + '</ul>' : '') +
+        fields +
+        '<div class="rd-table' + (f.columns.length > 8 ? ' rd-table-wide' : '') + '" tabindex="0"><table><thead><tr>' + f.columns.map(c => '<th>' + escapeHtml(c) + '</th>').join('') + '</tr></thead><tbody>' +
+          (f.sample || []).map(r => '<tr>' + r.map(v => '<td' + (String(v == null ? '' : v).length <= 6 ? ' style="white-space:nowrap"' : '') + '>' + escapeHtml(v == null ? '' : v) + '</td>').join('') + '</tr>').join('') +
+        '</tbody></table></div><p class="src">' + escapeHtml(t('dfSample', (f.sample || []).length, f.rows, f.all_columns || f.columns.length)) + '</p></div>';
     }
 
     function renderGlossary(list) {
@@ -532,6 +553,21 @@
       } catch (_e) { msgEl.textContent = t('sumErr'); }
       btn.disabled = false;
     });
+    // The Excel file as one more page of the viewer, right after the free pages: a real sheet with the sample rows, every
+    // column (scrolls sideways), the other rows drawn as grey bars (nothing locked is sent) and the sheet tabs.
+    function excelPage(f) {
+      if (!f || !Array.isArray(f.columns) || !f.columns.length || !Array.isArray(f.sample) || !f.sample.length) return '';
+      const col = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26);
+      const main = (f.sheets || []).findIndex(s => s.rows === f.rows);
+      const bars = [1, 2, 3, 4, 5, 6, 7].map(k => '<tr class="bar" aria-hidden="true"><th>' + (f.sample.length + 1 + k) + '</th>' + f.columns.map((_, i) => '<td><i style="width:' + (45 + (i * 37 + k * 23) % 50) + '%"></i></td>').join('') + '</tr>').join('');
+      return '<div class="rd-pv-xls" hidden><div class="x-top"><b>XLSX</b><span>' + escapeHtml(t('dfName')) + '</span><em>' + escapeHtml(t('dfTitle')) + '</em></div>' +
+        '<div class="x-grid" tabindex="0"><table><thead><tr><th></th>' + f.columns.map((_, i) => '<th>' + col(i) + '</th>').join('') + '</tr></thead><tbody>' +
+          '<tr class="head"><th>1</th>' + f.columns.map(c => '<td>' + escapeHtml(c) + '</td>').join('') + '</tr>' +
+          f.sample.map((r, k) => '<tr><th>' + (k + 2) + '</th>' + r.map(v => '<td>' + escapeHtml(v == null ? '' : v) + '</td>').join('') + '</tr>').join('') + bars +
+        '</tbody></table></div>' +
+        '<div class="x-tabs">' + (f.sheets || []).map((s, i) => '<span' + (i === main ? ' class="on"' : '') + '>' + escapeHtml(s.name) + '</span>').join('') + '</div>' +
+        '<div class="x-note">' + escapeHtml(t('dfSample', f.sample.length, f.rows, f.all_columns || f.columns.length)) + '</div></div>';
+    }
     function renderPreviewFrame(d, currentLocale) {
       const src = '/api/preview-html?slug=' + encodeURIComponent(d.slug) + '&locale=' + encodeURIComponent(currentLocale);
       const cta = PER_REPORT_PURCHASE
@@ -551,6 +587,7 @@
         '<div class="rd-preview" tabindex="0" aria-label="' + escapeHtml(t('previewTitle')) + '">' +
           '<div class="rd-pv-stage"><div class="rd-preview-frame" data-page="0" data-total="' + total + '">' +
             '<iframe src="' + src + '" title="' + escapeHtml(t('previewTitle')) + '" loading="lazy" referrerpolicy="same-origin" width="' + PREVIEW_PAGE_W + '" height="' + (PREVIEW_PAGE_H * PREVIEW_PAGES) + '" scrolling="no"></iframe>' +
+            excelPage(d.preview && d.preview.data_file) +
             '<div class="rd-pv-lock" hidden><div class="rd-pv-lock-card">' + R.icon('lock') +
               '<div class="k"></div><h3>' + escapeHtml(t('lockedTitle')) + '</h3><p>' + escapeHtml(t('lockedPage')) + '</p>' + cta + summaryForm('viewer') + '</div></div>' +
           '</div></div>' +
@@ -588,7 +625,9 @@
         const tops = wrap._tops || [];
         const top = tops[cur.src] != null ? tops[cur.src] : cur.src * PREVIEW_PAGE_H;
         // A locked page is a designed placeholder (page number, title, type): the page itself never reaches the browser.
-        iframe.style.visibility = locked ? 'hidden' : '';
+        iframe.style.visibility = locked || cur.xls ? 'hidden' : '';
+        const xls = wrap.querySelector('.rd-pv-xls');
+        if (xls) { xls.hidden = !cur.xls; xls.style.transform = 'scale(' + scale + ')'; }
         wrap.classList.toggle('is-locked', locked);
         const lock = wrap.querySelector('.rd-pv-lock');
         if (lock) {
@@ -602,7 +641,7 @@
         wrap.style.height = Math.round(PREVIEW_PAGE_H * scale) + 'px';
         iframe.style.transform = 'translateY(' + (-top * scale) + 'px) scale(' + scale + ')';
         const pg = box.querySelector('.rd-pv-pg');
-        if (pg) pg.textContent = pageNo(cur) === '' ? '– / ' + pageTotal : pageNo(cur) + ' / ' + pageTotal;
+        if (pg) pg.textContent = cur.xls ? 'Excel' : pageNo(cur) === '' ? '– / ' + pageTotal : pageNo(cur) + ' / ' + pageTotal;
         box.querySelectorAll('.rd-pv-strip button').forEach(b => b.classList.toggle('on', Number(b.dataset.pos) === page));
         box.querySelectorAll('[data-pv="-1"]').forEach(b => { b.disabled = page === 0; });
         box.querySelectorAll('[data-pv="1"]').forEach(b => { b.disabled = page === total - 1; });
@@ -644,21 +683,23 @@
         .map(p => ({ src: Number(p.i) | 0, free: freeSet.has(p.i), type: String(p.t || ''), title: String(p.h || ''), n: p.n != null ? Number(p.n) : null, folio: meta.of != null }));
       if (!bySrc.some(p => p.free)) return;
       // Free pages first (the viewer opens on the executive summary), then the locked ones in report order.
-      const seq = bySrc.filter(p => p.free).concat(bySrc.filter(p => !p.free));
+      // A report with an Excel file shows its sample sheet between the two.
+      const xls = wrap.querySelector('.rd-pv-xls') ? [{ src: -1, free: true, xls: true, type: '', title: t('dfName'), n: null, folio: false }] : [];
+      const seq = bySrc.filter(p => p.free).concat(xls, bySrc.filter(p => !p.free));
       wrap._seq = seq;
       syncTocFlags(meta.free);
       wrap.dataset.total = String(seq.length);
       wrap.dataset.page = '0';
       wrap.dataset.all = String(meta.of || meta.total);
-      const nFree = seq.filter(p => p.free).length;
+      const nFree = seq.filter(p => p.free && !p.xls).length;
       trackPv('preview_page', { pg: seq[0].src + 1, via: 'load' });
       const note = box.querySelector('.rd-pv-note');
       if (note) note.textContent = t('curatedNote', nFree);
       const strip = box.querySelector('.rd-pv-strip');
       if (strip) {
-        strip.innerHTML = bySrc.map(p =>
-          '<button type="button" data-pos="' + seq.indexOf(p) + '" class="' + (p.free ? 'free' : 'locked') + '">' +
-          '<span class="n">' + pageNo(p) + '</span><span class="h">' + escapeHtml(p.title || typeLabel(p.type)) + '</span>' +
+        strip.innerHTML = xls.concat(bySrc).map(p =>
+          '<button type="button" data-pos="' + seq.indexOf(p) + '" class="' + (p.free ? 'free' : 'locked') + (p.xls ? ' xls' : '') + '">' +
+          '<span class="n">' + (p.xls ? 'XLSX' : pageNo(p)) + '</span><span class="h">' + escapeHtml(p.title || typeLabel(p.type)) + '</span>' +
           (p.free ? '' : R.icon('lock')) + '</button>').join('');
         strip.hidden = false;
       }
@@ -756,20 +797,23 @@
         '<p class="small" id="exhibit-dl-note" style="margin:8px 0 0"></p></div>';
     }
 
+    function dataFileHtml(url) { return url ? '<a class="r-btn r-btn-outline r-btn-block" style="margin-top:8px" href="' + escapeHtml(url) + '" download>' + escapeHtml(t('downloadXlsx')) + '</a>' : ''; }
+    function hasDataFile(d) { return !!(d.preview && d.preview.data_file); }
+    function fileFormat(d) { return hasDataFile(d) ? 'PDF + Excel' : 'PDF'; }
     function renderAccessBox(d, state) {
-      const incl = '<ul class="rd-incl">' + ['incl1', 'incl2', 'incl3', 'incl4'].map(k => '<li>' + R.icon('check') + escapeHtml(t(k)) + '</li>').join('') + '</ul>';
+      const incl = '<ul class="rd-incl">' + ['incl1', 'incl2', 'incl3', hasDataFile(d) ? 'inclData' : '', 'incl4'].filter(Boolean).map(k => '<li>' + R.icon('check') + escapeHtml(t(k)) + '</li>').join('') + '</ul>';
       if (state.purchased && state.subPdf) {
         // Month subscriber: reading is included; each new PDF counts against the monthly allowance (/api/library-pdf).
         return '<div class="rd-box rd-access"><h3>' + escapeHtml(t('subOwned')) + '</h3>' +
           '<button class="r-btn r-btn-primary r-btn-block" id="sub-pdf-btn" type="button">' + escapeHtml(t('downloadPdf')) + '</button>' +
           '<p class="small" id="sub-pdf-note">' + escapeHtml(t('subPdfUsed').replace('{used}', state.subPdf.used).replace('{limit}', state.subPdf.limit)) + '</p>' +
-          exhibitsHtml(state.exhibits) +
+          dataFileHtml(state.dataUrl) + exhibitsHtml(state.exhibits) +
           '<p style="margin:10px 0 0"><a class="r-link" href="/' + locale + '/subscription">' + escapeHtml(t('subManage')) + ' →</a></p></div>';
       }
       if (state.purchased) {
         return '<div class="rd-box rd-access"><h3>' + escapeHtml(t('owned')) + '</h3>' +
           (state.pdfUrl ? '<a class="r-btn r-btn-primary r-btn-block" href="' + escapeHtml(state.pdfUrl) + '" download>' + escapeHtml(t('downloadPdf')) + '</a>'
-                        : '<p>' + escapeHtml(t('pdfPending')) + '</p>') + exhibitsHtml(state.exhibits) + '</div>';
+                        : '<p>' + escapeHtml(t('pdfPending')) + '</p>') + dataFileHtml(state.dataUrl) + exhibitsHtml(state.exhibits) + '</div>';
       }
       const subBox = SUBSCRIPTION
         ? '<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">' +
@@ -884,7 +928,7 @@
             '<div class="rd-facts">' +
               fact('cal', t('published'), R.date(d.published_at)) +
               fact('pages', t('pages'), d.pages ? String(d.pages) : '') +
-              fact('doc', t('format'), 'PDF') +
+              fact('doc', t('format'), fileFormat(d)) +
               fact('layers', t('sections'), sectionsN ? String(sectionsN) : '') +
               fact('clock', t('updated'), R.date(d.last_refresh, 'long')) +
               fact('user', t('analyst'), t('ourTeam')) +
@@ -898,12 +942,12 @@
             (dataBlock ? '<section class="rd-sec" id="data"><h2 class="rd-sec-h"><span class="ib">' + R.icon('layers') + '</span>' + escapeHtml(t('tabFindings')) + '</h2>' + dataBlock + '</section>' : '') +
           '</article>' +
           '<aside class="rd-aside">' + cover +
-            renderAccessBox(d, { purchased: owns, anyLocale: purchaseState.anyLocale, ownedLocale: purchaseState.ownedLocale, pdfUrl: fullContent && fullContent.pdf_url, subPdf: fullContent && fullContent.pdf, exhibits: fullContent && fullContent.exhibits, subscription: d.subscription }) +
+            renderAccessBox(d, { purchased: owns, anyLocale: purchaseState.anyLocale, ownedLocale: purchaseState.ownedLocale, pdfUrl: fullContent && fullContent.pdf_url, dataUrl: fullContent && fullContent.data_file_url, subPdf: fullContent && fullContent.pdf, exhibits: fullContent && fullContent.exhibits, subscription: d.subscription }) +
             '<div class="rd-box"><h3>' + escapeHtml(t('reportDetails')) + '</h3><dl class="rd-dl">' +
               (d.published_at ? '<dt>' + escapeHtml(t('published')) + '</dt><dd>' + escapeHtml(R.date(d.published_at)) + '</dd>' : '') +
-              (d.type ? '<dt>' + escapeHtml(t('kind')) + '</dt><dd>' + escapeHtml(t(d.type)) + '</dd>' : '') +
+              (d.type ? '<dt>' + escapeHtml(t('kind')) + '</dt><dd>' + escapeHtml(t(d.type === 'M' ? 'prod_market' : d.type)) + '</dd>' : '') +
               (d.pages ? '<dt>' + escapeHtml(t('pages')) + '</dt><dd>' + d.pages + '</dd>' : '') +
-              '<dt>' + escapeHtml(t('format')) + '</dt><dd>PDF</dd>' +
+              '<dt>' + escapeHtml(t('format')) + '</dt><dd>' + fileFormat(d) + '</dd>' +
               (d.code ? '<dt>' + escapeHtml(t('reportCode')) + '</dt><dd>' + escapeHtml(d.code) + '</dd>' : '') +
               (d.analysis ? '<dt>' + escapeHtml(t('analysis')) + '</dt><dd>' + escapeHtml(R.analysis(d.analysis)) + '</dd>' : '') +
             '</dl><h3 style="margin-top:16px">' + escapeHtml(t('language')) + '</h3>' + renderLangLinks(d.slug, locale, d.availableLocales || []) + '</div>' +
@@ -924,7 +968,7 @@
         (owns ? '' : renderPreviewFrame(d, locale)) +
         '<div class="rd rd-lower"><div class="rd-pad"></div><div class="rd-main">' +
             ((d.toc && d.toc.length) || (d.glossary_json && d.glossary_json.length)
-              ? '<section class="rd-sec" id="contents"><div class="rd-contents-narrow">' + renderContents(d.toc, owns) + '</div>' + renderGlossary(d.glossary_json) + '</section>' : '') +
+              ? '<section class="rd-sec" id="contents"><div' + (hasDataFile(d) ? '' : ' class="rd-contents-narrow"') + '>' + renderContents(d.toc, owns) + '</div>' + renderGlossary(d.glossary_json) + '</section>' : '') +
             (owns ? renderFullBody(fullContent && fullContent.full_content) : '') +
             '<div id="rpt-market-slot"></div>' +
             '<div id="rpt-key-players-slot"></div>' +

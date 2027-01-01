@@ -3,6 +3,7 @@
 // IndexNow (Bing, Yandex, Naver, Seznam; shared with other engines): tells them a URL was added or
 // changed. No-op without env INDEXNOW_KEY (the key is never committed; /indexnow.txt serves it).
 // ============================================================
+import { NOT_MARKET } from './report-kind.js';
 import { BASE, LOCALES } from './ssr.js';
 
 export const ENDPOINT = 'https://api.indexnow.org/indexnow';
@@ -44,7 +45,7 @@ export async function submitUrls(urls, { fetchImpl = fetch, env = process.env } 
 export async function changedUrls(sb, sinceIso) {
   const since = encodeURIComponent(sinceIso);
   const [reps, ins, trs] = await Promise.all([
-    sb(`living_reports?status=eq.published&select=slug,report_translations!inner(locale)&report_translations.status=eq.published&report_translations.updated_at=gte.${since}`),
+    sb(`living_reports?status=eq.published&${NOT_MARKET}&select=slug,report_translations!inner(locale)&report_translations.status=eq.published&report_translations.updated_at=gte.${since}`),
     sb(`insights?status=eq.published&select=slug,insight_translations!inner(locale)&insight_translations.status=eq.published&insight_translations.updated_at=gte.${since}`),
     sb(`expert_transcripts?status=eq.published&select=slug,expert_transcript_translations!inner(locale)&expert_transcript_translations.status=eq.published&expert_transcript_translations.updated_at=gte.${since}`),
   ]);

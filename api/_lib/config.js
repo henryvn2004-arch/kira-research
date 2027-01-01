@@ -194,6 +194,11 @@ export const CONFIG = {
     label: 'Let search engines index market maps',
     help: 'Off (launch default): every market-map page and the hub carry noindex and none is in the sitemap. On: a published map that passes the gate (at least 50 companies and at least 2 stages or service types with 5 or more companies) becomes index,follow and enters the English sitemap; maps below the gate stay noindex. Turn it on only when the owner says the maps go live.'
   },
+  'marketreports.indexing_enabled': {
+    group: 'Market maps', type: 'bool', default: false,
+    label: 'Let search engines index market reports',
+    help: 'Off (launch default): the pages of market reports (the short reports sold with an Excel file) carry noindex and are not in the sitemap. On: every published one is index,follow and enters the sitemap of its language.'
+  },
   'subscription.pdf_per_month': {
     group: 'Checkout', type: 'int', min: 1, max: 100, default: 5, unit: 'PDFs per billing period',
     label: 'PDF downloads included in the Month plan',

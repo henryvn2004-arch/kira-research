@@ -27,6 +27,7 @@
 // DB only gets hit at most once per hour per locale per edge region.
 // ============================================================
 
+import { NOT_MARKET } from './_lib/report-kind.js';
 import { coverage, countryIndexable, pairIndexable } from './_lib/econ/coverage.js';
 import { mapsOn } from './_lib/bizdirect-cite.js';
 import { getConfig } from './_lib/config.js';
@@ -169,7 +170,7 @@ async function buildLocale(locale) {
   //    the target locale is published. (We don't surface untranslated reports
   //    in a locale's sitemap — they don't have content to serve.)
   const reportQs =
-    'status=eq.published' +
+    'status=eq.published' + (await getConfig('marketreports.indexing_enabled') ? '' : `&${NOT_MARKET}`) +
     `&select=slug,updated_at,report_translations!inner(locale,status,updated_at)` +
     `&report_translations.locale=eq.${locale}` +
     `&report_translations.status=eq.published`;

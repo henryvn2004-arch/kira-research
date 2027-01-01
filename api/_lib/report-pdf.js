@@ -20,13 +20,13 @@ const PDF_SIGNED_TTL_SEC   = 3600;  // 1-hour signed URLs — long enough to dow
 // Content-Disposition: attachment; filename=<name> — so the buyer's browser
 // saves it as e.g. "Vietnam fintech 2026_EN.pdf" instead of the storage path's
 // last segment ("en.pdf"). Aggregator-hosted URLs pass through unchanged.
-export async function resolvePdfUrl(pdfUrl, downloadName) {
+export async function resolvePdfUrl(pdfUrl, downloadName, bucket = PDF_BUCKET) {
   if (!pdfUrl) return null;
   if (/^https?:\/\//i.test(pdfUrl)) return pdfUrl;
 
   try {
     const r = await fetch(
-      `${SUPABASE_URL}/storage/v1/object/sign/${PDF_BUCKET}/${pdfUrl}`,
+      `${SUPABASE_URL}/storage/v1/object/sign/${bucket}/${pdfUrl}`,
       {
         method: 'POST',
         headers: {
@@ -56,6 +56,11 @@ export async function resolvePdfUrl(pdfUrl, downloadName) {
   }
 }
 
+
+// The Excel file that comes with some reports (preview.data_file): kept next to the company lists in the private
+// bucket, one per language, and handed out only with the report itself.
+export const DATA_BUCKET = 'market-lists';
+export const dataFilePath = (reportId, locale) => `reports/${reportId}/${locale}.xlsx`;
 
 // Download file names (owner, 2026-10-14; docs/naming_convention.md → "File names"):
 //   "<report title>_<LOCALE>_<Mon-YYYY>.<ext>", e.g. "Vietnam banking 2026 - trends and outlook_EN_Oct-2026.pdf".
