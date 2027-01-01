@@ -147,7 +147,7 @@ export default async function handler(req, res) {
     const waitlistNew = waitlistAll.rows.filter(w => w.status === 'new').length;
     const leadsNewCount = leadsAll.rows.filter(l => l.status === 'new').length;
     const attention = [
-      ...envProblems().map(p => ({ ...p, href: '/en/admin/health' })),
+      ...envProblems(process.env, await getConfig('checkout.provider')).map(p => ({ ...p, href: '/en/admin/health' })),
       pipeline && (pipeline.errors || pipeline.stuck || pipeline.state === 'stalled') && {
         key: 'pipeline', href: '/en/admin/pipeline', severity: 'high',
         label: pipeline.state === 'stalled' && !pipeline.errors && !pipeline.stuck
