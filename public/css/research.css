@@ -156,21 +156,16 @@
 /* ============================================================
    Report detail
    ============================================================ */
-/* Row 1 rail + text, row 2 preview, row 3 the rest; the buy column spans all rows. The last row is 1fr so a tall
-   buy column stretches only that row and never opens a gap above the preview. */
-.rd { display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px; grid-template-rows: auto auto 1fr; gap: 0 36px; padding-block: 24px 72px; align-items: start; }
-.rd > .rd-aside { grid-column: -2 / -1; grid-row: 1 / -1; }
-.rd > .rpt-preview-section { grid-column: 1 / -2; grid-row: 2; min-width: 0; margin: 0 0 40px; }
-.rd > .rd-lower { grid-column: -3 / -2; grid-row: 3; }
-.rd-toc { border: 1px solid var(--border); border-radius: var(--card-radius); padding: 14px 0; background: #fff; }
-.rd-toc h2 { margin: 0 16px 10px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--primary); }
-.rd-toc ol { list-style: none; margin: 0; padding: 0; counter-reset: s; }
-.rd-toc li button { width: 100%; display: grid; grid-template-columns: 22px 1fr; gap: 6px; text-align: left; background: none; border: 0; border-left: 2px solid transparent; padding: 7px 14px; font: inherit; font-size: 13px; line-height: 1.35; color: var(--muted); cursor: pointer; }
-.rd-toc li button .num { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--muted-dim); padding-top: 1px; }
-.rd-toc li button:hover { color: var(--text); background: var(--band); }
-.rd-toc li button.free { color: var(--text); }
-.rd-toc li button.free .num { color: var(--primary); }
-.rd-toc li button.on { border-left-color: var(--primary); background: #EEF4FF; color: var(--primary); }
+/* Report page: title row (+ short price box), preview at full width, then text beside the buy column. */
+.rd-head { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 36px; padding-top: 24px; align-items: start; }
+.rd-head > .rd-main:only-child { grid-column: 1 / -1; }
+.rd-quick b { display: block; font-size: 28px; line-height: 1.2; margin-bottom: 4px; }
+/* The buy column spans both rows; the last row is 1fr, so a tall buy column never opens a gap in the text. */
+.rd { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-template-rows: auto 1fr; gap: 0 36px; padding-block: 24px 72px; align-items: start; }
+.rd > .rd-aside { grid-column: 2; grid-row: 1 / -1; }
+.rd > .rd-lower { grid-column: 1; grid-row: 2; }
+.rpt-preview-section { margin: 28px 0 16px; }
+.rd-pv-hint { display: none; }
 
 .rd-main { min-width: 0; }
 .rd-eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--primary); margin-bottom: 10px; }
@@ -182,12 +177,8 @@
 .rd-fact .ic { color: var(--muted-dim); margin-top: 2px; }
 .rd-fact .k { color: var(--muted-dim); font-size: 12px; }
 .rd-fact .v { color: var(--text); font-weight: 600; }
-.rd-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--border); margin: 18px 0 26px; overflow-x: auto; scrollbar-width: none; position: sticky; top: 64px; background: #fff; z-index: 5; }
-.rd-tabs::-webkit-scrollbar { display: none; }
-.rd-tabs a { padding: 12px 0; font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; white-space: nowrap; }
-.rd-tabs a.on, .rd-tabs a:hover { color: var(--primary); border-bottom-color: var(--primary); }
 
-.rd-sec { margin-bottom: 40px; scroll-margin-top: 130px; }
+.rd-sec { margin-bottom: 40px; scroll-margin-top: 84px; }
 .rd-sec-h { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; font-family: 'Satoshi', var(--font-cjk, sans-serif), sans-serif; font-size: 22px; font-weight: 800; letter-spacing: -0.015em; }
 .rd-sec-h .ib { width: 32px; height: 32px; border-radius: 8px; background: #EEF4FF; color: var(--primary); display: grid; place-items: center; flex: none; }
 .rd-badge { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--primary); background: #EEF4FF; padding: 3px 9px; border-radius: 100px; margin-left: 4px; }
@@ -281,7 +272,18 @@ html.rd-pv-noscroll, html.rd-pv-noscroll body { overflow: hidden; }
 .rd-sum .rd-sum-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .rd-sum .rd-sum-msg { margin: 0; min-height: 1em; font-size: 12.5px; color: var(--muted); }
 .rd-pv-lock-card .rd-sum p { margin: 0; }
-@media (min-width: 1181px) { .rd-contents-narrow { display: none; } }
+/* Until the slides arrive: a moving grey page, so the box does not look broken. */
+.rd-preview-frame.is-loading iframe { opacity: 0; }
+.rd-preview-frame.is-loading::after, .rd-pv-ph::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, #EEF2F7 40%, #FAFBFD 50%, #EEF2F7 60%) 0 0 / 300% 100%; animation: rd-wait 1.4s linear infinite; }
+.rd-pv-ph { aspect-ratio: 16 / 9; max-height: 90vh; width: 100%; }
+@keyframes rd-wait { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .rd-preview-frame.is-loading::after, .rd-pv-ph::after { animation: none; } }
+/* Upright phone, full screen: the whole viewer is turned, slide on the long side, controls in a column beside it. */
+.rd-preview.is-full.is-turn { inset: 0 auto auto 0; width: 100vh; width: 100dvh; height: 100vw; left: 100vw; transform: rotate(90deg); transform-origin: 0 0; flex-direction: row; padding: 0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top); }
+.rd-preview.is-turn .rd-pv-stage { padding: 0; min-width: 0; }
+.rd-preview.is-turn .rd-preview-bar { flex: none; width: 60px; flex-direction: column; flex-wrap: nowrap; padding: 10px 0; gap: 8px; }
+.rd-preview.is-turn .rd-pv-ctl, .rd-preview.is-turn .rd-pv-zoom { flex-direction: column; gap: 8px; }
+.rd-preview.is-turn .rd-pv-note, .rd-preview.is-turn .rd-preview-bar .r-btn { display: none; }
 
 .rd-gloss { display: grid; gap: 0; }
 .rd-gloss div { padding: 10px 0; border-bottom: 1px solid var(--border); }
@@ -289,6 +291,7 @@ html.rd-pv-noscroll, html.rd-pv-noscroll body { overflow: hidden; }
 .rd-gloss dd { margin: 3px 0 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
 .rd-contents { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
 .rd-contents li { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+@media (min-width: 901px) { .rd-contents { columns: 2; column-gap: 32px; } .rd-contents li { break-inside: avoid; } }
 .rd-contents li .num { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted-dim); }
 .rd-contents li .ic { color: var(--muted-dim); }
 .rd-contents li.free .num { color: var(--primary); }
@@ -304,11 +307,6 @@ html.rd-pv-noscroll, html.rd-pv-noscroll body { overflow: hidden; }
   body:has(.rd-sticky:not(.off)) { padding-bottom: 72px; }
 }   /* server-rendered page: reserves the buy box until the script fills it */
 .rd-mcover { display: none; }
-.rd-cover { position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 9; background: linear-gradient(160deg, #0F2A5C, #1A66F0); box-shadow: var(--elevation-md); }
-.rd-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
-/* The report's own cover slide (page 1 of the preview HTML, 1280×720) scaled to the column; the art above stays as the fallback until it loads. */
-.rd-cover iframe { position: absolute; top: 0; left: 0; width: 1280px; border: 0; background: #fff; transform-origin: 0 0; pointer-events: none; opacity: 0; }
-.rd-cover.slide iframe { opacity: 1; }
 .rd-box { border: 1px solid var(--border); border-radius: var(--card-radius); padding: 18px; background: #fff; }
 .rd-box h3 { margin: 0 0 8px; font-size: 16px; }
 .rd-box p { margin: 0 0 14px; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
@@ -353,25 +351,26 @@ html.rd-pv-noscroll, html.rd-pv-noscroll body { overflow: hidden; }
 .rd-banner.warn { border-color: rgba(180,100,50,.3); background: #FBF5EF; }
 
 @media (max-width: 1180px) {
-  .rd { grid-template-columns: minmax(0, 1fr) 290px; }
-  .rd-toc, .rd-pad { display: none; }
+  .rd, .rd-head { grid-template-columns: minmax(0, 1fr) 290px; }
 }
 @media (max-width: 900px) {
   .rd { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 28px; }
-  .rd > .rd-aside, .rd > .rpt-preview-section, .rd > .rd-lower { grid-column: auto; grid-row: auto; }
+  .rd > .rd-aside, .rd > .rd-lower { grid-column: auto; grid-row: auto; }
+  .rd-head { grid-template-columns: minmax(0, 1fr); }
+  .rd-quick { display: none; }   /* the bar at the bottom (.rd-sticky) does this job */
+  .rd-pv-hint { display: block; margin: -4px 0 10px; font-size: 13px; font-weight: 600; color: var(--primary); }
   .rd-aside { position: static; }
   .rd-aside-ph { display: none; }
-  .rd-aside .rd-cover { display: none; }
   .rd-mcover { display: block; border-radius: 8px; overflow: hidden; aspect-ratio: 16 / 10; margin-bottom: 16px; background: var(--band); }
   .rd-mcover img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .rcards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 640px) {
   .rcards { grid-template-columns: minmax(0, 1fr); }
-  .rd-tabs { top: 56px; gap: 18px; }
-  /* Tab jumps land under the sticky stack: nav 56px + tab row ~46px, plus a small gap. */
-  .rd-sec { scroll-margin-top: 112px; }
+  /* Jumps land under the sticky nav (56px). */
+  .rd-sec { scroll-margin-top: 72px; }
   .rd-facts { gap: 12px 20px; }
+  .rpt-preview-section .rd-preview:not(.is-full) { margin-inline: -16px; border-radius: 0; }   /* slide edge to edge */
 }
 
 /* ============================================================

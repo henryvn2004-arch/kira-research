@@ -289,12 +289,15 @@ async function renderReport(req, res, loc, slug) {
 
   const content = '<!--SSR--><div class="r-band"><div class="r-container" style="padding-block:14px 0">' +
     `<nav class="r-crumbs" aria-label="Breadcrumb"><a href="/${served}/library">${esc(t.library)}</a>${base.country ? `<span class="sep">›</span><a href="/${served}/library?country=${encodeURIComponent(String(base.country).toLowerCase())}">${esc(mkt)}</a>` : ''}${base.industry ? `<span class="sep">›</span><a href="/${served}/library?industry=${encodeURIComponent(String(base.industry).toLowerCase())}">${esc(ind)}</a>` : ''}</nav></div></div>` +
-    // .rd is a 3-column grid (rail | main | buy box): keep the same columns as the client render so the text does not
-    // land in the 220px rail and jump when the script re-renders (QC 2026-12-16); the empty aside holds the buy box's place.
-    '<div class="r-container"><div class="rd"><div class="rd-pad" aria-hidden="true"></div><article class="rd-main">' +
+    // Same order and columns as the client render (title, slides, text | buy box), so nothing jumps when the script
+    // re-renders. The script line starts loading the slides at once; the page script's iframe then reads them from cache.
+    `<script>fetch('/api/preview-html?slug=${encodeURIComponent(base.slug)}&locale=${loc}').catch(function(){})</script>` +
+    '<div class="r-container"><div class="rd-head"><div class="rd-main">' +
       `<div class="rd-eyebrow">${esc(eyebrow)}</div><h1>${esc(tr.title || base.slug)}</h1>` +
       (pv.hook ? `<p class="rd-hook">${esc(pv.hook)}</p>` : '') +
       (lede && tr.abstract ? `<p class="rd-lede">${esc(lede)}</p>` : '') +
+    '</div></div><div class="rpt-preview-section" aria-hidden="true"><div class="rd-preview rd-pv-ph"></div></div>' +
+    '<div class="rd"><article class="rd-main">' +
       `<section class="rd-sec" id="overview"><h2 class="rd-sec-h">${esc(t.execSummary)}</h2><div class="rd-prose">${prose}</div></section>` +
       `<section class="rd-sec" id="report-details"><h2 class="rd-sec-h">${esc(t.details)}</h2><dl class="rd-dl">` +
         (published ? `<dt>${esc(t.published)}</dt><dd>${esc(published)}</dd>` : '') +

@@ -19,13 +19,15 @@
 // for that report (matches /api/library-report's behaviour).
 //
 // Caches at the CDN edge for 1h (preview content doesn't change after
-// the report's published).
+// the report's published) and 5 min in the browser: the report page starts
+// this request early (api/ssr.js) and its iframe then reuses the answer.
 //
 // Never serves more than PREVIEW_PAGES pages, even if the stored file holds
 // the whole report (see api/_lib/preview-slice.js).
 // ============================================================
 
 import { limitPreviewPages } from './_lib/preview-slice.js';
+import { dropCoverArt } from './_lib/preview-pages.js';
 
 const SUPABASE_URL        = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -100,9 +102,9 @@ export default async function handler(req, res) {
       return;
     }
 
-    const html = limitPreviewPages(Buffer.from(await obj.arrayBuffer()).toString('utf8'));
+    const html = dropCoverArt(limitPreviewPages(Buffer.from(await obj.arrayBuffer()).toString('utf8')));
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     // Allow same-origin embedding (the parent /<locale>/reports/<slug>
     // is on the same host).
