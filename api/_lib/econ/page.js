@@ -249,7 +249,7 @@ export function econPage(data, locale) {
   if (data.indexable) {
     const ld = {
       '@context': 'https://schema.org', '@type': 'Dataset', name: T.h1(C), description: T.dsDesc(C), url: pageUrl,
-      inLanguage: loc === 'zh' ? 'zh-Hans' : loc, isAccessibleForFree: true, citation,
+      inLanguage: loc === 'zh' ? 'zh-Hans' : loc === 'tw' ? 'zh-Hant' : loc, isAccessibleForFree: true, citation,
       spatialCoverage: { '@type': 'Place', name: C },
       creator: { '@type': 'Organization', name: 'KIRA Research', url: `${BASE}/` },
       publisher: { '@type': 'Organization', name: 'KIRA Research', url: `${BASE}/` },

@@ -354,7 +354,7 @@
   function datasetLd() {
     const ld = {
       '@context': 'https://schema.org', '@type': 'Dataset', name: T.h1(C), description: T.dsDesc(C), url: pageUrl,
-      inLanguage: locale === 'zh' ? 'zh-Hans' : locale, isAccessibleForFree: true, citation: citation,
+      inLanguage: locale === 'zh' ? 'zh-Hans' : locale === 'tw' ? 'zh-Hant' : locale, isAccessibleForFree: true, citation: citation,
       spatialCoverage: { '@type': 'Place', name: C },
       creator: { '@type': 'Organization', name: 'KIRA Research', url: 'https://kiraresearch.com/' },
       publisher: { '@type': 'Organization', name: 'KIRA Research', url: 'https://kiraresearch.com/' }
