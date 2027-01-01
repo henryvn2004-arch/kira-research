@@ -4,12 +4,11 @@
 // Mirrors api/admin-reports.js; see that file for endpoint shape.
 // ============================================================
 
+import { adminOrReply } from './_lib/admin-auth.js';
 import { logAudit } from './_lib/audit.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
-const ADMIN_EMAILS         = (process.env.ADMIN_EMAILS || '')
-  .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
 async function sb(path, method = 'GET', body = null) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
@@ -24,18 +23,6 @@ async function sb(path, method = 'GET', body = null) {
   });
   if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`);
   return res.status === 204 ? null : res.json();
-}
-
-async function verifyBearer(req) {
-  const auth = req.headers['authorization'] || '';
-  const m = auth.match(/^Bearer\s+(.+)$/i);
-  if (!m) return null;
-  const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-    headers: { 'apikey': SUPABASE_SERVICE_KEY, 'Authorization': `Bearer ${m[1]}` }
-  });
-  if (!r.ok) return null;
-  const u = await r.json();
-  return u && u.id ? { id: u.id, email: (u.email || '').toLowerCase() } : null;
 }
 
 function cors(res) {
@@ -100,10 +87,8 @@ export default async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
 
-  const user = await verifyBearer(req);
-  if (!user) { res.status(401).json({ error: 'unauthenticated' }); return; }
-  if (ADMIN_EMAILS.length === 0) { res.status(500).json({ error: 'admin_not_configured' }); return; }
-  if (!ADMIN_EMAILS.includes(user.email)) { res.status(403).json({ error: 'not_admin' }); return; }
+  const user = await adminOrReply(req, res);
+  if (!user) return;
 
   const url    = new URL(req.url, `https://${req.headers.host || 'x'}`);
   const id     = url.searchParams.get('id');

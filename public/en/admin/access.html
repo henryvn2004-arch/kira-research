@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" />
   <link rel="stylesheet" href="/css/kira.css" />
   <link rel="stylesheet" href="/css/admin.css" />
+  <style>#root button { padding: 6px 12px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--bg); color: var(--text); cursor: pointer; }</style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="/auth.js"></script>
 </head>
@@ -65,14 +66,7 @@
     function render() {
       document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
       const L = data.limits;
-      if (tab === 'admins') {
-        document.getElementById('count').textContent = data.admins.length + ' ADMIN' + (data.admins.length === 1 ? '' : 'S');
-        root.innerHTML = `<div class="adm-note">The list comes from the <code>ADMIN_EMAILS</code> setting in Vercel (comma-separated). To add or remove an admin, edit that variable and redeploy.</div>
-          <div class="adm-tablewrap"><table class="adm-table"><thead><tr><th>Email</th><th>Last successful access</th></tr></thead><tbody>
-          ${data.admins.map(a => `<tr><td class="adm-email">${esc(a.email)}${a.email === user.email ? ' <span class="adm-tag">you</span>' : ''}</td><td class="adm-dim">${fmt(a.last_success_at)}</td></tr>`).join('')}
-          </tbody></table></div>`;
-        return;
-      }
+      if (tab === 'admins') { renderAdmins(); return; }
       document.getElementById('count').textContent = data.failures_24h + ' FAILED IN 24H';
       const warn = !data.table_ready ? '<div class="adm-note">The log table does not exist yet: apply migration <code>083_admin_login_attempts.sql</code> in Supabase. Until then nothing is recorded and nobody is throttled.</div>' : '';
       const blocked = data.blocked_ips.length ? `<div class="adm-note" style="color:#B42318">Currently blocked IPs (≥ ${L.perIp} failures in ${L.windowMin} min): ${data.blocked_ips.map(esc).join(', ')}</div>` : '';
@@ -86,6 +80,69 @@
           </tbody></table></div>` : '<div class="adm-empty">No attempts recorded yet.</div>'}`;
       const f = document.getElementById('f');
       if (f) f.addEventListener('change', () => { only = f.value; load(); });
+    }
+
+    const ERRORS = {
+      invalid_email: 'That is not a valid email address.',
+      env_admin: 'This email is set in ADMIN_EMAILS (Vercel). It cannot be changed here.',
+      already_admin: 'This email is already in the list.',
+      owner_only: 'Only an owner can change admins.',
+      migration_required: 'Apply migration 089_admin_users.sql in Supabase first.',
+      not_found: 'This admin no longer exists. Reload the page.'
+    };
+
+    function renderAdmins() {
+      const owner = data.me.role === 'owner';
+      const ready = data.users_table === 'ok';
+      const edit = owner && ready;
+      document.getElementById('count').textContent = data.admins.length + ' ADMIN' + (data.admins.length === 1 ? '' : 'S');
+      const state = data.users_table === 'missing'
+        ? '<div class="adm-note">To add admins here, apply migration <code>089_admin_users.sql</code> in Supabase. Until then only the <code>ADMIN_EMAILS</code> admins below can sign in.</div>'
+        : data.users_table === 'error'
+          ? '<div class="adm-note" style="color:#B42318">Could not read the admin list. Only the <code>ADMIN_EMAILS</code> admins below are shown. Reload to try again.</div>' : '';
+      const roleCell = a => edit && a.source === 'table'
+        ? `<select data-role="${esc(a.email)}"><option value="member"${a.role === 'member' ? ' selected' : ''}>member</option><option value="owner"${a.role === 'owner' ? ' selected' : ''}>owner</option></select>`
+        : esc(a.role);
+      root.innerHTML = state + `<div class="adm-note">An <b>owner</b> can do everything. A <b>member</b> can open every admin page and read, but cannot change anything. Emails from the <code>ADMIN_EMAILS</code> setting in Vercel are always owners. A table admin needs a confirmed email. A change here takes up to 1 minute to apply everywhere.</div>
+        ${edit ? `<form class="adm-bar" id="add">
+          <input type="email" id="add-email" placeholder="name@company.com" required />
+          <select id="add-role"><option value="member">member (read only)</option><option value="owner">owner (full access)</option></select>
+          <button type="submit">Add admin</button></form>` : ''}
+        <div class="adm-note" id="msg" style="color:#B42318" hidden></div>
+        <div class="adm-tablewrap"><table class="adm-table"><thead><tr><th>Email</th><th>Role</th><th>Status</th><th>Last successful access</th><th></th></tr></thead><tbody>
+        ${data.admins.map(a => `<tr><td class="adm-email">${esc(a.email)}${a.email === user.email ? ' <span class="adm-tag">you</span>' : ''}</td>
+          <td>${roleCell(a)}</td>
+          <td><span class="adm-tag ${a.active ? 'ok' : 'bad'}">${a.active ? 'ACTIVE' : 'DISABLED'}</span></td>
+          <td class="adm-dim">${fmt(a.last_success_at)}</td>
+          <td class="adm-dim">${a.source === 'env' ? 'from ADMIN_EMAILS' : edit ? `<button type="button" data-toggle="${esc(a.email)}" data-active="${a.active}">${a.active ? 'Disable' : 'Enable'}</button>` : ''}</td></tr>`).join('')}
+        </tbody></table></div>`;
+
+      const form = document.getElementById('add');
+      if (form) form.addEventListener('submit', e => {
+        e.preventDefault();
+        const email = document.getElementById('add-email').value.trim();
+        const role = document.getElementById('add-role').value;
+        if (role === 'owner' && !confirm(`Give ${email} full access, including adding other admins?`)) return;
+        save('POST', { email, role });
+      });
+      root.querySelectorAll('[data-role]').forEach(el => el.addEventListener('change', () => {
+        if (!confirm(`Change ${el.dataset.role} to ${el.value}?`)) { renderAdmins(); return; }
+        save('PATCH', { email: el.dataset.role, role: el.value });
+      }));
+      root.querySelectorAll('[data-toggle]').forEach(el => el.addEventListener('click', () => {
+        const on = el.dataset.active !== 'true';
+        if (!confirm(`${on ? 'Enable' : 'Disable'} ${el.dataset.toggle}?`)) return;
+        save('PATCH', { email: el.dataset.toggle, active: on });
+      }));
+    }
+
+    async function save(method, body) {
+      const r = await fetch('/api/admin-access', { method, headers: { Authorization: 'Bearer ' + session.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (r.ok) { load(); return; }
+      const code = (await r.json().catch(() => ({}))).error;
+      const msg = document.getElementById('msg');
+      msg.textContent = ERRORS[code] || `Could not save (${code || r.status}).`;
+      msg.hidden = false;
     }
 
     document.getElementById('tabs').addEventListener('click', e => { const t = e.target.dataset && e.target.dataset.t; if (t) { tab = t; if (data) render(); } });

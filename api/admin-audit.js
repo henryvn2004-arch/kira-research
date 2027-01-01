@@ -3,7 +3,7 @@
 // Read-only viewer for audit_log entries written by the other admin
 // handlers via _lib/audit.js.
 //
-// Auth: Authorization: Bearer <jwt>; email in ADMIN_EMAILS.
+// Auth: Authorization: Bearer <jwt>; admin via api/_lib/admin-auth.js.
 //
 //   GET /api/admin-audit                                → { entries: [...] }
 //       ?actor=henryvn2004@gmail.com   · optional
@@ -42,7 +42,7 @@ const TYPES   = new Set([
   'insight', 'insight_translation',
   'transaction', 'pdf',
   'aggregator_submission', 'aggregator_sale',
-  'user'
+  'user', 'admin_user'
 ]);
 
 export default async function handler(req, res) {

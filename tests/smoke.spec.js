@@ -566,6 +566,15 @@ test.describe('public APIs', () => {
     expect((await request.get('/api/admin-stats')).status()).toBe(401);
   });
 
+  test('admin API reads and writes all reject unauthenticated', async ({ request }) => {
+    const gets = ['ads-campaign', 'ads-conversions', 'chains', 'companies', 'config', 'crm', 'funnel', 'geo', 'geo-hits', 'health',
+      'insights', 'moves', 'ops', 'prices', 'queue', 'reports', 'topics', 'transactions', 'transcripts'];
+    for (const n of gets) expect((await request.get(`/api/admin-${n}`)).status(), n).toBe(401);
+    expect((await request.post('/api/admin-access', { data: {} })).status()).toBe(401);
+    expect((await request.patch('/api/admin-access', { data: {} })).status()).toBe(401);
+    expect((await request.post('/api/admin-wikidata-seed', { data: {} })).status()).toBe(401);
+  });
+
   test('/api/admin-aggregators rejects unauthenticated', async ({ request }) => {
     const r = await request.get('/api/admin-aggregators?kind=submissions');
     expect(r.status()).toBe(401);

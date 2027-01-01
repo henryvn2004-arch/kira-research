@@ -10,6 +10,7 @@
 // The admin panel chains calls automatically until done === true.
 // ============================================================
 
+import { requireAdmin } from './_lib/admin-auth.js';
 import { createClient } from '@supabase/supabase-js';
 import { normaliseName, makeSlug } from './_lib/company/normalize.js';
 import { WIKIDATA_COUNTRY_QID } from './_lib/company/config.js';
@@ -60,19 +61,17 @@ function parseYear(v) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'method_not_allowed' });
 
-  const token = req.headers.authorization?.replace('Bearer ', '');
-  if (!token) return res.status(401).json({ error: 'unauthorized' });
+  const gate = await requireAdmin(req);
+  // Keeps this endpoint's own error names.
+  if (gate.error === 'unauthenticated') return res.status(401).json({ error: 'unauthorized' });
+  if (gate.error === 'not_admin') return res.status(403).json({ error: 'forbidden' });
+  if (gate.error) return res.status(gate.status).json({ error: gate.error });
 
   const supabase = createClient(
     process.env.SUPABASE_URL,
     process.env.SUPABASE_SERVICE_KEY,
     { auth: { persistSession: false } }
   );
-
-  const { data: { user }, error: authErr } = await supabase.auth.getUser(token);
-  if (authErr || !user) return res.status(401).json({ error: 'unauthorized' });
-  const allowed = (process.env.ADMIN_EMAILS || '').split(',').map(e => e.trim().toLowerCase());
-  if (!allowed.includes(user.email.toLowerCase())) return res.status(403).json({ error: 'forbidden' });
 
   const { country = 'VN', offset = 0 } = req.body || {};
   const COUNTRY    = country.toUpperCase();

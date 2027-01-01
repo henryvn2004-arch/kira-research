@@ -7,15 +7,14 @@
 //
 // Reads only: count queries (HEAD + Prefer: count=exact) and a few one-row "newest" lookups, plus a few
 // narrow single-column reads for small tables. Streams are judged from the data (like cron-pipeline-watch).
-// Auth: Bearer <supabase-jwt>, email in ADMIN_EMAILS (same as api/admin-health.js).
+// Auth: Bearer <supabase-jwt>, admin via api/_lib/admin-auth.js.
 // ============================================================
 
+import { adminOrReply } from './_lib/admin-auth.js';
 import { getConfig } from './_lib/config.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
-const ADMIN_EMAILS         = (process.env.ADMIN_EMAILS || '')
-  .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
 const HEADERS = { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` };
 
@@ -59,17 +58,6 @@ export async function count(path, mode = 'exact') {
 
 const safe = (p) => p.catch(() => null);
 
-async function verifyBearer(req) {
-  const m = (req.headers['authorization'] || '').match(/^Bearer\s+(.+)$/i);
-  if (!m) return null;
-  try {
-    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${m[1]}` } });
-    if (!r.ok) return null;
-    const u = await r.json();
-    return u && u.email ? { id: u.id, email: u.email.toLowerCase() } : null;
-  } catch (_) { return null; }
-}
-
 // green: within the limit's 75 %; amber: within the limit; red: beyond it or never.
 export function trafficLight(hours, limit) {
   if (hours == null) return 'red';
@@ -109,10 +97,8 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   if (req.method !== 'GET')     { res.status(405).json({ error: 'method_not_allowed' }); return; }
 
-  const user = await verifyBearer(req);
-  if (!user)                              { res.status(401).json({ error: 'unauthenticated' }); return; }
-  if (ADMIN_EMAILS.length === 0)          { res.status(500).json({ error: 'admin_not_configured' }); return; }
-  if (!ADMIN_EMAILS.includes(user.email)) { res.status(403).json({ error: 'not_admin' }); return; }
+  const user = await adminOrReply(req, res);
+  if (!user) return;
 
   try {
     const now = Date.now();

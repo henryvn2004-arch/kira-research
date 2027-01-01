@@ -10,30 +10,18 @@
 //         7 days with no rows yet (= a daily hook failed).
 // queue   one ready-to-copy LinkedIn post per transcript with published field claims, newest first:
 //         2 claims + the basis label + the transcript link + the segment hub link (else the trade page, if indexable).
-// Auth: Bearer <supabase-jwt>, email in ADMIN_EMAILS.
+// Auth: Bearer <supabase-jwt>, admin via api/_lib/admin-auth.js.
 // ============================================================
+import { adminOrReply } from './_lib/admin-auth.js';
 import { sb, docTitles, tradeIndex, tradeTopicIndexable, industrySlug, topicSlug, listHubs, countryByCode, slugOf, segmentName, TOPIC_LABEL } from './_lib/geo.js';
 import { geoHealth } from './_lib/geo-health.js';
 import { logAudit } from './_lib/audit.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
-const ADMIN_EMAILS         = (process.env.ADMIN_EMAILS || '')
-  .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const BASE = 'https://kiraresearch.com';
 const SLUG_RE = /^[a-z0-9][a-z0-9-]+$/;
 const MAX_POSTS = 15;
-
-async function verifyBearer(req) {
-  const m = (req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
-  if (!m) return null;
-  try {
-    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${m[1]}` } });
-    if (!r.ok) return null;
-    const u = await r.json();
-    return u && u.email ? { id: u.id, email: u.email.toLowerCase() } : null;
-  } catch (_e) { return null; }
-}
 
 // Brand rules (CLAUDE.md): no "AI", no "Claude", no competitor names in copy. A claim that has one is not used.
 const BANNED = /\bAI\b|artificial intelligence|\bclaude\b|\bmckinsey\b|\bmordor\b|\bfrost\b|\beuromonitor\b|\bsynovate\b|\bipsos\b/i;
@@ -109,10 +97,8 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   if (req.method !== 'GET' && req.method !== 'POST') { res.status(405).json({ error: 'method_not_allowed' }); return; }
 
-  const user = await verifyBearer(req);
-  if (!user)                              { res.status(401).json({ error: 'unauthenticated' }); return; }
-  if (ADMIN_EMAILS.length === 0)          { res.status(500).json({ error: 'admin_not_configured' }); return; }
-  if (!ADMIN_EMAILS.includes(user.email)) { res.status(403).json({ error: 'not_admin' }); return; }
+  const user = await adminOrReply(req, res);
+  if (!user) return;
 
   try {
     if (req.method === 'POST') {

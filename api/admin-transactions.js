@@ -2,7 +2,7 @@
 // KIRA RESEARCH — api/admin-transactions.js
 // Admin endpoint for purchase ledger: list, detail, manual refund flag.
 //
-// Auth: Authorization: Bearer <jwt> + email in ADMIN_EMAILS.
+// Auth: Authorization: Bearer <jwt> + admin via api/_lib/admin-auth.js.
 //
 //   GET  /api/admin-transactions                        → { transactions: [...] }
 //        ?status=completed|refunded|pending  · optional
@@ -19,12 +19,11 @@
 // caveat in the UI label so admin knows.
 // ============================================================
 
+import { adminOrReply } from './_lib/admin-auth.js';
 import { logAudit } from './_lib/audit.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
-const ADMIN_EMAILS         = (process.env.ADMIN_EMAILS || '')
-  .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
 // ── Supabase REST (service-key bypasses RLS) ───────────────
 async function supabase(path, method = 'GET', body = null) {
@@ -76,23 +75,6 @@ async function fetchUserMap() {
   return out;
 }
 
-async function verifyBearer(req) {
-  const auth = req.headers['authorization'] || '';
-  const m = auth.match(/^Bearer\s+(.+)$/i);
-  if (!m) return null;
-  try {
-    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: {
-        'apikey':        SUPABASE_SERVICE_KEY,
-        'Authorization': `Bearer ${m[1]}`
-      }
-    });
-    if (!r.ok) return null;
-    const u = await r.json();
-    return u && u.email ? { id: u.id, email: u.email.toLowerCase() } : null;
-  } catch (_) { return null; }
-}
-
 function cors(res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET,PATCH,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -113,10 +95,8 @@ export default async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
 
-  const user = await verifyBearer(req);
-  if (!user)                              { res.status(401).json({ error: 'unauthenticated' }); return; }
-  if (ADMIN_EMAILS.length === 0)          { res.status(500).json({ error: 'admin_not_configured' }); return; }
-  if (!ADMIN_EMAILS.includes(user.email)) { res.status(403).json({ error: 'not_admin' }); return; }
+  const user = await adminOrReply(req, res);
+  if (!user) return;
 
   const url = new URL(req.url, `https://${req.headers.host || 'x'}`);
   const id  = url.searchParams.get('id');

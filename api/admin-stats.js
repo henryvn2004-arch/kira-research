@@ -4,7 +4,7 @@
 // across leads / reports / insights / purchases in a single round-trip.
 //
 // Auth: same as other admin endpoints — Authorization: Bearer <jwt>
-// verified against ADMIN_EMAILS whitelist.
+// checked by api/_lib/admin-auth.js.
 //
 //   GET /api/admin-stats → {
 //     leads:       { total, by_status: { new, contacted, qualified, closed, rejected } },

@@ -4,24 +4,14 @@
 //   GET /api/admin-geo-hits?days=7|30|90   (default 30)
 //   → { days, bots:[{name,kind,total,days:{YYYY-MM-DD:n}}], top_paths:[{path,total}], referrals:[{src,visits}], note }
 // Bots: table geo_hits (migration 067). Referrals: site_events.src for the AI assistants (track.js).
-// Auth: Bearer <supabase-jwt>, email in ADMIN_EMAILS.
+// Auth: Bearer <supabase-jwt>, admin via api/_lib/admin-auth.js.
 // ============================================================
+import { requireAdmin } from './_lib/admin-auth.js';
+
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
-const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const H = () => ({ apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}` });
 const REFS = ['chatgpt.com', 'perplexity.ai', 'gemini.google.com', 'copilot.microsoft.com', 'claude.ai'];
-
-async function verifyBearer(req) {
-  const m = (req.headers['authorization'] || '').match(/^Bearer\s+(.+)$/i);
-  if (!m) return null;
-  try {
-    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${m[1]}` } });
-    if (!r.ok) return null;
-    const u = await r.json();
-    return u && u.email ? u.email.toLowerCase() : null;
-  } catch (_e) { return null; }
-}
 
 async function pages(path) {
   const out = [];
@@ -38,8 +28,10 @@ async function pages(path) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
   if (req.method !== 'GET') return res.status(405).json({ error: 'method_not_allowed' });
-  const email = await verifyBearer(req);
-  if (!email || !ADMIN_EMAILS.includes(email)) return res.status(401).json({ error: 'unauthorized' });
+  const gate = await requireAdmin(req);
+  // This endpoint has always answered 401 "unauthorized" to anyone who is not an admin.
+  if (gate.error === 'unauthenticated' || gate.error === 'not_admin') return res.status(401).json({ error: 'unauthorized' });
+  if (gate.error) return res.status(gate.status).json({ error: gate.error });
   const days = [7, 30, 90].includes(Number(req.query && req.query.days)) ? Number(req.query.days) : 30;
   const since = new Date(Date.now() - days * 864e5).toISOString();
   try {

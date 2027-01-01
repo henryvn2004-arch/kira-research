@@ -3,13 +3,13 @@
 // Admin review of company moves (company_events, migration 060; gathered daily by /api/cron-moves).
 //   GET   /api/admin-moves?status=draft|published|rejected   → { events, counts }
 //   PATCH /api/admin-moves  body { id, status?, investor_country?, host_country?, type?, company? } → { ok }
-// Auth: Bearer <supabase-jwt>, email in ADMIN_EMAILS.
+// Auth: Bearer <supabase-jwt>, admin via api/_lib/admin-auth.js.
 // ============================================================
+import { adminOrReply } from './_lib/admin-auth.js';
 import { logAudit } from './_lib/audit.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
-const ADMIN_EMAILS         = (process.env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 const STATUSES = ['draft', 'published', 'rejected'];
 const TYPES = ['acquisition', 'stake', 'investment', 'plant', 'jv', 'subsidiary', 'expansion', 'exit', 'other'];
 
@@ -25,22 +25,9 @@ async function sb(path, method = 'GET', body) {
   return { data: t ? JSON.parse(t) : null, range: r.headers.get('content-range') };
 }
 
-async function verifyBearer(req) {
-  const m = (req.headers['authorization'] || '').match(/^Bearer\s+(.+)$/i);
-  if (!m) return null;
-  try {
-    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${m[1]}` } });
-    if (!r.ok) return null;
-    const u = await r.json();
-    return u && u.email ? { id: u.id, email: u.email.toLowerCase() } : null;
-  } catch (_) { return null; }
-}
-
 export default async function handler(req, res) {
-  const user = await verifyBearer(req);
-  if (!user) return res.status(401).json({ error: 'unauthenticated' });
-  if (ADMIN_EMAILS.length === 0) return res.status(500).json({ error: 'admin_not_configured' });
-  if (!ADMIN_EMAILS.includes(user.email)) return res.status(403).json({ error: 'not_admin' });
+  const user = await adminOrReply(req, res);
+  if (!user) return;
 
   try {
     if (req.method === 'GET') {
