@@ -33,7 +33,7 @@
 // for the sidebar filter counts (plus years, stages, types).
 // ============================================================
 
-import { kindOf, SNAPSHOT_MAX_PAGES } from './_lib/report-kind.js';
+import { kindOf, SNAPSHOT_MAX_PAGES, NOT_MARKET } from './_lib/report-kind.js';
 import { coverUrls } from './_lib/cover.js';
 import { cardText } from './_lib/lede.js';
 import { SECTORS, sectorOf } from './_lib/sectors.js';
@@ -114,7 +114,8 @@ export default async function handler(req, res) {
   const sort     = SORTS[sortKey];
   const withInterviews = url.searchParams.get('with') === 'interviews';
   const productIn = clean(url.searchParams.get('product'));
-  const product  = withInterviews && (productIn === 'report' || productIn === 'interview') ? productIn : '';
+  const product  = withInterviews && ['report', 'interview', 'market'].includes(productIn) ? productIn : '';
+  const market   = product === 'market';   // market reports (report_type M) are a list of their own: thousands of rows would bury the others
   const limit    = int(url.searchParams.get('limit'),  24, 96);
   const offset   = int(url.searchParams.get('offset'),  0, 9600);
   const statusIn = clean(url.searchParams.get('status'));
@@ -123,7 +124,7 @@ export default async function handler(req, res) {
 
   try {
     // ── 1) Base query against living_reports (status=published) ──
-    const where = ['status=eq.published'];
+    const where = ['status=eq.published', market ? 'report_type=eq.M' : NOT_MARKET];
     if (country)  where.push(`country=ilike.${encodeURIComponent(country)}`);
     if (industry) where.push(`industry=ilike.${encodeURIComponent(industry)}`);
     if (sector)   where.push(`industry_code=in.(${SECTORS[sector].join(',')})`);
@@ -149,7 +150,7 @@ export default async function handler(req, res) {
     // Interviews in the list: both kinds share one sort, so read reports from the top and cut the page after merging.
     const yearSel = /^\d{4}$/.test(year || '') ? year : '';
     const allInterviews = withInterviews ? await interviewRows(locale) : [];
-    const interviews = status !== 'soon' && product !== 'report'
+    const interviews = status !== 'soon' && product !== 'report' && !market
       ? filterInterviews(allInterviews, { country, industry, sector, year: yearSel, stage, analysis, type, q }) : [];
     const mixed = interviews.length > 0;
     const skipReports = product === 'interview';
@@ -223,6 +224,7 @@ export default async function handler(req, res) {
         cover:    coverUrls(r, t ? t.locale : 'en'),
         title:    (t && t.title) || null,
         hook:     hook,
+        industryLabel: (t && t.preview && t.preview.industry_label) || undefined,   // market reports carry their own translated name
         excerpt:  cardText(lede, 240),
         locale:   t ? t.locale : null,
         hasTranslation: !!t
@@ -237,7 +239,7 @@ export default async function handler(req, res) {
 
     // ── 3b) Coming-soon topics fill the rest of the page, after every published report ──
     let soonTotal = 0;
-    if (status !== 'published' && !skipReports) {
+    if (status !== 'published' && !skipReports && !market) {
       const pubTotal = status === 'all' ? total : 0;
       const room = limit - items.length;   // free places on this page after the published rows
       const soon = await soonRows({
@@ -251,12 +253,12 @@ export default async function handler(req, res) {
     // ── 4) Facets (counts for sidebar) ─────────────────────────
     // Standard faceting: each group is counted with every OTHER active filter applied, so the numbers follow the
     // current selection. Rows are read once (published narrowed by the text search only, plus the cached queue) and counted here.
-    const { rows: pub } = await sb(
-      `living_reports?status=eq.published${qCond ? '&' + qCond : ''}&select=country,industry,industry_code,year,stage,analysis,report_type,pages&limit=2000`
-    );
+    const facetQs = `living_reports?status=eq.published&${market ? 'report_type=eq.M' : NOT_MARKET}${qCond ? '&' + qCond : ''}&select=country,industry,industry_code,year,stage,analysis,report_type,pages&limit=1000`;
+    const { rows: pub, total: pubAll } = await sb(facetQs + '&order=id&offset=0');
+    for (let at = 1000; at < pubAll; at += 1000) pub.push(...(await sb(`${facetQs}&order=id&offset=${at}`)).rows);
     const pubRows = pub.map(r => ({
       country: (r.country || '').toLowerCase(), industry: (r.industry || '').toLowerCase(), sector: sectorOf(r.industry_code) || '',
-      year: r.year ? String(r.year) : '', stage: r.stage || '', analysis: r.analysis || '', type: kindOf(r.pages, r.report_type) || ''
+      year: r.year ? String(r.year) : '', stage: r.stage || '', analysis: r.analysis || '', type: kindOf(r.pages, r.report_type) || '', product: market ? 'market' : 'report'
     }));
     const soonAll = withSoon ? await soonFacets(q) : [];
     const interviewFacets = status === 'soon' ? [] : filterInterviews(allInterviews, { q }).map(r => ({
@@ -270,7 +272,7 @@ export default async function handler(req, res) {
       if (k === 'industry') return soon ? r.industry.includes(sel.industry) : r.industry === sel.industry;   // same matching as the lists
       return r[k] === sel[k];
     });
-    const inPub = status !== 'soon', inSoon = status !== 'published';
+    const inPub = status !== 'soon', inSoon = status !== 'published' && !market;
     const facets = { countries: {}, industries: {}, sectors: {}, years: {}, stages: {}, analyses: {}, types: {} };
     const GROUP_OF = { country: 'countries', industry: 'industries', sector: 'sectors', year: 'years', stage: 'stages', analysis: 'analyses', type: 'types' };
     Object.entries(GROUP_OF).forEach(([k, g]) => {
@@ -281,12 +283,15 @@ export default async function handler(req, res) {
     });
     if (withInterviews) {
       const reportRows = (inPub ? pubRows.filter(r => fits(r, false, 'product')).length : 0) + (inSoon ? soonAll.filter(r => fits(r, true, 'product')).length : 0);
-      facets.products = { report: reportRows, interview: interviewFacets.filter(r => fits(r, false, 'product')).length };
+      // the other kinds are counted with the same filters, so the reader can switch between them
+      const same = where.filter(w => !w.includes('report_type'));
+      const countOf = async cond => (await sb(`living_reports?${[...same, cond].join('&')}&select=id&limit=1`)).total;
+      facets.products = { report: market ? await countOf(NOT_MARKET) : reportRows, market: market ? reportRows : await countOf('report_type=eq.M'), interview: interviewFacets.filter(r => fits(r, false, 'product')).length };
     }
     // The status group shows both kinds under the other filters.
     facets.totalPublished = pubRows.filter(r => fits(r, false, '')).length +
       filterInterviews(allInterviews, { q }).map(r => ({ country: String(r.country || '').toLowerCase(), industry: String(r.industry || '').toLowerCase(), year: r.year ? String(r.year) : '', sector: '', stage: '', analysis: '', type: '', product: 'interview' })).filter(r => fits(r, false, '')).length;
-    if (withSoon) facets.totalSoon = soonAll.filter(r => fits(r, true, '')).length;
+    if (withSoon && !market) facets.totalSoon = soonAll.filter(r => fits(r, true, '')).length;
 
     // Translated industry names (JA/KO/ZH) for the rows and the industry filter chip; values stay English.
     items.forEach(it => { const l = (it.interview ? industryTextLabel : industryLabel)(it.industry, locale); if (l) it.industryLabel = l; });

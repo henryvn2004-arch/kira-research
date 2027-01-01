@@ -921,7 +921,7 @@
             renderAccessBox(d, { purchased: owns, anyLocale: purchaseState.anyLocale, ownedLocale: purchaseState.ownedLocale, pdfUrl: fullContent && fullContent.pdf_url, dataUrl: fullContent && fullContent.data_file_url, subPdf: fullContent && fullContent.pdf, exhibits: fullContent && fullContent.exhibits, subscription: d.subscription }) +
             '<div class="rd-box"><h3>' + escapeHtml(t('reportDetails')) + '</h3><dl class="rd-dl">' +
               (d.published_at ? '<dt>' + escapeHtml(t('published')) + '</dt><dd>' + escapeHtml(R.date(d.published_at)) + '</dd>' : '') +
-              (d.type ? '<dt>' + escapeHtml(t('kind')) + '</dt><dd>' + escapeHtml(t(d.type)) + '</dd>' : '') +
+              (d.type ? '<dt>' + escapeHtml(t('kind')) + '</dt><dd>' + escapeHtml(t(d.type === 'M' ? 'prod_market' : d.type)) + '</dd>' : '') +
               (d.pages ? '<dt>' + escapeHtml(t('pages')) + '</dt><dd>' + d.pages + '</dd>' : '') +
               '<dt>' + escapeHtml(t('format')) + '</dt><dd>' + fileFormat(d) + '</dd>' +
               (d.code ? '<dt>' + escapeHtml(t('reportCode')) + '</dt><dd>' + escapeHtml(d.code) + '</dd>' : '') +

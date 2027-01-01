@@ -16,6 +16,7 @@
 // Same caps as the other forms: 3 confirmation emails per address per 24 h, 10 per IP per hour; a repeat is a silent success.
 // ============================================================
 
+import { NOT_MARKET } from './_lib/report-kind.js';
 import { sendReportAlertConfirm } from './_lib/email-nurture.js';
 import { cleanAttr } from './_lib/attribution.js';
 import { getConfig } from './_lib/config.js';
@@ -38,7 +39,7 @@ async function count(path) {
 // Newest published report on the country (same industry first): the free sample in the confirmation email.
 async function sampleFor(country, industry, loc) {
   const c = encodeURIComponent(country.replace(/-/g, '*'));
-  const rows = await sb(`living_reports?status=eq.published&country=ilike.${c}&select=id,slug,industry,published_at&order=published_at.desc.nullslast&limit=20`).catch(() => []);
+  const rows = await sb(`living_reports?status=eq.published&${NOT_MARKET}&country=ilike.${c}&select=id,slug,industry,published_at&order=published_at.desc.nullslast&limit=20`).catch(() => []);
   if (!rows.length) return null;
   const r = (industry && rows.find((x) => slugify(x.industry) === industry)) || rows[0];
   const tt = await sb(`report_translations?report_id=eq.${r.id}&locale=in.(${loc},en)&select=locale,title`).catch(() => []);

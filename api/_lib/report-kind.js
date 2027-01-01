@@ -4,7 +4,11 @@
 // Oct-Dec 2026 reports 30-118 pages, with a gap between 29 and 33. Threshold = 30.
 export const SNAPSHOT_MAX_PAGES = 29;
 
+// Market reports ('M', migration 091): short code-built reports sold with an Excel file. There can be thousands, so every
+// list, count or mail made for the library's own reports leaves them out with this PostgREST condition.
+export const NOT_MARKET = 'report_type=not.eq.M';
 export function kindOf(pages, reportType) {
+  if (reportType === 'M') return 'M';
   const n = Number(pages);
   if (n > 0) return n <= SNAPSHOT_MAX_PAGES ? 'S' : 'D';
   return reportType || null;

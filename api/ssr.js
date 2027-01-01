@@ -280,7 +280,7 @@ async function renderReport(req, res, loc, slug) {
     : (lede ? `<p><strong>${esc(lede)}</strong></p>` : '') + (Array.isArray(pv.paragraphs) ? pv.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('') : '');
   const glossary = (Array.isArray(tr.glossary_json) ? tr.glossary_json : []).filter((g) => g && g.term);
   const mkt = countryLabel(base.country, served) || titleCase(base.country);
-  const ind = industryLabel(base.industry, served) || sectorLabel(base.industry_code, served) || base.industry;
+  const ind = industryLabel(base.industry, served) || pv.industry_label || sectorLabel(base.industry_code, served) || base.industry;
   const eyebrow = fixEyebrow(tr.eyebrow, base.analysis) || [mkt, ind, base.year].filter(Boolean).join(' · ');
   const published = dateOf(tr.published_at || base.published_at);
 
@@ -296,7 +296,7 @@ async function renderReport(req, res, loc, slug) {
       `<section class="rd-sec" id="report-details"><h2 class="rd-sec-h">${esc(t.details)}</h2><dl class="rd-dl">` +
         (published ? `<dt>${esc(t.published)}</dt><dd>${esc(published)}</dd>` : '') +
         (base.pages ? `<dt>${esc(t.pages)}</dt><dd>${esc(base.pages)}</dd>` : '') +
-        `<dt>${esc(t.format)}</dt><dd>PDF</dd>` +
+        `<dt>${esc(t.format)}</dt><dd>${pv.data_file ? 'PDF + Excel' : 'PDF'}</dd>` +
         (base.code ? `<dt>${esc(t.code)}</dt><dd>${esc(base.code)}</dd>` : '') +
         (base.country ? `<dt>${esc(t.market)}</dt><dd>${esc(mkt)}</dd>` : '') +
         (base.industry ? `<dt>${esc(t.industry)}</dt><dd>${esc(ind)}</dd>` : '') +
@@ -324,6 +324,7 @@ async function renderReport(req, res, loc, slug) {
 
   send(res, fillTemplate(await loadTemplate('report', req), {
     locale: served, title: `${tr.title || 'Report'} — KIRA RESEARCH`, description: desc, canonical: url,
+    robots: base.report_type === 'M' && !(await getConfig('marketreports.indexing_enabled').catch(() => false)) ? 'noindex,follow' : null,
     ogImage: cover && cover.full,
     hreflang: have.map((l) => ({ locale: l, url: `${BASE}/${l}/reports/${base.slug}` })),
     xDefault: `${BASE}/en/reports/${base.slug}`, ld, content,

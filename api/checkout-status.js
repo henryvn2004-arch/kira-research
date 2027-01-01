@@ -4,6 +4,7 @@
 // (the switches are on /en/admin/config → Checkout).
 //   GET /api/checkout-status → { provider ('paypal'|'paddle'), report, transcript, subscription (Month), annual } each { enabled, price }
 // ============================================================
+import { NOT_MARKET } from './_lib/report-kind.js';
 import { getConfig } from './_lib/config.js';
 import { REPORT_PRICE_MIN, REPORT_PRICE_MAX, TRANSCRIPT_PRICE_MIN, TRANSCRIPT_PRICE_MAX, SUBSCRIPTION_MONTH_PRICE, SUBSCRIPTION_YEAR_PRICE } from './_lib/pricing.js';
 
@@ -25,7 +26,7 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
   if (req.method !== 'GET') { res.status(405).json({ error: 'method_not_allowed' }); return; }
   res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
-  const rep = await range('living_reports?status=eq.published&price=gt.0', 'price', REPORT_PRICE_MIN, REPORT_PRICE_MAX);
+  const rep = await range(`living_reports?status=eq.published&${NOT_MARKET}&price=gt.0`, 'price', REPORT_PRICE_MIN, REPORT_PRICE_MAX);
   const tr = await range('expert_transcripts?status=eq.published', 'price', TRANSCRIPT_PRICE_MIN, TRANSCRIPT_PRICE_MAX);
   res.status(200).json({
     provider: await getConfig('checkout.provider'),   // 'paypal' | 'paddle': which checkout the buy buttons use
