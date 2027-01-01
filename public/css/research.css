@@ -156,7 +156,12 @@
 /* ============================================================
    Report detail
    ============================================================ */
-.rd { display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px; gap: 36px; padding-block: 24px 40px; align-items: start; }
+/* Row 1 rail + text, row 2 preview, row 3 the rest; the buy column spans all rows. The last row is 1fr so a tall
+   buy column stretches only that row and never opens a gap above the preview. */
+.rd { display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px; grid-template-rows: auto auto 1fr; gap: 0 36px; padding-block: 24px 72px; align-items: start; }
+.rd > .rd-aside { grid-column: -2 / -1; grid-row: 1 / -1; }
+.rd > .rpt-preview-section { grid-column: 1 / -2; grid-row: 2; min-width: 0; margin: 0 0 40px; }
+.rd > .rd-lower { grid-column: -3 / -2; grid-row: 3; }
 .rd-toc { position: sticky; top: 84px; border: 1px solid var(--border); border-radius: var(--card-radius); padding: 14px 0; background: #fff; max-height: calc(100vh - 100px); overflow: auto; }
 .rd-toc h2 { margin: 0 16px 10px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--primary); }
 .rd-toc ol { list-style: none; margin: 0; padding: 0; counter-reset: s; }
@@ -277,8 +282,6 @@ html.rd-pv-noscroll, html.rd-pv-noscroll body { overflow: hidden; }
 .rd-sum .rd-sum-msg { margin: 0; min-height: 1em; font-size: 12.5px; color: var(--muted); }
 .rd-pv-lock-card .rd-sum p { margin: 0; }
 @media (min-width: 1181px) { .rd-contents-narrow { display: none; } }
-.rd + .rpt-preview-section { margin-top: -24px; }
-.rd-lower { padding-block: 32px 72px; }
 
 .rd-gloss { display: grid; gap: 0; }
 .rd-gloss div { padding: 10px 0; border-bottom: 1px solid var(--border); }
@@ -354,7 +357,8 @@ html.rd-pv-noscroll, html.rd-pv-noscroll body { overflow: hidden; }
   .rd-toc, .rd-pad { display: none; }
 }
 @media (max-width: 900px) {
-  .rd { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .rd { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 28px; }
+  .rd > .rd-aside, .rd > .rpt-preview-section, .rd > .rd-lower { grid-column: auto; grid-row: auto; }
   .rd-aside { position: static; }
   .rd-aside-ph { display: none; }
   .rd-aside .rd-cover { display: none; }
