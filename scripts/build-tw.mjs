@@ -102,6 +102,7 @@ function page(html) {
     .replace(/(\|\| )'zh';/g, "$1'tw';")
     .replace(/(<html[^>]*\blang=")zh(-Hans)?(?=")/, '$1zh-Hant')
     .replace(/\(zh-Hans\)/g, '(zh-Hant)')
+    .replace(/("inLanguage": ?)"zh-Hans"/g, '$1"zh-Hant"')
     .replace(/Noto(\+| )Sans(\+| )SC/g, 'Noto$1Sans$2TC').replace(/Noto Sans CJK SC/g, 'Noto Sans CJK TC').replace(/PingFang SC/g, 'PingFang TC').replace(/Microsoft YaHei/g, 'Microsoft JhengHei')
     .replace(/zh_CN/g, 'zh_TW');
   return tw(s).replace(/\u0000(\d+)\u0000/g, (_, i) => keep[i]);

@@ -164,7 +164,7 @@ async function renderHub(req, res, loc, countrySlug, segment) {
     { id: 'ld-breadcrumb', data: crumbJson([
       { name: 'KIRA RESEARCH', item: `${BASE}/${vl}/` }, { name: L.library, item: `${BASE}/${vl}/library` },
       { name: `${cName} ${segName}`, item: BASE + path }]) },
-    { id: 'ld-faq', data: { '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: vl === 'zh' ? 'zh-Hans' : vl, mainEntity: ranked.slice(0, 40).map((a) => ({ '@type': 'Question', name: a.question, acceptedAnswer: { '@type': 'Answer', text: a.answer_short } })) } },
+    { id: 'ld-faq', data: { '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: vl === 'zh' ? 'zh-Hans' : vl === 'tw' ? 'zh-Hant' : vl, mainEntity: ranked.slice(0, 40).map((a) => ({ '@type': 'Question', name: a.question, acceptedAnswer: { '@type': 'Answer', text: a.answer_short } })) } },
   ];
   const editions = LOCALES.filter((l) => ok[l]);
   await shell(req, res, {
