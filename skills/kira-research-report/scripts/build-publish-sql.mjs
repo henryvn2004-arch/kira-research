@@ -26,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { reportPrice } from '../../../api/_lib/pricing.js';
 import { cleanLede } from '../../../api/_lib/lede.js';
 import { tocRows } from './toc-rows.mjs';
+import { hookParagraphs } from './hook-paragraphs.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const id = arg('id');
@@ -62,15 +63,7 @@ function extract(loc) {
   const kicker = text((hook.match(/<p class="page-kicker">([\s\S]*?)<\/p>/) || [])[1] || '');
   const take = text((hook.match(/<div class="takeaway">([\s\S]*?)<\/div>/) || [])[1] || '');
   const lede = cleanLede(noTags([kicker, take].filter(Boolean).join(' ')));   // no 'The tension:' kicker label on cards
-  const cards = [...hook.matchAll(/<div style="font-size:\s*12\.5px[^"]*">([\s\S]*?)<\/div>/g)].map(m => noTags(text(m[1])));
-  // Hook pages with a commentary column instead of cards: take its first two paragraphs.
-  const commentary = (hook.match(/<div class="commentary">([\s\S]*?)<\/div>/) || [])[1] || '';
-  const paras = [...commentary.matchAll(/<p>([\s\S]*?)<\/p>/g)].map(m => noTags(text(m[1])));
-  // Big-number hook pages (no cards, no commentary): the number, its label and its context.
-  const bn = (hook.match(/<div class="big-number">([\s\S]*?)<\/div>\s*(?=<div class="exhibit")/) || [])[1] || '';
-  const bnPart = c => noTags(text((bn.match(new RegExp(`<div class="${c}">([\\s\\S]*?)</div>`)) || [])[1] || ''));
-  const bnPara = [bnPart('value') && bnPart('label') ? `${bnPart('value')}: ${bnPart('label')}.` : '', bnPart('context')].filter(Boolean).join(' ');
-  const paragraphs = (cards.length >= 3 ? cards.slice(1, 3) : cards.length ? cards.slice(0, 2) : paras.length ? paras.slice(0, 2) : [bnPara]).filter(Boolean);
+  const paragraphs = hookParagraphs(hook, text, noTags);   // cards, commentary column or big number (hook-paragraphs.mjs)
   if (!paragraphs.length) throw new Error(loc + ': no preview paragraphs on the hook page (cards, commentary or big number)');
 
   // contents: every 60px/1fr/80px grid row on the first pages = number / bold title (optional subtitle) / page ref
