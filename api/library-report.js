@@ -77,7 +77,8 @@ export default async function handler(req, res) {
       `living_reports?slug=eq.${encodeURIComponent(slug)}&select=*&limit=1`
     );
     const base = Array.isArray(baseRows) ? baseRows[0] : null;
-    if (!base) {
+    // A market report waiting for release stays hidden even when its address is guessed.
+    if (!base || (base.report_type === 'M' && base.status === 'draft')) {
       res.status(404).json({ error: 'not_found' });
       return;
     }
