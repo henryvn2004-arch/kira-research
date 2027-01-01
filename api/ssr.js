@@ -290,8 +290,8 @@ async function renderReport(req, res, loc, slug) {
   const content = '<!--SSR--><div class="r-band"><div class="r-container" style="padding-block:14px 0">' +
     `<nav class="r-crumbs" aria-label="Breadcrumb"><a href="/${served}/library">${esc(t.library)}</a>${base.country ? `<span class="sep">›</span><a href="/${served}/library?country=${encodeURIComponent(String(base.country).toLowerCase())}">${esc(mkt)}</a>` : ''}${base.industry ? `<span class="sep">›</span><a href="/${served}/library?industry=${encodeURIComponent(String(base.industry).toLowerCase())}">${esc(ind)}</a>` : ''}</nav></div></div>` +
     // Same order and columns as the client render (title, slides, text | buy box), so nothing jumps when the script
-    // re-renders. The script line starts loading the slides at once; the page script's iframe then reads them from cache.
-    `<script>fetch('/api/preview-html?slug=${encodeURIComponent(base.slug)}&locale=${loc}').catch(function(){})</script>` +
+    // re-renders. The script line starts loading the slides at once; wirePreview() in the page script puts that answer in the iframe.
+    `<script>window.kiraPvHtml=fetch('/api/preview-html?slug=${encodeURIComponent(base.slug)}&locale=${loc}').then(function(r){return r.ok?r.text():''}).catch(function(){return ''})</script>` +
     '<div class="r-container"><div class="rd-head"><div class="rd-main">' +
       `<div class="rd-eyebrow">${esc(eyebrow)}</div><h1>${esc(tr.title || base.slug)}</h1>` +
       (pv.hook ? `<p class="rd-hook">${esc(pv.hook)}</p>` : '') +

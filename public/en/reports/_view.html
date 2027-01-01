@@ -581,7 +581,7 @@
         '<p class="rd-pv-hint">' + escapeHtml(t('tapHint')) + '</p>' +
         '<div class="rd-preview" tabindex="0" aria-label="' + escapeHtml(t('previewTitle')) + '">' +
           '<div class="rd-pv-stage"><div class="rd-preview-frame is-loading" data-page="0" data-total="' + total + '">' +
-            '<iframe src="' + src + '" title="' + escapeHtml(t('previewTitle')) + '" referrerpolicy="same-origin" width="' + PREVIEW_PAGE_W + '" height="' + (PREVIEW_PAGE_H * PREVIEW_PAGES) + '" scrolling="no"></iframe>' +
+            '<iframe data-src="' + src + '" title="' + escapeHtml(t('previewTitle')) + '" referrerpolicy="same-origin" width="' + PREVIEW_PAGE_W + '" height="' + (PREVIEW_PAGE_H * PREVIEW_PAGES) + '" scrolling="no"></iframe>' +
             excelPage(d.preview && d.preview.data_file) +
             '<div class="rd-pv-lock" hidden><div class="rd-pv-lock-card">' + R.icon('lock') +
               '<div class="k"></div><h3>' + escapeHtml(t('lockedTitle')) + '</h3><p>' + escapeHtml(t('lockedPage')) + '</p>' + cta + summaryForm('viewer') + '</div></div>' +
@@ -729,6 +729,9 @@
         wrap.classList.remove('is-loading');
         fitPreviewFrame();
       });
+      // The server-rendered page already started this request (api/ssr.js): use its answer. An iframe cannot share the
+      // browser cache with it, so a plain src would download the slides a second time.
+      Promise.resolve(window.kiraPvHtml).then(html => { if (html) iframe.srcdoc = html; else iframe.src = iframe.dataset.src; });
       const stage = wrap.parentElement;
       const go = step => {
         const total = Number(wrap.dataset.total) || PREVIEW_PAGES;
