@@ -29,11 +29,11 @@
   // don't have a locale segment — treat the locale as 'en' and force
   // an empty subPath so locale-switcher links route to the main-domain
   // locale ROOT, not to a non-existent /{locale}/jobs path.
-  const SUPPORTED_LOCALES = ['en', 'ja', 'ko', 'zh'];
+  const SUPPORTED_LOCALES = ['en', 'ja', 'ko', 'zh', 'tw'];
   // Switcher labels (each locale named in its own script).
-  const LOCALE_LABELS = { en: 'EN', ja: '日本語', ko: '한국어', zh: '简体中文' };
+  const LOCALE_LABELS = { en: 'EN', ja: '日本語', ko: '한국어', zh: '简体中文', tw: '繁體中文' };
   // BCP-47 tags for hreflang. Chinese is Simplified-only → 'zh-Hans'.
-  const HREFLANG = { en: 'en', ja: 'ja', ko: 'ko', zh: 'zh-Hans' };
+  const HREFLANG = { en: 'en', ja: 'ja', ko: 'ko', zh: 'zh-Hans', tw: 'zh-Hant' };
   const pathParts = window.location.pathname.split('/').filter(Boolean);
   const locale = isStudioHost
     ? 'en'

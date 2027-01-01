@@ -26,7 +26,7 @@ import { sb, finishBuild, linkLive, downloadUrl } from './_lib/lists.js';
 import { packOpen, packFor, isReportSlug } from './_lib/pack.js';
 
 const APP_URL = process.env.APP_URL || 'https://kiraresearch.com';
-const LOCALES = new Set(['en', 'ja', 'ko', 'zh']);
+const LOCALES = new Set(['en', 'ja', 'ko', 'zh', 'tw']);
 
 async function getPayPalToken() {
   const res = await fetch(`${PAYPAL_BASE}/v1/oauth2/token`, {

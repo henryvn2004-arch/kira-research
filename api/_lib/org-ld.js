@@ -10,6 +10,7 @@
 // No parentOrganization / subOrganization, no legal entity, no address: the legal relation with
 // BizDirect Asia is not settled (owner decision 2026-11-27).
 // ============================================================
+import { fill } from './tw.js';
 const BASE = 'https://kiraresearch.com';
 
 export const SAME_AS = [
@@ -23,6 +24,7 @@ const DESCRIPTION = {
   ko: '동남아시아, 일본, 한국, 대만, 호주, 뉴질랜드의 시장·산업·진출 경로에 관한 리서치입니다. 모든 수치에 출처를 명기하며, 핵심 요약은 무료로 열람할 수 있습니다.',
   zh: '研究东南亚、日本、韩国、中国台湾、澳大利亚与新西兰的市场、行业及进入路径，每项数据均注明来源。执行摘要免费阅读。',
 };
+fill(DESCRIPTION);
 
 export function orgLd(loc = 'en') {
   const o = {

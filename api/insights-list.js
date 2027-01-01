@@ -48,7 +48,7 @@ function cors(res) {
   res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
 }
 
-const SUPPORTED = new Set(['en', 'ja', 'ko', 'zh']);
+const SUPPORTED = new Set(['en', 'ja', 'ko', 'zh', 'tw']);
 
 // The sector chips (the library's 12 sectors) filter by the insight's free-text industry ("fintech-and-payments",
 // "oil and gas"), folded into a sector at read time; the stored values stay as written. Distinct industries are

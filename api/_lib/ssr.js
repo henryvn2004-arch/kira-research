@@ -11,9 +11,9 @@ import { orgLdTag } from './org-ld.js';
 import { withTrap } from './trap.js';
 
 export const BASE = 'https://kiraresearch.com';
-export const LOCALES = ['en', 'ja', 'ko', 'zh'];
-export const HREFLANG = { en: 'en', ja: 'ja', ko: 'ko', zh: 'zh-Hans' };
-export const OG_LOCALE = { en: 'en_US', ja: 'ja_JP', ko: 'ko_KR', zh: 'zh_CN' };
+export const LOCALES = ['en', 'ja', 'ko', 'zh', 'tw'];
+export const HREFLANG = { en: 'en', ja: 'ja', ko: 'ko', zh: 'zh-Hans', tw: 'zh-Hant' };
+export const OG_LOCALE = { en: 'en_US', ja: 'ja_JP', ko: 'ko_KR', zh: 'zh_CN', tw: 'zh_TW' };
 
 export const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

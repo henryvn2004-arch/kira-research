@@ -7,6 +7,7 @@
 import { esc } from './ssr.js';
 import { monthYear } from './cite.js';
 import { isEstimate } from './geo-rank.js';
+import { fill } from './tw.js';
 
 export function sourceLine(a, titles, L, loc) {
   const ref = a.source_ref || {};
@@ -58,6 +59,7 @@ export function claimItem(c, titles, loc, withLink = true) {
 
 // The line above every list of field claims: they are modelled interviews, not recorded calls.
 const METHOD_LABEL = { en: 'Methodology', ja: '調査手法', ko: '방법론', zh: '研究方法' };
+fill(METHOD_LABEL);
 export const modelledNote = (L, loc) =>
   `<p class="geo-note geo-src">${L.modelled((label) => `<a href="/${loc}/methodology">${esc(METHOD_LABEL[loc] || label)}</a>`)}</p>`;
 

@@ -14,7 +14,7 @@ import { industryTextLabel } from './industry-i18n.js';
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
 
-export const LOCALES = new Set(['en', 'ja', 'ko', 'zh']);
+export const LOCALES = new Set(['en', 'ja', 'ko', 'zh', 'tw']);
 export const SLUG_RE = /^[a-z0-9][a-z0-9-]+$/;
 
 // Share of the transcript (by characters of dialogue) readable without a subscription.

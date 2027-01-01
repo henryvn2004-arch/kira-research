@@ -12,9 +12,9 @@
 (function () {
   // nav.js exposes window.kira.locale; default 'en' if it's missing
   // (i18n.js could load before nav.js if someone reorders scripts).
-  const SUPPORTED = ['en', 'ja', 'ko', 'zh'];
+  const SUPPORTED = ['en', 'ja', 'ko', 'zh', 'tw'];
   // <html lang> values. Chinese is Simplified-only → BCP-47 'zh-Hans'.
-  const HTML_LANG = { en: 'en', ja: 'ja', ko: 'ko', zh: 'zh-Hans' };
+  const HTML_LANG = { en: 'en', ja: 'ja', ko: 'ko', zh: 'zh-Hans', tw: 'zh-Hant' };
   const pathParts = window.location.pathname.split('/').filter(Boolean);
   const locale =
     (window.kira && window.kira.locale) ||

@@ -7,7 +7,8 @@
 //   noun(loc, kind)            → "report" | "transcript" | "company list" in that language
 // ============================================================
 
-export const LOCALES = ['en', 'ja', 'ko', 'zh'];
+import { fill as fillTw } from './tw.js';
+export const LOCALES = ['en', 'ja', 'ko', 'zh', 'tw'];
 export const normLocale = (l) => (LOCALES.includes(String(l || '').toLowerCase()) ? String(l).toLowerCase() : 'en');
 
 const S = {
@@ -309,5 +310,6 @@ export function reasonLine(loc, kind, d = {}) {
   return bits.join(' · ');
 }
 
+fillTw(S);
 export const STRING_KEYS = Object.keys(S);
 export const STRINGS = S;

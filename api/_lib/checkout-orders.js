@@ -9,7 +9,7 @@
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
-const LOCALES = new Set(['en', 'ja', 'ko', 'zh']);
+const LOCALES = new Set(['en', 'ja', 'ko', 'zh', 'tw']);
 
 /** buyer = result of createBuyer(); only { user: { id, email } } is stored. Never throws. */
 export async function recordCheckoutOrder({ buyer, orderId, kind, slug, locale = 'en', amount = null, currency = 'USD' }) {

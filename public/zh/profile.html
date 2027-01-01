@@ -2,6 +2,7 @@
 <html lang="zh-Hans">
 <head>
   <meta charset="UTF-8" />
+  <script>/^\/tw(\/|$)/.test(location.pathname)&&document.write('<script src="/js/tw.js"><\/script>')</script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>个人资料 — KIRA Research</title>
   <meta name="description" content="您已购买的KIRA Research报告。" />
@@ -340,7 +341,7 @@
 
     // Locale detection from path (mirrors nav.js logic).
     const parts  = window.location.pathname.split('/').filter(Boolean);
-    const locale = ['en','ja','ko','zh'].includes(parts[0]) ? parts[0] : 'en';
+    const locale = ['en','ja','ko','zh','tw'].includes(parts[0]) ? parts[0] : 'en';
 
     // Localized copy. i18n.js will overlay JSON values where data-i18n is set,
     // but we use these for JS-rendered strings.
@@ -450,6 +451,7 @@
         loadErr:     '无法加载您的研究库，请重试。'
       }
     };
+    if (window.kiraTw) window.kiraTw.fill(COPY);
     const c = COPY[locale] || COPY.en;
     document.title = c.title + ' — KIRA Research';
 
@@ -518,7 +520,7 @@
       // Locale-aware short date — server gives ISO, we format per page locale.
       try {
         return d.toLocaleDateString(
-          locale === 'ja' ? 'ja-JP' : locale === 'ko' ? 'ko-KR' : locale === 'zh' ? 'zh-CN' : 'en-US',
+          locale === 'ja' ? 'ja-JP' : locale === 'ko' ? 'ko-KR' : locale === 'zh' ? 'zh-CN' : locale === 'tw' ? 'zh-TW' : 'en-US',
           { year: 'numeric', month: 'short', day: 'numeric' }
         );
       } catch { return iso.slice(0, 10); }
@@ -529,7 +531,7 @@
       if (isNaN(d.getTime())) return '—';
       try {
         return d.toLocaleDateString(
-          locale === 'ja' ? 'ja-JP' : locale === 'ko' ? 'ko-KR' : locale === 'zh' ? 'zh-CN' : 'en-US',
+          locale === 'ja' ? 'ja-JP' : locale === 'ko' ? 'ko-KR' : locale === 'zh' ? 'zh-CN' : locale === 'tw' ? 'zh-TW' : 'en-US',
           { year: 'numeric', month: 'long' }
         );
       } catch { return iso.slice(0, 7); }

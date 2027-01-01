@@ -4,6 +4,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <script>/^\/tw(\/|$)/.test(location.pathname)&&document.write('<script src="/js/tw.js"><\/script>')</script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Subscription — KIRA Research</title>
   <meta name="description" content="Your KIRA Research subscription." />
@@ -46,9 +47,9 @@
   <script src="/js/i18n.js" defer></script>
   <script type="module">
     const parts = location.pathname.split('/').filter(Boolean);
-    const L = ['en', 'ja', 'ko', 'zh'].includes(parts[0]) ? parts[0] : 'en';
-    document.documentElement.setAttribute('lang', L === 'zh' ? 'zh-Hans' : L);
-    const S = {
+    const L = ['en', 'ja', 'ko', 'zh', 'tw'].includes(parts[0]) ? parts[0] : 'en';
+    document.documentElement.setAttribute('lang', L === 'zh' ? 'zh-Hans' : L === 'tw' ? 'zh-Hant' : L);
+    const S = (window.kiraTw ? window.kiraTw.fill : Object)({
       en: {
         title: 'Subscription', lead: 'Month or Annual: the whole library, online.',
         planYear: 'Annual', perYear: '/ year', b5y: 'Renews automatically each year; cancel any time, access continues to the end of the period you paid for', subscribeYear: 'Subscribe — ${price} / year', notOpenYear: 'The Annual plan opens soon. Leave your email and we will write when it does.', activeYear: 'Your Annual subscription is active', monthName: 'Month', oneAtATime: 'You can hold one subscription at a time.',
@@ -113,11 +114,11 @@
         suspended: '上次付款未成功，订阅已暂停。请在 PayPal 更新付款方式，或重新订阅。',
         library: '浏览报告库', transcripts: '浏览访谈记录', error: '出现问题，请重试。', paypalNote: '付款和取消均由 PayPal 处理，您也可以在 PayPal 账户中管理自动付款。'
       }
-    }[L];
+    })[L];
 
     const root = document.getElementById('sub-root');
     const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString(L === 'zh' ? 'zh-CN' : L, { day: 'numeric', month: 'long', year: 'numeric' }); } catch (_e) { return iso || ''; } };
+    const fmtDate = (iso) => { try { return new Date(iso).toLocaleDateString(L === 'zh' ? 'zh-CN' : L === 'tw' ? 'zh-TW' : L, { day: 'numeric', month: 'long', year: 'numeric' }); } catch (_e) { return iso || ''; } };
     const q = new URLSearchParams(location.search);
     while (!window.kiraAuth) await new Promise((r) => setTimeout(r, 20));
 

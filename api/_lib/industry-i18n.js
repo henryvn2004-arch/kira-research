@@ -7,6 +7,7 @@
 import { MORE } from './industry-i18n-more.js';
 import { sectorOfText } from './sectors.js';
 import { sectorKeyLabel } from './geo-i18n.js';
+import { tw } from './tw.js';
 
 const NAMES = {
   // label: [ja, ko, zh]
@@ -98,7 +99,10 @@ for (const line of MORE.trim().split('\n')) {
 const COL = { ja: 0, ko: 1, zh: 2 };
 
 // The translated name, or null (English pages and unknown labels).
-export const industryLabel = (name, loc) => (loc in COL && NAMES[String(name || '').toLowerCase()]?.[COL[loc]]) || null;
+export const industryLabel = (name, loc) => {
+  if (loc === 'tw') { const zh = industryLabel(name, 'zh'); return zh && tw(zh); }
+  return (loc in COL && NAMES[String(name || '').toLowerCase()]?.[COL[loc]]) || null;
+};
 
 // For free-text names that grow every day (expert transcripts): the exact name, else its translated sector.
 export const industryTextLabel = (name, loc) => industryLabel(name, loc) || sectorKeyLabel(sectorOfText(name), loc);

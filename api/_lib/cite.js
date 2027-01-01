@@ -7,7 +7,7 @@
 // ============================================================
 import { esc } from './ssr.js';
 
-const NUM_LOCALE = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN' };
+const NUM_LOCALE = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN', tw: 'zh-TW' };
 
 // "November 2026" (ja 2026年11月, ko 2026년 11월, zh 2026年11月) from an ISO date or Date; today when missing or invalid.
 export function monthYear(d, loc = 'en') {

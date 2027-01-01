@@ -7,6 +7,7 @@
 // ============================================================
 import { getBizdirectLists, isBdUrl } from './bizdirect-lists.js';
 import { sb } from './geo.js';
+import { fill } from './tw.js';
 
 export function withUtm(url, campaign) {
   if (!isBdUrl(url)) return null;
@@ -24,13 +25,15 @@ const CTA = {
   ko: '이 세그먼트의 기업 프로필은 BizDirect Asia에서 확인하실 수 있습니다 →',
   zh: '该细分领域的企业资料可在BizDirect Asia查看 →',
 };
+fill(CTA);
 const MAIL = {
   en: (n) => `Companies in this market: ${n} on BizDirect Asia →`,
   ja: (n) => `この市場の企業数：BizDirect Asia に${n}社 →`,
   ko: (n) => `이 시장의 기업: BizDirect Asia에 ${n}개 →`,
   zh: (n) => `该市场的企业：BizDirect Asia 共${n}家 →`,
 };
-const NF = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN' };
+fill(MAIL);
+const NF = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN', tw: 'zh-TW' };
 
 // rows = result of getBizdirectLists (largest first). '' when there is none.
 export function mapCtaHtml(rows, loc = 'en') {

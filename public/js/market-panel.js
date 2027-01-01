@@ -4,11 +4,11 @@
 // the latest values; nothing is written by a model. Renders nothing when the API has no data for the market.
 (function () {
   const parts = location.pathname.split('/').filter(Boolean);
-  const L = ['en', 'ja', 'ko', 'zh'].includes(parts[0]) ? parts[0] : 'en';
-  const NUM = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN' }[L];
+  const L = ['en', 'ja', 'ko', 'zh', 'tw'].includes(parts[0]) ? parts[0] : 'en';
+  const NUM = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN', tw: 'zh-TW' }[L];
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  const T = {
+  const T = (window.kiraTw ? window.kiraTw.fill : Object)({
     en: {
       title: 'Economic statistics', sub: (c) => `Public statistics on ${c}, refreshed every week.`,
       all: (c) => `All economic statistics for ${c}`, change: 'vs. year before', share: 'Share', year: 'Year', value: 'Value', flowCol: 'Trade flow',
@@ -61,7 +61,7 @@
       leadMacro: (v) => `${v.country}${v.year}年实际GDP增长<b>${v.growth}</b>` + (v.inflation ? `，通胀率为<b>${v.inflation}</b>。` : '。'),
       extra: { CN: '中国', HK: '香港', US: '美国', ASEAN: '东盟', EU: '欧盟' }
     }
-  }[L];
+  })[L];
 
   const compact = new Intl.NumberFormat(NUM, { notation: 'compact', maximumSignificantDigits: 3 });
   const dec = (d) => new Intl.NumberFormat(NUM, { minimumFractionDigits: d, maximumFractionDigits: d });

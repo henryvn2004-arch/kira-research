@@ -18,8 +18,8 @@ import { cleanLede } from './_lib/lede.js';
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
 const BASE = 'https://kiraresearch.com';
-const SUPPORTED = new Set(['en', 'ja', 'ko', 'zh']);
-const OG_LOCALE = { en: 'en_US', ja: 'ja_JP', ko: 'ko_KR', zh: 'zh_CN' };
+const SUPPORTED = new Set(['en', 'ja', 'ko', 'zh', 'tw']);
+const OG_LOCALE = { en: 'en_US', ja: 'ja_JP', ko: 'ko_KR', zh: 'zh_CN', tw: 'zh_TW' };
 const DEFAULT_DESC = 'Market intelligence report from KIRA RESEARCH.';
 
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

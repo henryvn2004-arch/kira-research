@@ -11,7 +11,7 @@
 
 const BASE = (process.env.APP_URL || 'https://kiraresearch.com').replace(/\/$/, '');
 const VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
-const LOCALES = ['en', 'ja', 'ko', 'zh'];
+const LOCALES = ['en', 'ja', 'ko', 'zh', 'tw'];
 const H = { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' };
 
 const INSTRUCTIONS = 'Market-entry research on Southeast Asia, Japan, South Korea, Taiwan, Australia and New Zealand. ' +

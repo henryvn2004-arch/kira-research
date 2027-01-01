@@ -19,7 +19,7 @@
   const R = window.kiraR || {};
   const esc = R.esc || (s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'));
   const first = location.pathname.split('/')[1];
-  const locale = R.locale || (['en', 'ja', 'ko', 'zh'].includes(first) ? first : 'en');
+  const locale = R.locale || (['en', 'ja', 'ko', 'zh', 'tw'].includes(first) ? first : 'en');
   const prod = root.dataset.product || '';
   const HEAD = {
   "eyebrow": {
@@ -509,6 +509,7 @@
       }
     }
   };
+  if (window.kiraTw) window.kiraTw.fill([HEAD, ITEMS, PAGE_HEAD, PRODUCT]);
   if (PAGE_HEAD[prod]) Object.assign(HEAD, PAGE_HEAD[prod]);
   const LIST = prod ? ITEMS.filter(i => i.product === prod) : ITEMS.filter(i => i.home !== false);
   const pick = o => (o && (o[locale] || o.en)) || '';

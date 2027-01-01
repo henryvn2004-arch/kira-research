@@ -29,6 +29,7 @@ import { transcriptPriceOf } from './_lib/pricing.js';
 import {
   BASE, LOCALES, esc, loadTemplate, fillTemplate, send, crumbJson, titleCase, plain,
 } from './_lib/ssr.js';
+import { fill } from './_lib/tw.js';
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -46,6 +47,7 @@ const L10N = {
   ko: { code: '코드', market: '시장', industry: '산업', year: '연도', execSummary: '요약', contents: (n) => `목차 · ${n}개 섹션`, details: '보고서 정보', published: '발행', pages: '페이지', format: '형식', glossary: '용어집', library: '라이브러리', insights: '인사이트', soon: '곧 공개', planned: '예정된 구성', plannedNote: '조사를 시작하기 전의 계획입니다. 조사 결과에 따라 페이지 제목이 바뀔 수 있습니다.', answer: '이 보고서가 답하는 질문', team: 'KIRA Research 팀', moreReport: '전체 보고서 보기', paid: '전체 보고서는 이 페이지에서 구매할 수 있습니다. 위의 요약은 무료로 읽을 수 있습니다.' },
   zh: { code: '编号', market: '市场', industry: '行业', year: '年份', execSummary: '执行摘要', contents: (n) => `目录 · ${n} 个章节`, details: '报告信息', published: '发布', pages: '页数', format: '格式', glossary: '术语表', library: '资料库', insights: '洞察', soon: '即将发布', planned: '计划章节', plannedNote: '研究开始前的计划，页面标题可能随研究证据调整。', answer: '本报告将回答的问题', team: 'KIRA Research 团队', moreReport: '阅读完整报告', paid: '完整报告可在本页购买。上方执行摘要可免费阅读。' },
 };
+fill(L10N);
 
 // Server-rendered "not found" page for a slug that is no report / topic / insight / transcript (sent with HTTP 404).
 const NF = {
@@ -62,6 +64,7 @@ const NF = {
                 ko: ['Transcript not found', 'It may have been moved or retired.', 'Browse all transcripts', 'experts/transcripts/'],
                 zh: ['Transcript not found', 'It may have been moved or retired.', 'Browse all transcripts', 'experts/transcripts/'] },
 };
+fill(NF);
 export function notFoundHtml(template, type, loc) {
   const [title, body, back, path] = (NF[type] || NF.report)[loc] || NF[type].en;
   const href = type === 'transcript' ? `/en/${path}` : `/${loc}/${path}`;
@@ -165,7 +168,7 @@ async function renderTranscript(req, res, loc, slug) {
   const ld = [
     { id: 'ld-article', data: {
       '@context': 'https://schema.org', '@type': 'Article', headline: tr.title, description: tr.blurb || undefined, url,
-      datePublished: base.published_at || undefined, inLanguage: served === 'zh' ? 'zh-Hans' : served,
+      datePublished: base.published_at || undefined, inLanguage: served === 'zh' ? 'zh-Hans' : served === 'tw' ? 'zh-Hant' : served,
       author: { '@type': 'Organization', name: 'Kira Research', url: BASE + '/' },
       publisher: { '@type': 'Organization', name: 'Kira Research', url: BASE + '/', logo: { '@type': 'ImageObject', url: BASE + '/logo.png' } },
       mainEntityOfPage: url, about: [base.market, base.industry].filter(Boolean),
@@ -234,7 +237,7 @@ async function renderInsight(req, res, loc, slug) {
     { id: 'ld-article', data: {
       '@context': 'https://schema.org', '@type': 'Article', headline: tr.title, description: desc, url,
       datePublished: base.published_at || undefined, dateModified: base.published_at || undefined,
-      inLanguage: served === 'zh' ? 'zh-Hans' : served,
+      inLanguage: served === 'zh' ? 'zh-Hans' : served === 'tw' ? 'zh-Hant' : served,
       author: { '@type': 'Organization', name: 'Kira Research', url: BASE + '/' },
       publisher: { '@type': 'Organization', name: 'Kira Research', url: BASE + '/', logo: { '@type': 'ImageObject', url: BASE + '/logo.png' } },
       image: (cover && cover.full) || BASE + '/logo.png', mainEntityOfPage: url,

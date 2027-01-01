@@ -9,6 +9,7 @@
 import { sb } from './geo.js';
 import { isIndexable } from './market-map/gate.js';
 import { nfLoc, countryLabel, monthYear } from './market-map/i18n.js';
+import { fill } from './tw.js';
 export { monthYear };
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
@@ -29,6 +30,7 @@ const S = {
   ko: { sent: (bd, n, seg, cn, dt) => `${bd}의 기업 데이터베이스에는 ${cn}의 ${seg} 기업 ${n}개가 등재되어 있습니다(${dt} 기준).`, mapText: '이 세그먼트의 KIRA 마켓 맵' },
   zh: { sent: (bd, n, seg, cn, dt) => `${bd}企业数据库收录了${cn}${seg}企业${n}家（截至${dt}）。`, mapText: '该细分市场的KIRA市场地图' },
 };
+fill(S);
 
 // Pure. facts = { n, built, segment, country, slug }; returns { text, html } or null when a piece is missing.
 // text = plain sentence (used in prompts / tests); html = sentence with the BizDirect Asia link + the map link.
@@ -82,5 +84,5 @@ export const _clearCache = () => cache.clear();
 export async function citeHtml(country, segment, loc = 'en') {
   const f = await getMapFacts(country, segment, loc);
   const s = citeSentence(f, loc);
-  return s ? `<p class="bd-cite" lang="${s.lang === 'zh' ? 'zh-Hans' : s.lang}">${s.html}</p>` : '';
+  return s ? `<p class="bd-cite" lang="${s.lang === 'zh' ? 'zh-Hans' : s.lang === 'tw' ? 'zh-Hant' : s.lang}">${s.html}</p>` : '';
 }
