@@ -555,6 +555,21 @@
       } catch (_e) { msgEl.textContent = t('sumErr'); }
       btn.disabled = false;
     });
+    // The Excel file as one more page of the viewer, right after the free pages: a real sheet with the sample rows, every
+    // column (scrolls sideways), the other rows drawn as grey bars (nothing locked is sent) and the sheet tabs.
+    function excelPage(f) {
+      if (!f || !Array.isArray(f.columns) || !f.columns.length || !Array.isArray(f.sample) || !f.sample.length) return '';
+      const col = i => (i >= 26 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26);
+      const main = (f.sheets || []).findIndex(s => s.rows === f.rows);
+      const bars = [1, 2, 3, 4, 5, 6, 7].map(k => '<tr class="bar" aria-hidden="true"><th>' + (f.sample.length + 1 + k) + '</th>' + f.columns.map((_, i) => '<td><i style="width:' + (45 + (i * 37 + k * 23) % 50) + '%"></i></td>').join('') + '</tr>').join('');
+      return '<div class="rd-pv-xls" hidden><div class="x-top"><b>XLSX</b><span>' + escapeHtml(t('dfName')) + '</span><em>' + escapeHtml(t('dfTitle')) + '</em></div>' +
+        '<div class="x-grid" tabindex="0"><table><thead><tr><th></th>' + f.columns.map((_, i) => '<th>' + col(i) + '</th>').join('') + '</tr></thead><tbody>' +
+          '<tr class="head"><th>1</th>' + f.columns.map(c => '<td>' + escapeHtml(c) + '</td>').join('') + '</tr>' +
+          f.sample.map((r, k) => '<tr><th>' + (k + 2) + '</th>' + r.map(v => '<td>' + escapeHtml(v == null ? '' : v) + '</td>').join('') + '</tr>').join('') + bars +
+        '</tbody></table></div>' +
+        '<div class="x-tabs">' + (f.sheets || []).map((s, i) => '<span' + (i === main ? ' class="on"' : '') + '>' + escapeHtml(s.name) + '</span>').join('') + '</div>' +
+        '<div class="x-note">' + escapeHtml(t('dfSample', f.sample.length, f.rows, f.all_columns || f.columns.length)) + '</div></div>';
+    }
     function renderPreviewFrame(d, currentLocale) {
       const src = '/api/preview-html?slug=' + encodeURIComponent(d.slug) + '&locale=' + encodeURIComponent(currentLocale);
       const cta = PER_REPORT_PURCHASE
@@ -574,6 +589,7 @@
         '<div class="rd-preview" tabindex="0" aria-label="' + escapeHtml(t('previewTitle')) + '">' +
           '<div class="rd-pv-stage"><div class="rd-preview-frame" data-page="0" data-total="' + total + '">' +
             '<iframe src="' + src + '" title="' + escapeHtml(t('previewTitle')) + '" loading="lazy" referrerpolicy="same-origin" width="' + PREVIEW_PAGE_W + '" height="' + (PREVIEW_PAGE_H * PREVIEW_PAGES) + '" scrolling="no"></iframe>' +
+            excelPage(d.preview && d.preview.data_file) +
             '<div class="rd-pv-lock" hidden><div class="rd-pv-lock-card">' + R.icon('lock') +
               '<div class="k"></div><h3>' + escapeHtml(t('lockedTitle')) + '</h3><p>' + escapeHtml(t('lockedPage')) + '</p>' + cta + summaryForm('viewer') + '</div></div>' +
           '</div></div>' +
@@ -611,7 +627,9 @@
         const tops = wrap._tops || [];
         const top = tops[cur.src] != null ? tops[cur.src] : cur.src * PREVIEW_PAGE_H;
         // A locked page is a designed placeholder (page number, title, type): the page itself never reaches the browser.
-        iframe.style.visibility = locked ? 'hidden' : '';
+        iframe.style.visibility = locked || cur.xls ? 'hidden' : '';
+        const xls = wrap.querySelector('.rd-pv-xls');
+        if (xls) { xls.hidden = !cur.xls; xls.style.transform = 'scale(' + scale + ')'; }
         wrap.classList.toggle('is-locked', locked);
         const lock = wrap.querySelector('.rd-pv-lock');
         if (lock) {
@@ -625,7 +643,7 @@
         wrap.style.height = Math.round(PREVIEW_PAGE_H * scale) + 'px';
         iframe.style.transform = 'translateY(' + (-top * scale) + 'px) scale(' + scale + ')';
         const pg = box.querySelector('.rd-pv-pg');
-        if (pg) pg.textContent = pageNo(cur) === '' ? '– / ' + pageTotal : pageNo(cur) + ' / ' + pageTotal;
+        if (pg) pg.textContent = cur.xls ? 'Excel' : pageNo(cur) === '' ? '– / ' + pageTotal : pageNo(cur) + ' / ' + pageTotal;
         box.querySelectorAll('.rd-pv-strip button').forEach(b => b.classList.toggle('on', Number(b.dataset.pos) === page));
         box.querySelectorAll('[data-pv="-1"]').forEach(b => { b.disabled = page === 0; });
         box.querySelectorAll('[data-pv="1"]').forEach(b => { b.disabled = page === total - 1; });
@@ -667,21 +685,23 @@
         .map(p => ({ src: Number(p.i) | 0, free: freeSet.has(p.i), type: String(p.t || ''), title: String(p.h || ''), n: p.n != null ? Number(p.n) : null, folio: meta.of != null }));
       if (!bySrc.some(p => p.free)) return;
       // Free pages first (the viewer opens on the executive summary), then the locked ones in report order.
-      const seq = bySrc.filter(p => p.free).concat(bySrc.filter(p => !p.free));
+      // A report with an Excel file shows its sample sheet between the two.
+      const xls = wrap.querySelector('.rd-pv-xls') ? [{ src: -1, free: true, xls: true, type: '', title: t('dfName'), n: null, folio: false }] : [];
+      const seq = bySrc.filter(p => p.free).concat(xls, bySrc.filter(p => !p.free));
       wrap._seq = seq;
       syncTocFlags(meta.free);
       wrap.dataset.total = String(seq.length);
       wrap.dataset.page = '0';
       wrap.dataset.all = String(meta.of || meta.total);
-      const nFree = seq.filter(p => p.free).length;
+      const nFree = seq.filter(p => p.free && !p.xls).length;
       trackPv('preview_page', { pg: seq[0].src + 1, via: 'load' });
       const note = box.querySelector('.rd-pv-note');
       if (note) note.textContent = t('curatedNote', nFree);
       const strip = box.querySelector('.rd-pv-strip');
       if (strip) {
-        strip.innerHTML = bySrc.map(p =>
-          '<button type="button" data-pos="' + seq.indexOf(p) + '" class="' + (p.free ? 'free' : 'locked') + '">' +
-          '<span class="n">' + pageNo(p) + '</span><span class="h">' + escapeHtml(p.title || typeLabel(p.type)) + '</span>' +
+        strip.innerHTML = xls.concat(bySrc).map(p =>
+          '<button type="button" data-pos="' + seq.indexOf(p) + '" class="' + (p.free ? 'free' : 'locked') + (p.xls ? ' xls' : '') + '">' +
+          '<span class="n">' + (p.xls ? 'XLSX' : pageNo(p)) + '</span><span class="h">' + escapeHtml(p.title || typeLabel(p.type)) + '</span>' +
           (p.free ? '' : R.icon('lock')) + '</button>').join('');
         strip.hidden = false;
       }
