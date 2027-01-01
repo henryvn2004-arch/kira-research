@@ -86,7 +86,7 @@ export async function ensureGuestAccount(rawEmail, { next = '/', loc = 'en' } = 
   const a = await admin('generate_link', { type: 'recovery', email });
   const userId = (a.j && (a.j.id || (a.j.user && a.j.user.id))) || (created.ok ? created.j.id : null);
   if (!a.ok || !userId) { console.error('[guest] generate_link failed', a.status); return { error: 'account_failed' }; }
-  const q = new URLSearchParams({ next: safeNext(next), lang: ['en', 'ja', 'ko', 'zh'].includes(loc) ? loc : 'en', email });
+  const q = new URLSearchParams({ next: safeNext(next), lang: ['en', 'ja', 'ko', 'zh', 'tw'].includes(loc) ? loc : 'en', email });
   if (a.j.hashed_token) { q.set('token_hash', a.j.hashed_token); q.set('type', 'recovery'); }
   return { userId, email, signInUrl: `${APP_URL}/auth.html?${q.toString()}` };
 }

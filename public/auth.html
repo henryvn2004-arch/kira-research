@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <script>/^\/tw(\/|$)/.test(location.pathname)&&document.write('<script src="/js/tw.js"><\/script>')</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sign In — KIRA RESEARCH</title>
   <meta name="robots" content="noindex" />
@@ -180,13 +181,14 @@
         pwSaved:'密码已保存,正在登录...', linkBad:'链接已过期或已被使用。输入邮箱,我们会重新发送。', signingLink:'正在登录...',
         pageTitle:'登录 — KIRA RESEARCH' }
     };
+    if (window.kiraTw) window.kiraTw.fill(T);
     function safeNext(p) { p = String(p || ''); return /^\/[A-Za-z0-9\/_\-.?=&%#]{0,300}$/.test(p) && p.indexOf('//') !== 0 ? p : ''; }
     var NEXT = safeNext(Q.get('next'));
     var LANG = (function () {
       var l = Q.get('lang');
-      if (!l) { var m = /^\/(en|ja|ko|zh)(\/|$)/.exec(NEXT); l = m ? m[1] : ''; }
-      var OK = ['en', 'ja', 'ko', 'zh'];
-      if (OK.indexOf(l) < 0) { var n = (navigator.language || 'en').slice(0, 2).toLowerCase(); l = OK.indexOf(n) < 0 ? 'en' : n; }
+      if (!l) { var m = /^\/(en|ja|ko|zh|tw)(\/|$)/.exec(NEXT); l = m ? m[1] : ''; }
+      var OK = ['en', 'ja', 'ko', 'zh', 'tw'];
+      if (OK.indexOf(l) < 0) { var n = /^zh-(TW|HK|MO|Hant)/i.test(navigator.language) ? 'tw' : (navigator.language || 'en').slice(0, 2).toLowerCase(); l = OK.indexOf(n) < 0 ? 'en' : n; }
       return l;
     })();
     function tr(k) { return (T[LANG] && T[LANG][k]) || T.en[k] || k; }

@@ -26,7 +26,7 @@ const APP_URL  = process.env.APP_URL || 'https://kiraresearch.com';
 // at most 3 per address per 24 h, at most 10 per IP per hour. The request itself is always saved.
 const CONFIRM_PER_EMAIL_DAY = 3, CONFIRM_PER_IP_HOUR = 10;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const LOCALES  = new Set(['en', 'ja', 'ko', 'zh']);
+const LOCALES  = new Set(['en', 'ja', 'ko', 'zh', 'tw']);
 const clean = (s, max) => (typeof s === 'string' ? s : '').trim().slice(0, max);
 
 async function sb(path, method = 'GET', body, prefer = 'return=minimal') {

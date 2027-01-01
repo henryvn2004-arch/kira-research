@@ -59,6 +59,7 @@
     ko: { t: '쿠키', m: '방문 측정을 위해, 그리고 동의하신 경우에 한해 이 사이트를 방문한 분께 관련 광고를 보여 드리기 위해 쿠키를 사용합니다.', a: '동의', r: '거부', s: '설정', an: '분석(방문 통계)', ad: '광고 및 맞춤 설정', save: '저장', p: '개인정보', c: '닫기' },
     zh: { t: 'Cookie', m: '我们使用 Cookie 统计访问；经您同意，还会向访问过本站的人展示相关广告。', a: '接受', r: '拒绝', s: '设置', an: '分析（访问统计）', ad: '广告与个性化', save: '保存', p: '隐私', c: '关闭' }
   };
+  if (root && root.kiraTw) root.kiraTw.fill(T);
 
   var api = { REGIONS: REGIONS, needsConsent: needsConsent, gpcOn: gpcOn, parseChoice: parseChoice, readChoice: readChoice, saveChoice: saveChoice, stateFor: stateFor, parseAudience: parseAudience, KEY: KEY };
 

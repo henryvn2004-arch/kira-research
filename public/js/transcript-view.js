@@ -26,7 +26,7 @@
   const R = window.kiraR;
   const ic = (n) => (R && R.icon ? R.icon(n) : '');
   const parts = location.pathname.split('/').filter(Boolean);
-  const locale = ['en', 'ja', 'ko', 'zh'].includes(parts[0]) ? parts[0] : 'en';
+  const locale = ['en', 'ja', 'ko', 'zh', 'tw'].includes(parts[0]) ? parts[0] : 'en';
   const slug = (parts[3] || '').replace(/\/$/, '');
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const TAG = /\[([NF]\d+)\]/g;

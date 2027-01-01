@@ -6,6 +6,7 @@
 // ============================================================
 import { NOT_MARKET } from './report-kind.js';
 import { BASE, LOCALES, esc } from './ssr.js';
+import { fill } from './tw.js';
 
 export const LIMIT = 50;
 
@@ -14,6 +15,7 @@ const L10N = {
   insights: { en: 'Latest insights', ja: '最新のインサイト', ko: '최신 인사이트', zh: '最新洞察', path: 'insights', all: 'insights/' },
   transcripts: { en: 'Latest expert interview transcripts', ja: '最新のインタビュー記録', ko: '최신 인터뷰 기록', zh: '最新访谈记录', path: 'experts/transcripts', all: 'experts/transcripts/' },
 };
+fill(L10N);
 export const TYPES = Object.keys(L10N);
 export const CONTAINER = { library: 'lib-app', insights: 'ins-app', transcripts: 'xt-app' };
 

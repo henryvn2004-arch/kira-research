@@ -21,7 +21,7 @@ const EVENTS = new Set(['pageview', 'search', 'request_email', 'waitlist', 'lead
   'engaged']);
 const ITEMS = new Set(['report', 'transcript', 'list']);
 const VIA = new Set(['load', 'viewer', 'strip', 'toc', 'next', 'prev', 'key', 'swipe']);   // how a preview page was reached (short enum)
-const LOCALES = new Set(['en', 'ja', 'ko', 'zh']);
+const LOCALES = new Set(['en', 'ja', 'ko', 'zh', 'tw']);
 const BOT = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|gtmetrix|preview|facebookexternalhit|embedly|monitor|uptime|curl|wget|python|node-fetch|axios|go-http|java\/|httpclient|playwright|puppeteer|selenium|phantom/i;
 const ORIGIN = /^https:\/\/(www\.)?kiraresearch\.com$/;
 
@@ -36,7 +36,7 @@ function limited(ip) {
 }
 
 function pathInfo(path) {
-  const m = path.match(/^\/(en|ja|ko|zh)(\/.*)?$/);
+  const m = path.match(/^\/(en|ja|ko|zh|tw)(\/.*)?$/);
   const locale = m ? m[1] : null;
   const rest = (m ? (m[2] || '') : path).replace(/\/+$/, '');
   let kind = 'other';

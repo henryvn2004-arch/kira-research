@@ -2,6 +2,66 @@
   "cleanUrls": true,
   "redirects": [
     {
+      "source": "/tw/market-maps",
+      "destination": "/en/market-maps",
+      "permanent": false
+    },
+    {
+      "source": "/tw/market-maps/",
+      "destination": "/en/market-maps",
+      "permanent": false
+    },
+    {
+      "source": "/tw/market-maps/:path*",
+      "destination": "/en/market-maps/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/tw/markets",
+      "destination": "/en/markets",
+      "permanent": false
+    },
+    {
+      "source": "/tw/markets/",
+      "destination": "/en/markets",
+      "permanent": false
+    },
+    {
+      "source": "/tw/markets/:path*",
+      "destination": "/en/markets/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/tw/trade",
+      "destination": "/en/trade",
+      "permanent": false
+    },
+    {
+      "source": "/tw/trade/",
+      "destination": "/en/trade",
+      "permanent": false
+    },
+    {
+      "source": "/tw/trade/:path*",
+      "destination": "/en/trade/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/tw/data",
+      "destination": "/en/data/",
+      "permanent": false
+    },
+    {
+      "source": "/tw/data/",
+      "destination": "/en/data/",
+      "permanent": false
+    },
+    {
+      "source": "/tw/data/:path*",
+      "destination": "/en/data/:path*",
+      "permanent": false
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "studio.kiraresearch.com" }],
       "destination": "https://kiraresearch.com/en/",
@@ -155,6 +215,7 @@
     { "source": "/ja/refund-policy", "destination": "/en/refund-policy" },
     { "source": "/ko/refund-policy", "destination": "/en/refund-policy" },
     { "source": "/zh/refund-policy", "destination": "/en/refund-policy" },
+    { "source": "/tw/refund-policy", "destination": "/en/refund-policy" },
     { "source": "/indexnow.txt", "destination": "/api/indexnow-key" },
     { "source": "/", "destination": "/api/home" },
     { "source": "/sitemap.xml",     "destination": "/api/sitemap" },
@@ -162,6 +223,7 @@
     { "source": "/sitemap-ja.xml",  "destination": "/api/sitemap?locale=ja" },
     { "source": "/sitemap-ko.xml",  "destination": "/api/sitemap?locale=ko" },
     { "source": "/sitemap-zh.xml",  "destination": "/api/sitemap?locale=zh" },
+    { "source": "/sitemap-tw.xml",  "destination": "/api/sitemap?locale=tw" },
     { "source": "/sitemap-market-maps.xml", "destination": "/api/sitemap?type=market-maps" },
     { "source": "/sitemap-market-maps-ja.xml", "destination": "/api/sitemap?type=market-maps&locale=ja" },
     { "source": "/sitemap-market-maps-ko.xml", "destination": "/api/sitemap?type=market-maps&locale=ko" },
@@ -180,28 +242,36 @@
     { "source": "/ko/insights", "destination": "/api/listing?type=insights&loc=ko" },
     { "source": "/ko/insights/", "destination": "/api/listing?type=insights&loc=ko" },
     { "source": "/zh/library", "destination": "/api/listing?type=library&loc=zh" },
+    { "source": "/tw/library", "destination": "/api/listing?type=library&loc=tw" },
     { "source": "/zh/library/", "destination": "/api/listing?type=library&loc=zh" },
+    { "source": "/tw/library/", "destination": "/api/listing?type=library&loc=tw" },
     { "source": "/zh/insights", "destination": "/api/listing?type=insights&loc=zh" },
+    { "source": "/tw/insights", "destination": "/api/listing?type=insights&loc=tw" },
     { "source": "/zh/insights/", "destination": "/api/listing?type=insights&loc=zh" },
+    { "source": "/tw/insights/", "destination": "/api/listing?type=insights&loc=tw" },
     { "source": "/en/experts/transcripts", "destination": "/api/listing?type=transcripts&loc=en" },
     { "source": "/en/experts/transcripts/", "destination": "/api/listing?type=transcripts&loc=en" },
     { "source": "/en/reports/:slug", "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|LinkedInBot|Twitterbot|Slackbot|WhatsApp|Discordbot|TelegramBot|SkypeUriPreview|Pinterestbot|redditbot|Embedly|Mastodon).*" }], "destination": "/api/report-og?locale=en&slug=:slug" },
     { "source": "/ja/reports/:slug", "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|LinkedInBot|Twitterbot|Slackbot|WhatsApp|Discordbot|TelegramBot|SkypeUriPreview|Pinterestbot|redditbot|Embedly|Mastodon).*" }], "destination": "/api/report-og?locale=ja&slug=:slug" },
     { "source": "/ko/reports/:slug", "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|LinkedInBot|Twitterbot|Slackbot|WhatsApp|Discordbot|TelegramBot|SkypeUriPreview|Pinterestbot|redditbot|Embedly|Mastodon).*" }], "destination": "/api/report-og?locale=ko&slug=:slug" },
     { "source": "/zh/reports/:slug", "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|LinkedInBot|Twitterbot|Slackbot|WhatsApp|Discordbot|TelegramBot|SkypeUriPreview|Pinterestbot|redditbot|Embedly|Mastodon).*" }], "destination": "/api/report-og?locale=zh&slug=:slug" },
+    { "source": "/tw/reports/:slug", "has": [{ "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|Facebot|LinkedInBot|Twitterbot|Slackbot|WhatsApp|Discordbot|TelegramBot|SkypeUriPreview|Pinterestbot|redditbot|Embedly|Mastodon).*" }], "destination": "/api/report-og?locale=tw&slug=:slug" },
     { "source": "/en/reports/:slug", "destination": "/api/ssr?type=report&loc=en&slug=:slug" },
     { "source": "/ja/reports/:slug", "destination": "/api/ssr?type=report&loc=ja&slug=:slug" },
     { "source": "/ko/reports/:slug", "destination": "/api/ssr?type=report&loc=ko&slug=:slug" },
     { "source": "/zh/reports/:slug", "destination": "/api/ssr?type=report&loc=zh&slug=:slug" },
+    { "source": "/tw/reports/:slug", "destination": "/api/ssr?type=report&loc=tw&slug=:slug" },
 
     { "source": "/en/insights/:slug", "destination": "/api/ssr?type=insight&loc=en&slug=:slug" },
     { "source": "/ja/insights/:slug", "destination": "/api/ssr?type=insight&loc=ja&slug=:slug" },
     { "source": "/ko/insights/:slug", "destination": "/api/ssr?type=insight&loc=ko&slug=:slug" },
     { "source": "/zh/insights/:slug", "destination": "/api/ssr?type=insight&loc=zh&slug=:slug" },
+    { "source": "/tw/insights/:slug", "destination": "/api/ssr?type=insight&loc=tw&slug=:slug" },
     { "source": "/en/experts/transcripts/:slug", "destination": "/api/ssr?type=transcript&loc=en&slug=:slug" },
     { "source": "/ja/experts/transcripts/:slug", "destination": "/api/ssr?type=transcript&loc=ja&slug=:slug" },
     { "source": "/ko/experts/transcripts/:slug", "destination": "/api/ssr?type=transcript&loc=ko&slug=:slug" },
     { "source": "/zh/experts/transcripts/:slug", "destination": "/api/ssr?type=transcript&loc=zh&slug=:slug" },
+    { "source": "/tw/experts/transcripts/:slug", "destination": "/api/ssr?type=transcript&loc=tw&slug=:slug" },
 
     { "source": "/en/market-maps", "destination": "/api/market-maps?type=hub&loc=en" },
     { "source": "/en/market-maps/:country", "destination": "/api/market-maps?type=country&loc=en&country=:country" },
@@ -238,6 +308,7 @@
     { "source": "/ja/subscription", "destination": "/en/subscription" },
     { "source": "/ko/subscription", "destination": "/en/subscription" },
     { "source": "/zh/subscription", "destination": "/en/subscription" },
+    { "source": "/tw/subscription", "destination": "/en/subscription" },
     { "source": "/en/companies", "destination": "/api/gone?loc=en" },
     { "source": "/en/companies/", "destination": "/api/gone?loc=en" },
     { "source": "/en/companies/:a", "destination": "/api/gone?loc=en" },
@@ -275,17 +346,29 @@
     { "source": "/ko/chain/:a/:b", "destination": "/api/gone?loc=ko" },
     { "source": "/ko/chain/:a/:b/", "destination": "/api/gone?loc=ko" },
     { "source": "/zh/companies", "destination": "/api/gone?loc=zh" },
+    { "source": "/tw/companies", "destination": "/api/gone?loc=tw" },
     { "source": "/zh/companies/", "destination": "/api/gone?loc=zh" },
+    { "source": "/tw/companies/", "destination": "/api/gone?loc=tw" },
     { "source": "/zh/companies/:a", "destination": "/api/gone?loc=zh" },
+    { "source": "/tw/companies/:a", "destination": "/api/gone?loc=tw" },
     { "source": "/zh/companies/:a/", "destination": "/api/gone?loc=zh" },
+    { "source": "/tw/companies/:a/", "destination": "/api/gone?loc=tw" },
     { "source": "/zh/companies/:a/:b", "destination": "/api/gone?loc=zh" },
+    { "source": "/tw/companies/:a/:b", "destination": "/api/gone?loc=tw" },
     { "source": "/zh/companies/:a/:b/", "destination": "/api/gone?loc=zh" },
+    { "source": "/tw/companies/:a/:b/", "destination": "/api/gone?loc=tw" },
     { "source": "/zh/chain", "destination": "/api/gone?loc=zh" },
+    { "source": "/tw/chain", "destination": "/api/gone?loc=tw" },
     { "source": "/zh/chain/", "destination": "/api/gone?loc=zh" },
+    { "source": "/tw/chain/", "destination": "/api/gone?loc=tw" },
     { "source": "/zh/chain/:a", "destination": "/api/gone?loc=zh" },
+    { "source": "/tw/chain/:a", "destination": "/api/gone?loc=tw" },
     { "source": "/zh/chain/:a/", "destination": "/api/gone?loc=zh" },
+    { "source": "/tw/chain/:a/", "destination": "/api/gone?loc=tw" },
     { "source": "/zh/chain/:a/:b", "destination": "/api/gone?loc=zh" },
+    { "source": "/tw/chain/:a/:b", "destination": "/api/gone?loc=tw" },
     { "source": "/zh/chain/:a/:b/", "destination": "/api/gone?loc=zh" },
+    { "source": "/tw/chain/:a/:b/", "destination": "/api/gone?loc=tw" },
     { "source": "/ja/data/", "destination": "/en/data/" },
     { "source": "/ja/data", "destination": "/en/data/" },
     { "source": "/ko/data/", "destination": "/en/data/" },
@@ -410,67 +493,67 @@
       ]
     },
     {
-      "source": "/(en|ja|ko|zh)/reports/:slug",
+      "source": "/(en|ja|ko|zh|tw)/reports/:slug",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=600, stale-while-revalidate=86400" }
       ]
     },
     {
-      "source": "/(en|ja|ko|zh)/insights/:slug",
+      "source": "/(en|ja|ko|zh|tw)/insights/:slug",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=600, stale-while-revalidate=86400" }
       ]
     },
     {
-      "source": "/(en|ja|ko|zh)/markets",
+      "source": "/(en|ja|ko|zh|tw)/markets",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=600, stale-while-revalidate=86400" }
       ]
     },
     {
-      "source": "/(en|ja|ko|zh)/markets/:country",
+      "source": "/(en|ja|ko|zh|tw)/markets/:country",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=600, stale-while-revalidate=86400" }
       ]
     },
     {
-      "source": "/(en|ja|ko|zh)/markets/:country/:segment",
+      "source": "/(en|ja|ko|zh|tw)/markets/:country/:segment",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=600, stale-while-revalidate=86400" }
       ]
     },
     {
-      "source": "/(en|ja|ko|zh)/market-maps",
+      "source": "/(en|ja|ko|zh|tw)/market-maps",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=600, stale-while-revalidate=86400" }
       ]
     },
     {
-      "source": "/(en|ja|ko|zh)/market-maps/:country",
+      "source": "/(en|ja|ko|zh|tw)/market-maps/:country",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=600, stale-while-revalidate=86400" }
       ]
     },
     {
-      "source": "/(en|ja|ko|zh)/market-maps/:country/:segment",
+      "source": "/(en|ja|ko|zh|tw)/market-maps/:country/:segment",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=600, stale-while-revalidate=86400" }
       ]
     },
     {
-      "source": "/(en|ja|ko|zh)/trade/:industry/:topic",
+      "source": "/(en|ja|ko|zh|tw)/trade/:industry/:topic",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=600, stale-while-revalidate=86400" }
       ]
     },
     {
-      "source": "/(en|ja|ko|zh)/trade/:industry",
+      "source": "/(en|ja|ko|zh|tw)/trade/:industry",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=600, stale-while-revalidate=86400" }
       ]
     },
     {
-      "source": "/(en|ja|ko|zh)/experts/transcripts/:slug",
+      "source": "/(en|ja|ko|zh|tw)/experts/transcripts/:slug",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=0, s-maxage=600, stale-while-revalidate=86400" }
       ]

@@ -51,7 +51,7 @@ export async function keyQuestionsHtml(slug, loc = 'en', reportDate = null) {
       more = `<p><a href="/${hl}/markets/${slugOf(co.name)}/${esc(seg.segment_key)}">${esc(T[hl].moreSeg(await segmentName(seg.segment_key), countryName(co, hl)))}</a></p>`;
     }
   }
-  return `${CSS}<div class="r-container geo-slot" lang="${vl === 'zh' ? 'zh-Hans' : vl}"><h2>${esc(L.keyQuestions)}</h2>${body}${more}</div>`;
+  return `${CSS}<div class="r-container geo-slot" lang="${vl === 'zh' ? 'zh-Hans' : vl === 'tw' ? 'zh-Hant' : vl}"><h2>${esc(L.keyQuestions)}</h2>${body}${more}</div>`;
 }
 
 export async function keyPointsHtml(slug, loc = 'en') {
@@ -87,7 +87,7 @@ export async function keyPointsHtml(slug, loc = 'en') {
       }
     }
   }
-  return `${CSS}<div class="r-container geo-slot" lang="${vl === 'zh' ? 'zh-Hans' : vl}"><h2>${esc(L.keyPoints)}</h2>${modelledNote(L, vl)}<ul class="geo-claims">${items}</ul>` +
+  return `${CSS}<div class="r-container geo-slot" lang="${vl === 'zh' ? 'zh-Hans' : vl === 'tw' ? 'zh-Hant' : vl}"><h2>${esc(L.keyPoints)}</h2>${modelledNote(L, vl)}<ul class="geo-claims">${items}</ul>` +
     (links.length ? `<p class="geo-src">${links.slice(0, 5).join(' · ')}</p>` : '') + '</div>';
 }
 
@@ -108,7 +108,7 @@ export async function companiesHtml(seg, loc = 'en') {
       pages.slice(0, 4).map((p) => `<a href="${esc(p.url)}">${esc(L.bdList(p.role ? String(p.role).toLowerCase() : ''))}</a>`).join(' · ') + '</li>';
   }).filter(Boolean);
   if (!rows.length) return '';
-  return `${CSS}<div class="r-container geo-slot" lang="${loc === 'zh' ? 'zh-Hans' : loc}"><h2>${esc(L.companiesHere)}</h2><ul class="geo-claims">${rows.slice(0, 5).join('')}</ul><p class="geo-src">${companyDataHtml(L)}</p></div>`;
+  return `${CSS}<div class="r-container geo-slot" lang="${loc === 'zh' ? 'zh-Hans' : loc === 'tw' ? 'zh-Hant' : loc}"><h2>${esc(L.companiesHere)}</h2><ul class="geo-claims">${rows.slice(0, 5).join('')}</ul><p class="geo-src">${companyDataHtml(L)}</p></div>`;
 }
 
 // Join-key version (migration 077: market_map_country + market_map_segment on the report / transcript): up to 3 list links from the

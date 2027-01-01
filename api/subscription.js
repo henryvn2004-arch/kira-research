@@ -26,7 +26,7 @@ import { verifyBearer } from './_lib/transcripts.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
-const LOCALES = new Set(['en', 'ja', 'ko', 'zh']);
+const LOCALES = new Set(['en', 'ja', 'ko', 'zh', 'tw']);
 
 // Claim the "welcome" email for a row exactly once (the PATCH only matches while welcomed_at is null).
 async function claimWelcome(rowId) {

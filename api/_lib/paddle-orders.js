@@ -21,7 +21,7 @@ import { sendPurchaseReceipt } from './email.js';
 import { createTransaction, paddle, checkoutHandoff, isOurs } from './paddle.js';
 import { ensureGuestAccount } from './guest-checkout.js';
 
-const LOCALES = new Set(['en', 'ja', 'ko', 'zh']);
+const LOCALES = new Set(['en', 'ja', 'ko', 'zh', 'tw']);
 const isSlug = (s) => typeof s === 'string' && /^[a-z0-9][a-z0-9-]+$/.test(s);
 export const isPaddleOrderId = (id) => typeof id === 'string' && /^txn_[A-Za-z0-9]{10,60}$/.test(id);
 

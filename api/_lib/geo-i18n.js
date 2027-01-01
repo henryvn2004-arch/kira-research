@@ -1,5 +1,6 @@
 // ============================================================
 import { sectorOf } from './sectors.js';
+import { fill } from './tw.js';
 // KIRA RESEARCH — api/_lib/geo-i18n.js
 // Interface text of the GEO hubs / trade pages / key blocks in the four site languages. The Q&A and claim
 // text itself comes from kira_answers.i18n / field_claims.i18n (see geo.js lib: ansLoc / claimLoc).
@@ -145,6 +146,7 @@ const zh = {
   topics: { buyer_roles: '采购角色', channel: '销售渠道', risk: '风险', competition: '竞争', pricing: '定价', decision_makers: '决策者', switching_triggers: '更换供应商的原因', margins: '利润率', regulation: '监管', payment_terms: '付款条件', lead_times: '交货周期', exclusivity: '独家协议' },
 };
 export const T = { en, ja, ko, zh };
+fill(T);
 // The "Company data: BizDirect Asia (sister company)" line with the sister site's name linked.
 export const companyDataHtml = (L) => String(L.companyData).replace('BizDirect Asia', '<a href="https://bizdirectasia.com/" rel="noopener">BizDirect Asia</a>');
 
@@ -154,6 +156,7 @@ const COUNTRY = {
   ko: { VN: '베트남', ID: '인도네시아', TH: '태국', SG: '싱가포르', MY: '말레이시아', PH: '필리핀', JP: '일본', KR: '한국', TW: '대만', AU: '호주', NZ: '뉴질랜드', MM: '미얀마', KH: '캄보디아', LA: '라오스', BN: '브루나이' },
   zh: { VN: '越南', ID: '印度尼西亚', TH: '泰国', SG: '新加坡', MY: '马来西亚', PH: '菲律宾', JP: '日本', KR: '韩国', TW: '台湾', AU: '澳大利亚', NZ: '新西兰', MM: '缅甸', KH: '柬埔寨', LA: '老挝', BN: '文莱' },
 };
+fill(COUNTRY);
 export const countryName = (c, loc) => (COUNTRY[loc] && COUNTRY[loc][c.code]) || c.name;
 
 // Report pages: market by English name, industry by its sector (no translated industry names exist yet).
@@ -164,5 +167,6 @@ const SECTOR = {
   ko: { food: '식품·농업', consumer: '소비재·유통', finance: '금융 서비스', tech: '기술·미디어', health: '헬스케어', property: '부동산·건설', auto: '자동차·모빌리티', logistics: '운송·물류', energy: '에너지·자원', industrial: '제조업', travel: '관광·숙박', services: '교육·전문 서비스' },
   zh: { food: '食品与农业', consumer: '消费品与零售', finance: '金融服务', tech: '科技与传媒', health: '医疗健康', property: '房地产与建筑', auto: '汽车与出行', logistics: '运输与物流', energy: '能源与资源', industrial: '工业制造', travel: '旅游与酒店', services: '教育与专业服务' },
 };
+fill(SECTOR);
 export const sectorLabel = (industryCode, loc) => (SECTOR[loc] && SECTOR[loc][sectorOf(industryCode)]) || null;
 export const sectorKeyLabel = (key, loc) => (SECTOR[loc] && SECTOR[loc][key]) || null;   // by sector key (food, tech, ...)

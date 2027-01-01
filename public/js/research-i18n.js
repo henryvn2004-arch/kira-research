@@ -3,7 +3,7 @@
 // this file covers what the page scripts render. window.kiraR.t('key').
 (function () {
   const parts = location.pathname.split('/').filter(Boolean);
-  const locale = ['en', 'ja', 'ko', 'zh'].includes(parts[0]) ? parts[0] : 'en';
+  const locale = ['en', 'ja', 'ko', 'zh', 'tw'].includes(parts[0]) ? parts[0] : 'en';
 
   const S = {
     en: {
@@ -236,7 +236,8 @@
     ko: { market_assessment: '시장 개요', competitive_intelligence: '경쟁 구도', customer_demand: '고객 인사이트', distribution_channel: '유통 채널', pricing_landed_cost: '가격 분석', product_portfolio: '가치 제안', market_entry: '시장 진출 전략', partner_search: '파트너 현황', investment_case: '투자 분석', m_and_a: 'M&A 동향', regulatory_climate: '규제 환경', growth_strategy: '성장 전략', value_chain: '가치사슬', operating_model: '운영 모델', case_studies: '사례 연구', trends_outlook: '트렌드와 전망', ai_impact: 'AI 영향' },
     zh: { market_assessment: '市场概览', competitive_intelligence: '竞争格局', customer_demand: '客户洞察', distribution_channel: '分销渠道', pricing_landed_cost: '定价分析', product_portfolio: '价值主张', market_entry: '市场进入策略', partner_search: '合作伙伴格局', investment_case: '投资分析', m_and_a: '并购格局', regulatory_climate: '监管环境', growth_strategy: '增长战略', value_chain: '价值链', operating_model: '运营模式', case_studies: '案例研究', trends_outlook: '趋势与展望', ai_impact: 'AI 影响' }
   };
-  const DATE_LOCALE = { en: 'en-GB', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN' };
+  if (window.kiraTw) window.kiraTw.fill([S, COUNTRY, ANALYSIS]);
+  const DATE_LOCALE = { en: 'en-GB', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN', tw: 'zh-TW' };
 
   // Labels from slugs ("footwear-and-garments", "ai-servers", "e-commerce"): acronyms stay upper case,
   // small words stay lower case, every other word starts with a capital.

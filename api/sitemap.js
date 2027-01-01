@@ -41,10 +41,10 @@ const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
 
 const ORIGIN     = 'https://kiraresearch.com';
-const LOCALES    = ['en', 'ja', 'ko', 'zh'];
+const LOCALES    = ['en', 'ja', 'ko', 'zh', 'tw'];
 const SUPPORTED  = new Set(LOCALES);
 // hreflang value per locale (Simplified Chinese is zh-Hans; the URL prefix stays /zh/).
-const HREFLANG   = { en: 'en', ja: 'ja', ko: 'ko', zh: 'zh-Hans' };
+const HREFLANG   = { en: 'en', ja: 'ja', ko: 'ko', zh: 'zh-Hans', tw: 'zh-Hant' };
 const X_DEFAULT  = 'en';
 
 // Static pages present in every locale. Path is relative to /<locale>.
@@ -94,9 +94,9 @@ function xmlEscape(s) {
 }
 
 // Build one <url> entry with hreflang alternates pointing to /<otherLocale>/<sameSubpath>.
-function urlEntry({ subPath, locale, lastmod, changefreq, priority, noAlternates }) {
+function urlEntry({ subPath, locale, lastmod, changefreq, priority, noAlternates, locales = LOCALES }) {
   const loc = `${ORIGIN}/${locale}/${subPath}`;
-  const alternates = noAlternates ? '' : LOCALES
+  const alternates = noAlternates ? '' : locales
     .map(l => `    <xhtml:link rel="alternate" hreflang="${HREFLANG[l]}" href="${xmlEscape(`${ORIGIN}/${l}/${subPath}`)}"/>`)
     .join('\n');
   const xDefault = noAlternates ? '' : `    <xhtml:link rel="alternate" hreflang="x-default" href="${xmlEscape(`${ORIGIN}/${X_DEFAULT}/${subPath}`)}"/>`;
@@ -249,23 +249,25 @@ async function buildLocale(locale) {
   // 3d) Kira Data pages (D7) that pass the data check (api/_lib/econ/coverage.js): the index, market pages with
   //     enough indicators, corridor pages with enough links or a published move, and the moves feed once a move
   //     is published. Every locale, with hreflang (the pages are translated).
-  try {
+  // No /tw/ data or market pages yet (vercel.json sends those to /en/), so tw is neither listed nor named as an alternate.
+  const dataLocales = LOCALES.filter((l) => l !== 'tw');
+  if (locale !== 'tw') try {
     const cov = await coverage();
     const [{ rows: countries }, { rows: moves }] = await Promise.all([
       sb('tax_countries?select=code,name'),
       sb('company_events?status=eq.published&select=host_country,investor_country&limit=5000')
     ]);
     const slugOf = (n) => String(n || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    urls.push(urlEntry({ subPath: 'data/', locale, changefreq: 'weekly', priority: '0.6' }));
+    urls.push(urlEntry({ subPath: 'data/', locale, locales: dataLocales, changefreq: 'weekly', priority: '0.6' }));
     for (const c of countries) {
-      if (countryIndexable(cov, c.code)) urls.push(urlEntry({ subPath: `data/${slugOf(c.name)}`, locale, changefreq: 'weekly', priority: '0.6' }));
+      if (countryIndexable(cov, c.code)) urls.push(urlEntry({ subPath: `data/${slugOf(c.name)}`, locale, locales: dataLocales, changefreq: 'weekly', priority: '0.6' }));
     }
-    if (movesOn() && moves.length) urls.push(urlEntry({ subPath: 'data/moves', locale, changefreq: 'daily', priority: '0.5' }));
+    if (movesOn() && moves.length) urls.push(urlEntry({ subPath: 'data/moves', locale, locales: dataLocales, changefreq: 'daily', priority: '0.5' }));
     for (const [inv, invSlug] of movesOn() ? Object.entries(INVESTOR_SLUG) : []) {
       for (const [host, hostSlug] of Object.entries(HOST_SLUG)) {
         if (inv === host) continue;
         const n = moves.filter((m) => m.host_country === host && m.investor_country === inv).length;
-        if (pairIndexable(cov, inv, host, n)) urls.push(urlEntry({ subPath: `data/${invSlug}-in-${hostSlug}`, locale, changefreq: 'weekly', priority: '0.5' }));
+        if (pairIndexable(cov, inv, host, n)) urls.push(urlEntry({ subPath: `data/${invSlug}-in-${hostSlug}`, locale, locales: dataLocales, changefreq: 'weekly', priority: '0.5' }));
       }
     }
   } catch (err) {
@@ -275,7 +277,7 @@ async function buildLocale(locale) {
   // 3e) GEO hubs (G4/G7): hubs and trade pages that are indexable in THIS language (ja/ko/zh only once their
   //     translated rows meet the same thresholds). lastmod = newest row behind the page. The pages carry their
   //     own hreflang tags, so no alternates here.
-  try {
+  if (locale !== 'tw') try {
     const [hubs, cos, trade] = await Promise.all([listHubs(), countries(), tradeIndex(locale)]);
     const withHubs = new Set(hubs.filter((h) => h.byLocale[locale]).map((h) => h.code));
     if (withHubs.size) urls.push(urlEntry({ subPath: 'markets', locale, changefreq: 'weekly', priority: '0.6', noAlternates: true }));

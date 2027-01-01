@@ -6,6 +6,7 @@
 // Never lets the page get slow or fail because of the partner: 1.5 s timeout, any error / bad shape = [] , result cached in memory
 // (an answer 30 min, a failure 5 min so a down partner is not hit on every page). Only https://bizdirectasia.com/ links are kept.
 // ============================================================
+import { fill } from './tw.js';
 const ENABLED = false;
 const API = 'https://bizdirectasia.com/api/public/kira-segment-lists';
 const TIMEOUT_MS = 1500;
@@ -77,6 +78,7 @@ const TXT = {
   ko: { h: 'BizDirect Asia에서 전체 목록 보기', n: (n) => `${n.toLocaleString('ko-KR')}개 기업`, sub: '자매 회사가 제공하는 이 시장의 기업 목록입니다.' },
   zh: { h: '在BizDirect Asia查看完整名录', n: (n) => `${n.toLocaleString('zh-CN')} 家企业`, sub: '由姊妹公司提供的该市场企业名录。' },
 };
+fill(TXT);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // Heading + up to 3 plain follow links (no UTM). '' when there is nothing to show. headingTag: 'h2' (default) or 'h3'.

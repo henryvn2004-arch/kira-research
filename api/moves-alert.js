@@ -22,7 +22,7 @@ const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
 const APP_URL              = process.env.APP_URL || 'https://kiraresearch.com';
 const CONFIRM_PER_EMAIL_DAY = 3, CONFIRM_PER_IP_HOUR = 10;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const LOCALES  = new Set(['en', 'ja', 'ko', 'zh']);
+const LOCALES  = new Set(['en', 'ja', 'ko', 'zh', 'tw']);
 const HOSTS    = new Set(['VN', 'ID', 'TH', 'MY', 'PH', 'SG', 'TW', 'AU', 'NZ', 'KH', 'LA', 'MM', 'BN', 'JP', 'KR']);
 const clean = (s, max) => (typeof s === 'string' ? s : '').trim().slice(0, max);
 const H = (prefer) => ({ apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`, 'Content-Type': 'application/json', ...(prefer ? { Prefer: prefer } : {}) });

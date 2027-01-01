@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <script>/^\/tw(\/|$)/.test(location.pathname)&&document.write('<script src="/js/tw.js"><\/script>')</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>價格 — KIRA Research</title>
+  <meta name="description" content="KIRA Research 單份銷售報告和專家訪談紀錄。價格取決於其中的工作量，購買前可先閱讀免費預覽。">
+
+  <link rel="alternate" hreflang="en"        href="https://kiraresearch.com/en/pricing">
+  <link rel="alternate" hreflang="ja"        href="https://kiraresearch.com/ja/pricing">
+  <link rel="alternate" hreflang="ko"        href="https://kiraresearch.com/ko/pricing">
+  <link rel="alternate" hreflang="zh-Hans"   href="https://kiraresearch.com/zh/pricing">
+  <link rel="alternate" hreflang="zh-Hant"   href="https://kiraresearch.com/tw/pricing">
+  <link rel="alternate" hreflang="x-default" href="https://kiraresearch.com/en/pricing">
+  <link rel="canonical" href="https://kiraresearch.com/tw/pricing">
+
+  <meta property="og:title"       content="價格 — KIRA Research">
+  <meta property="og:description" content="報告和訪談紀錄，單份銷售。">
+  <meta property="og:type"        content="website">
+
+  <link rel="preconnect" href="https://api.fontshare.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/kira.css">
+
+  <style>
+    body, h1, h2, h3, h4, h5 { font-family: 'Satoshi', 'Noto Sans TC', sans-serif; }
+    h1 { line-height: 1.15 !important; letter-spacing: -0.01em !important; }
+    p, li { line-height: 1.8; }
+    h1 span { display: inline-block; }
+    .page-hero {
+      padding-top: 80px;
+      padding-bottom: 56px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    .page-hero .hero-eyebrow { justify-content: center; }
+    .page-hero .hero-eyebrow::before,
+    .page-hero .hero-eyebrow::after { display: none; }
+    .page-hero h1 {
+      font-family: 'Satoshi', sans-serif;
+      font-weight: 700;
+      font-size: clamp(40px, 5vw, 60px);
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin-bottom: 20px;
+      max-width: 760px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .page-hero h1 .accent { color: var(--primary); }
+    .page-hero .lead {
+      font-size: 18px;
+      color: var(--muted);
+      max-width: 560px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    /* Three-plan grid */
+    .tiers {
+      padding: 72px 0 24px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 440px));
+      justify-content: center;
+      gap: 24px;
+    }
+    .tier {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 40px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    .tier.featured { border-color: var(--primary); }
+    .tier.featured::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--primary);
+    }
+    .tier-badge {
+      position: absolute;
+      top: 18px;
+      right: 24px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      color: var(--primary);
+      text-transform: uppercase;
+    }
+    .tier-key {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .tier h2 {
+      font-family: 'Satoshi', sans-serif;
+      font-weight: 700;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .tier .tier-sub {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 32px;
+      line-height: 1.55;
+    }
+    .price-block {
+      padding: 24px 0;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 28px;
+    }
+    .price {
+      font-family: 'Satoshi', sans-serif;
+      font-weight: 700;
+      font-size: 56px;
+      line-height: 1;
+      letter-spacing: -0.025em;
+      color: var(--text);
+    }
+    .price .currency {
+      font-size: 26px;
+      color: var(--muted);
+      vertical-align: top;
+      margin-right: 6px;
+    }
+    .price-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-top: 12px;
+    }
+    .includes h4 {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .includes ul {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 32px;
+    }
+    .includes li {
+      display: grid;
+      grid-template-columns: 24px 1fr;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .includes li::before {
+      content: "→";
+      color: var(--primary);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tier .tier-cta {
+      margin-top: auto;
+      width: 100%;
+      justify-content: center;
+    }
+
+    /* FAQ */
+    .faq {
+      padding-top: 96px;
+      padding-bottom: 96px;
+      border-top: 1px solid var(--border);
+    }
+    .faq-grid {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 80px;
+      align-items: start;
+    }
+    .faq-grid h2 {
+      font-family: 'Satoshi', sans-serif;
+      font-weight: 700;
+      font-size: 38px;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+    }
+    .faq-grid > .label-col {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--primary);
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+    .faq-list { display: flex; flex-direction: column; gap: 0; }
+    .faq-item {
+      padding: 24px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .faq-item:last-child { border-bottom: none; }
+    .faq-q {
+      font-family: 'Satoshi', sans-serif;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.01em;
+      margin-bottom: 10px;
+    }
+    .faq-a {
+      font-size: 15px;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    /* Closing CTA */
+    .closing-cta {
+      margin: 0;
+      padding: 56px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .closing-cta::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 50%;
+      transform: translateX(-50%);
+      width: 80px; height: 1px;
+      background: var(--primary);
+    }
+    .closing-cta h3 {
+      font-family: 'Satoshi', sans-serif;
+      font-weight: 700;
+      font-size: 32px;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+    .closing-cta p {
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 520px;
+      margin: 0 auto 28px;
+    }
+    .closing-cta .actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    /* Plan notes */
+    .plans-note {
+      text-align: center;
+      font-size: 14px;
+      color: var(--muted);
+      padding: 8px 0 72px;
+      line-height: 1.6;
+    }
+    .plans-note a { color: var(--primary); text-decoration: none; }
+
+    /* Waitlist */
+    .waitlist {
+      padding-top: 96px;
+      padding-bottom: 96px;
+      border-top: 1px solid var(--border);
+      scroll-margin-top: 80px;
+    }
+    .wl-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 64px;
+      align-items: start;
+    }
+    .wl-grid h2 {
+      font-family: 'Satoshi', sans-serif;
+      font-weight: 700;
+      font-size: 38px;
+      letter-spacing: -0.025em;
+      line-height: 1.1;
+      margin-bottom: 16px;
+    }
+    .wl-grid .wl-intro p { color: var(--muted); font-size: 16px; line-height: 1.65; margin-bottom: 14px; }
+    .wl-form-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 40px;
+    }
+    .wl-form { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .wl-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .wl-field.full { grid-column: 1 / -1; }
+    .wl-field label, .wl-field legend {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .wl-field .opt { text-transform: none; letter-spacing: 0; color: var(--muted-dim); }
+    .wl-field input[type="text"],
+    .wl-field input[type="email"] {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      width: 100%;
+    }
+    .wl-field input:focus { outline: none; border-color: var(--primary); }
+    fieldset.wl-field { border: 0; padding: 0; margin: 0; }
+    .wl-plans { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+    .wl-plan {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      background: var(--bg);
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .wl-plan:has(input:checked) { border-color: var(--primary); color: var(--primary); }
+    .wl-plan input { accent-color: var(--primary); margin: 0; }
+    .wl-consent { font-size: 13px; color: var(--muted); line-height: 1.6; }
+    .wl-error { display: none; margin-top: 12px; color: #B42318; font-size: 13px; }
+    .wl-success {
+      display: none;
+      background: rgba(30,111,255,0.08);
+      border: 1px solid rgba(30,111,255,0.3);
+      border-radius: 8px;
+      padding: 24px;
+      color: var(--text);
+    }
+    .wl-success.show { display: block; }
+    .wl-success p { margin: 8px 0 0; color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+    @media (max-width: 968px) {
+      .tiers { grid-template-columns: 1fr; }
+      .faq-grid { grid-template-columns: 1fr; gap: 32px; }
+      .faq-grid > div, .wl-grid > div { min-width: 0; }   /* lets wide content scroll or wrap inside its column, not widen the page */
+      .wl-grid { grid-template-columns: 1fr; gap: 32px; }
+    }
+    @media (max-width: 560px) {
+      .tier { padding: 28px; }
+      .price { font-size: 44px; }
+      .closing-cta { padding: 36px 24px; }
+      .wl-form { grid-template-columns: 1fr; }
+      .wl-form-wrap { padding: 24px; }
+      .wl-grid h2, .faq-grid h2 { font-size: 30px; }
+    }
+  </style>
+
+  <style>
+    .lic-box { margin: 8px 0 0; padding: 24px 28px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+    .lic-box h3 { font-size: 16px; margin-bottom: 10px; }
+    .lic-box ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 15px; line-height: 1.7; }
+    .lic-box strong { color: var(--text); }
+    .cmp-lead { color: var(--muted); font-size: 16px; line-height: 1.6; margin-top: 14px; }
+    .cmp-wrap { overflow-x: auto; }
+    table.cmp { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+    table.cmp th, table.cmp td { text-align: left; vertical-align: top; padding: 12px 12px; border-bottom: 1px solid var(--border); color: var(--muted); }
+    table.cmp thead th { color: var(--text); font-weight: 700; font-size: 13px; }
+    table.cmp tbody th { color: var(--text); font-weight: 600; width: 18%; }
+    table.cmp .kira { color: var(--text); background: rgba(30,111,255,0.05); }
+    .cmp-note { margin-top: 16px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+  </style>
+  <script>
+    // Arriving at #waitlist from a report page: jump straight to the form (the page-wide smooth scroll made a blank first second).
+    if (location.hash) { document.documentElement.style.scrollBehavior = 'auto'; window.addEventListener('load', function () { setTimeout(function () { document.documentElement.style.scrollBehavior = ''; }, 600); }); }
+  </script>
+</head>
+<body>
+
+  <section class="container page-hero">
+    <div class="hero-eyebrow" data-i18n="pricing.eyebrow">價格</div>
+    <h1>
+      <span data-i18n="pricing.titleLine1">依需求購買。</span>
+      <span class="accent" data-i18n="pricing.titleLine2">無需訂閱。</span>
+    </h1>
+    <p class="lead" data-i18n="pricing.lead">每份報告和訪談紀錄均單份銷售。價格取決於其中的工作量，購買前可先閱讀免費預覽。</p>
+  </section>
+
+  <section class="container">
+    <div class="tiers">
+      <div class="tier featured">
+        <div class="tier-key" data-i18n="pricing.rKey">— 一個問題</div>
+        <h2 data-i18n="pricing.rTitle">報告</h2>
+        <p class="tier-sub" data-i18n="pricing.rSub">服務於一項決策、一筆交易或一份董事會文件。</p>
+
+        <div class="price-block">
+          <div class="price"><span class="currency">$</span><span id="pr-report">31–78</span></div>
+          <div class="price-meta" data-i18n="pricing.rMeta">每份報告 · 依頁數和圖表數 · USD</div>
+        </div>
+
+        <div class="includes">
+          <ul>
+            <li data-i18n="pricing.rInc1">線上閱讀報告全文，語言可選</li>
+            <li data-i18n="pricing.rInc2">可供存檔的PDF版本</li>
+            <li data-i18n="pricing.rInc3">每筆資料均註明來源和日期</li>
+            <li data-i18n="pricing.rInc4">含圖表資料的報告提供可編輯的Excel和PowerPoint圖表</li>
+          </ul>
+        </div>
+
+        <a href="/tw/library" class="btn btn-secondary tier-cta">
+          <span data-i18n="pricing.rCta">瀏覽報告</span>
+          <span class="btn-arrow">→</span>
+        </a>
+      </div>
+
+      <div class="tier">
+        <div class="tier-key" data-i18n="pricing.tKey">— 專家視角</div>
+        <h2 data-i18n="pricing.tTitle">訪談紀錄</h2>
+        <p class="tier-sub" data-i18n="pricing.tSub">標明來源的模擬專家訪談。</p>
+
+        <div class="price-block">
+          <div class="price"><span class="currency">$</span><span id="pr-transcript">14–28</span></div>
+          <div class="price-meta" data-i18n="pricing.tMeta">每份紀錄 · 依篇幅 · USD</div>
+        </div>
+
+        <div class="includes">
+          <ul>
+            <li data-i18n="pricing.tInc1">線上閱讀全文，並標明每一處來源</li>
+            <li data-i18n="pricing.tInc2">提供所有已發布的語言版本</li>
+            <li data-i18n="pricing.tInc3">摘要和開頭部分可免費閱讀</li>
+            <li data-i18n="pricing.tInc4">明確標註為模擬訪談</li>
+          </ul>
+        </div>
+
+        <a href="/tw/experts/transcripts/" class="btn btn-secondary tier-cta">
+          <span data-i18n="pricing.tCta">瀏覽訪談紀錄</span>
+          <span class="btn-arrow">→</span>
+        </a>
+      </div>
+
+    </div>
+
+    <p class="plans-note" data-i18n="pricing.priceNote">價格以美元（USD）計，取至整數美元。報告價格取決於頁數和圖表數，訪談紀錄取決於篇幅。每件商品的購買按鈕旁都會說明價格的由來。</p>
+    <div class="lic-box">
+      <h3 data-i18n="pricing.licHeading">授權：結帳時選擇</h3>
+      <ul><li><strong data-i18n="pricing.licN1">個人</strong> <span data-i18n="pricing.licD1">1人。依標價。</span></li><li><strong data-i18n="pricing.licN2">團隊</strong> <span data-i18n="pricing.licD2">同一公司最多10人：標價的1.8倍。</span></li><li><strong data-i18n="pricing.licN3">全公司</strong> <span data-i18n="pricing.licD3">公司全員：標價的2.6倍。</span></li></ul>
+    </div>
+  </section>
+
+  <section class="container faq" id="compare">
+    <div class="faq-grid">
+      <div>
+        <div class="label-col" data-i18n="pricing.cmpLabel">— 對比</div>
+        <h2 data-i18n="pricing.cmpHeading">報告、聊天機器人，還是大型顧問公司。</h2>
+        <p class="cmp-lead" data-i18n="pricing.cmpLead">聊天機器人是不錯的起點。報告則是可以附在決策文件後面的東西。三者的區別如下。</p>
+      </div>
+      <div>
+        <div class="cmp-wrap"><table class="cmp">
+          <thead><tr><th></th><th class="kira" data-i18n="pricing.cmpC1">KIRA 報告</th><th data-i18n="pricing.cmpC2">自己用聊天機器人</th><th data-i18n="pricing.cmpC3">大型研究顧問公司</th></tr></thead>
+          <tbody>
+          <tr><th scope="row" data-i18n="pricing.cmpR1h">每個數字的來源</th><td class="kira" data-i18n="pricing.cmpR1c1">每筆資料都對應可開啟檢視的具名、註明日期的來源</td><td data-i18n="pricing.cmpR1c2">不一定：需自行核對每個連結能否開啟、內容是否一致</td><td data-i18n="pricing.cmpR1c3">通常在書面報告中註明</td></tr>
+          <tr><th scope="row" data-i18n="pricing.cmpR2h">當地語言來源</th><td class="kira" data-i18n="pricing.cmpR2c1">用各市場當地語言檢索，並列出來源</td><td data-i18n="pricing.cmpR2c2">取決於提問方式，往往偏重英文</td><td data-i18n="pricing.cmpR2c3">有當地辦公室時可以，費用中已包含</td></tr>
+          <tr><th scope="row" data-i18n="pricing.cmpR3h">下週答案相同</th><td class="kira" data-i18n="pricing.cmpR3c1">固定的、註明日期的檔案</td><td data-i18n="pricing.cmpR3c2">每次提問結果可能不同</td><td data-i18n="pricing.cmpR3c3">固定檔案</td></tr>
+          <tr><th scope="row" data-i18n="pricing.cmpR4h">可編輯圖表</th><td class="kira" data-i18n="pricing.cmpR4c1">含圖表資料的報告提供Excel和PowerPoint</td><td data-i18n="pricing.cmpR4c2">需自行重做</td><td data-i18n="pricing.cmpR4c3">通常提供</td></tr>
+          <tr><th scope="row" data-i18n="pricing.cmpR5h">日文、韓文、中文</th><td class="kira" data-i18n="pricing.cmpR5c1">每份報告均有完整的JA、KO、ZH版本</td><td data-i18n="pricing.cmpR5c2">需自行翻譯</td><td data-i18n="pricing.cmpR5c3">有時需額外付費</td></tr>
+          <tr><th scope="row" data-i18n="pricing.cmpR6h">價格</th><td class="kira" data-i18n-html="pricing.cmpR6c1">單份：報告$<span id="cmp-r">31</span>起，訪談紀錄$<span id="cmp-t">14</span>起</td><td data-i18n="pricing.cmpR6c2">訂閱費加上您自己的時間</td><td data-i18n="pricing.cmpR6c3">客製化報價</td></tr>
+          <tr><th scope="row" data-i18n="pricing.cmpR7h">交付</th><td class="kira" data-i18n="pricing.cmpR7c1">發布後即時；即將發布的頁面顯示預計完成日期</td><td data-i18n="pricing.cmpR7c2">幾分鐘，但核對要靠您自己</td><td data-i18n="pricing.cmpR7c3">數週</td></tr>
+          <tr><th scope="row" data-i18n="pricing.cmpR8h">更新</th><td class="kira" data-i18n="pricing.cmpR8c1">每份報告在發布後12個月內更新</td><td data-i18n="pricing.cmpR8c2">自行重新執行</td><td data-i18n="pricing.cmpR8c3">依合同而定</td></tr>
+          </tbody>
+        </table></div>
+        <p class="cmp-note" data-i18n="pricing.cmpNote">不適合我們的情況：客製化的第一手調查、特殊的研究範圍或即時資料。這些情況更適合找顧問公司或由您自己的團隊完成。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="container faq">
+    <div class="faq-grid">
+      <div>
+        <div class="label-col" data-i18n="pricing.faqLabel">— 常見問題</div>
+        <h2 data-i18n="pricing.faqHeading">購買之前。</h2>
+      </div>
+      <div class="faq-list">
+        <div class="faq-item">
+          <div class="faq-q" data-i18n="pricing.faq1Q">購買前可以先看看嗎？</div>
+          <div class="faq-a" data-i18n="pricing.faq1A">可以。每份報告都有關鍵頁面的免費預覽和完整目錄，每份訪談紀錄都可閱讀摘要和訪談開頭部分。閱讀無需帳戶。</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" data-i18n="pricing.faq2Q">用聊天機器人不就可以了嗎？</div>
+          <div class="faq-a" data-i18n="pricing.faq2A">用搜尋助手快速得到初步答案，是個不錯的起點。報告適用於答案需要經得起會議檢驗的時候：每筆資料都對應可開啟檢視、註明日期的來源，檔案不會隨時變動，並以建議和會改變這些建議的條件作結。我們並不想取代您自己的判斷，只是為它提供紮實的依據。</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" data-i18n="pricing.faq3Q">你們的報告是怎麼做的？</div>
+          <div class="faq-a" data-i18n="pricing.faq3A">報告基於公開和授權來源的次級資料研究，每筆資料都附有來源。我們會清楚說明每份報告的依據和邊界。各個步驟見方法論頁面。</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" data-i18n="pricing.faq4Q">為什麼不找大型研究公司？</div>
+          <div class="faq-a" data-i18n="pricing.faq4A">第一手調查、客製化範圍或顧問合作，適合找大型公司，價格也相應更高。我們的報告針對一項明確的決策，以固定公開的價格提供，現在即可獲得而無需等待數週，並提供英文、日文、韓文和中文版本。</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" data-i18n="pricing.faq5Q">如果無法開啟或下載怎麼辦？</div>
+          <div class="faq-a" data-i18n="pricing.faq5A">如果您已付款但無法開啟或下載所購內容、檔案損壞或缺頁、收到了錯誤的語言版本，或被重複扣款，我們將在7天內全額退款。請寫信至 hello@kiraresearch.com，我們會在2個工作日內回覆。由於免費預覽可讓您先確認所購內容，我們不因改變主意而退款。以上內容不限制您依所在地消費者法律享有的權利。</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" data-i18n="pricing.faq6Q">報告多久更新一次？</div>
+          <div class="faq-a" data-i18n="pricing.faq6A">每份報告在發布後12個月內更新，並且每份報告都顯示日期。報告價格會隨時間下調，因此同樣篇幅的舊報告比新報告便宜。</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" data-i18n="pricing.faq7Q">涵蓋哪些市場和產業？</div>
+          <div class="faq-a" data-i18n="pricing.faq7A">越南、泰國、印尼、馬來西亞、新加坡、菲律賓、柬埔寨、寮國、緬甸、汶萊，以及日本、韓國、台灣、澳洲和紐西蘭，涵蓋企業爭奪當地需求的產業。新報告持續增加，報告庫顯示目前已發布的內容。</div>
+        </div>
+        <div class="faq-item">
+          <div class="faq-q" data-i18n="pricing.faqExpQ">報告庫未涵蓋的問題，你們能研究嗎？</div>
+          <div class="faq-a"><span data-i18n="pricing.faqExpA">不接受客製化專案。在報告庫中搜尋，相關主題會顯示為「即將發布」頁面，報告發布時可透過郵件通知您。我們會補充讀者提出的主題。</span> <a href="/tw/library" style="color:var(--primary);text-decoration:none;" data-i18n="pricing.faqExpLink">瀏覽報告庫 →</a></div>
+        </div>
+        <div class="faq-item"><div class="faq-a"><a href="/tw/methodology" style="color:var(--primary);text-decoration:none;" data-i18n="pricing.methLink">報告如何製作 →</a> · <a href="/tw/terms" style="color:var(--primary);text-decoration:none;" data-i18n="pricing.termsLink">條款與退款 →</a></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container waitlist" id="waitlist">
+    <div class="wl-grid">
+      <div class="wl-intro">
+        <div class="hero-eyebrow" data-i18n="pricing.wlEyebrow">提交需求</div>
+        <h2 data-i18n="pricing.wlHeading">告訴我們您在找什麼。</h2>
+        <p data-i18n="pricing.wlBody1">請留下信箱和您想找的內容，準備好後我們會寫信告知。</p>
+        <p data-i18n="pricing.wlBody2">留下信箱不會產生任何費用。</p>
+      </div>
+
+      <div class="wl-form-wrap">
+        <form class="wl-form" id="wl-form" novalidate>
+          <div class="wl-field full">
+            <label for="wl-email"><span data-i18n="pricing.wlEmail">工作信箱</span></label>
+            <input type="email" id="wl-email" name="email" required autocomplete="email" />
+          </div>
+          <div class="wl-field">
+            <label for="wl-name"><span data-i18n="pricing.wlName">姓名</span> <span class="opt" data-i18n="pricing.wlOptional">（選填）</span></label>
+            <input type="text" id="wl-name" name="name" autocomplete="name" />
+          </div>
+          <div class="wl-field">
+            <label for="wl-company"><span data-i18n="pricing.wlCompany">公司</span> <span class="opt" data-i18n="pricing.wlOptional2">（選填）</span></label>
+            <input type="text" id="wl-company" name="company" autocomplete="organization" />
+          </div>
+          <div class="wl-field full">
+            <label for="wl-role"><span data-i18n="pricing.wlRole">職位</span> <span class="opt" data-i18n="pricing.wlOptional3">（選填）</span></label>
+            <input type="text" id="wl-role" name="role" autocomplete="organization-title" />
+          </div>
+          <div class="wl-field full">
+            <label for="wl-report"><span data-i18n="pricing.wlReport">Report code</span> <span class="opt" data-i18n="pricing.wlOptional">（選填）</span></label>
+            <input type="text" id="wl-report" name="report" maxlength="60" autocomplete="off" />
+          </div>
+          <fieldset class="wl-field full">
+            <legend data-i18n="pricing.wlLic">意向方案</legend>
+            <div class="wl-plans">
+              <label class="wl-plan"><input type="radio" name="licence" value="single" checked /> <span data-i18n="pricing.licN1">個人</span></label>
+              <label class="wl-plan"><input type="radio" name="licence" value="team" /> <span data-i18n="pricing.licN2">團隊</span></label>
+              <label class="wl-plan"><input type="radio" name="licence" value="company" /> <span data-i18n="pricing.licN3">全公司</span></label>
+            </div>
+          </fieldset>
+
+          <!-- Honeypot: hidden from humans, bots fill it. -->
+          <div style="position:absolute;left:-9999px;top:-9999px;height:0;overflow:hidden;" aria-hidden="true">
+            <label for="wl-hp">請勿填寫</label>
+            <input type="text" id="wl-hp" name="hp" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="wl-field full">
+            <p class="wl-consent" data-i18n="pricing.wlConsent">我們僅會就您的請求與您聯絡。如需刪除這些資訊，請寄送郵件至 hello@kiraresearch.com。</p>
+            <button type="submit" class="btn btn-primary" id="wl-submit" style="justify-content:center;">
+              <span data-i18n="pricing.wlSubmit">提交</span>
+              <span class="btn-arrow">→</span>
+            </button>
+            <div class="wl-error" id="wl-error" role="alert"></div>
+          </div>
+        </form>
+
+        <div class="wl-success" id="wl-success" role="status">
+          <strong data-i18n="pricing.wlSuccessTitle">申請已收到。</strong>
+          <p data-i18n="pricing.wlSuccessBody">謝謝。準備好後我們會寫信告知。在此期間，所有執行摘要均可免費閱讀。</p>
+          <p><a href="/tw/library" style="color:var(--primary);text-decoration:none;" data-i18n="pricing.wlSuccessLink">瀏覽報告庫 →</a></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container">
+    <div class="closing-cta">
+      <h3 data-i18n="pricing.closingHeading">從執行摘要開始。</h3>
+      <p data-i18n="pricing.closingBody">先看關鍵頁面、目錄和摘要，再決定是否需要完整分析。</p>
+      <div class="actions">
+        <a href="/tw/library" class="btn btn-primary">
+          <span data-i18n="pricing.closingCta1">瀏覽報告庫</span>
+          <span class="btn-arrow">→</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <script src="/js/nav.js" defer></script>
+  <script src="/js/i18n.js" defer></script>
+  <script src="/js/pricing-live.js" defer></script>
+  <script defer>
+    // Waitlist form → POST /api/waitlist (Sprint S5). Report code (optional) and licence go with the request.
+    document.addEventListener('DOMContentLoaded', () => {
+      const form    = document.getElementById('wl-form');
+      const success = document.getElementById('wl-success');
+      const errBox  = document.getElementById('wl-error');
+      const submit  = document.getElementById('wl-submit');
+      if (!form) return;
+
+      // Arriving from a report page (?report=<code>): prefill the report code.
+      try {
+        const rc = new URLSearchParams(location.search).get('report');
+        if (rc) form.elements.report.value = rc.slice(0, 60);
+      } catch (_e) { /* no prefill */ }
+
+      function showError(msg) {
+        errBox.textContent = msg;
+        errBox.style.display = 'block';
+      }
+
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        errBox.style.display = 'none';
+        errBox.textContent = '';
+
+        const data = Object.fromEntries(new FormData(form).entries());
+        data.locale = (window.kira && window.kira.locale) || 'tw';
+        data.source = 'pricing';
+        data.plan = 'report';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(data.email || '').trim())) {
+          showError('請輸入有效的電子信箱。');
+          return;
+        }
+
+        const label = submit.innerHTML;
+        submit.disabled = true;
+        submit.textContent = '提交中…';
+        try {
+          const res = await fetch('/api/waitlist', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+          });
+          if (!res.ok) {
+            const body = await res.json().catch(() => ({}));
+            showError(({
+              email_invalid: '請輸入有效的電子信箱。',
+              invalid_json:  '表單提交失敗，請重試。',
+              insert_failed: '系統出現問題，請重試，或來信hello@kiraresearch.com。'
+            })[body.error] || '提交失敗，請重試，或來信hello@kiraresearch.com。');
+            submit.disabled = false;
+            submit.innerHTML = label;
+            return;
+          }
+          form.style.display = 'none';
+          success.classList.add('show');
+        } catch (err) {
+          showError('網路錯誤，請重試，或來信hello@kiraresearch.com。');
+          submit.disabled = false;
+          submit.innerHTML = label;
+        }
+      });
+    });
+  </script>
+</body>
+</html>

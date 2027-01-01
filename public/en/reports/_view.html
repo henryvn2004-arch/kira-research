@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <script>/^\/tw(\/|$)/.test(location.pathname)&&document.write('<script src="/js/tw.js"><\/script>')</script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Report — KIRA RESEARCH</title>
   <meta name="description" content="Market intelligence report from KIRA RESEARCH." />
@@ -71,7 +72,7 @@
   <script type="module">
     // ── 1) URL parsing ───────────────────────────────────
     const parts  = window.location.pathname.split('/').filter(Boolean);
-    const locale = ['en','ja','ko','zh'].includes(parts[0]) ? parts[0] : 'en';
+    const locale = ['en','ja','ko','zh','tw'].includes(parts[0]) ? parts[0] : 'en';
     const slug   = parts[2] ? parts[2].replace(/\/$/, '') : '';
     const qs     = new URLSearchParams(window.location.search);
     const paypalReturn = qs.get('paypal');     // 'success' or 'cancel'
@@ -79,7 +80,7 @@
     const packReturn   = qs.get('pack') === '1'; // back from a Market Pack payment (api/pack-buy.js)
 
     // <html lang>: Chinese is Simplified-only → BCP-47 'zh-Hans'.
-    document.documentElement.setAttribute('lang', locale === 'zh' ? 'zh-Hans' : locale);
+    document.documentElement.setAttribute('lang', locale === 'zh' ? 'zh-Hans' : locale === 'tw' ? 'zh-Hant' : locale);
 
     // ── Per-report purchase switch (Sprint S5) ──────────────
     // false → the single-report checkout is hidden; the buy box, preview
@@ -153,6 +154,7 @@
       }
       if (!r.ok) throw new Error('http ' + r.status);
       data = await r.json();
+      window.kiraServedLocale = data.locale;   // /tw/: a report without a Traditional edition is sold as English
       PER_REPORT_PURCHASE = !!data.purchaseEnabled;
       REPORT_CODE = data.code || '';
       SUMMARY_PDF = !!data.summaryPdf;
@@ -226,7 +228,7 @@
     }
 
     async function startCheckout(slug, locale, pack) {
-      const res = await window.kiraCheckout.start({ endpoint: pack ? '/api/pack-buy' : '/api/library-buy', body: { slug, locale }, item: 'report', id: slug, name: pack ? 'pack:' + slug : slug });
+      const res = await window.kiraCheckout.start({ endpoint: pack ? '/api/pack-buy' : '/api/library-buy', body: { slug, locale: locale === 'tw' && window.kiraServedLocale !== 'tw' ? 'en' : locale }, item: 'report', id: slug, name: pack ? 'pack:' + slug : slug });
       if (res.error) {
         const K = window.kiraCheckout;
         if (res.error !== 'waiver') alert(res.error === 'network' ? K.t('network', locale) : K.t('startFail', locale) + ' (' + res.error + ').');
@@ -250,7 +252,7 @@
         ? d.preview.lede.slice(0, 200)
         : 'Market intelligence report from KIRA RESEARCH.';
       // og:locale uses underscore region format. x-default reports → en_US.
-      const ogLocale = { en: 'en_US', ja: 'ja_JP', ko: 'ko_KR', zh: 'zh_CN' }[locale] || 'en_US';
+      const ogLocale = { en: 'en_US', ja: 'ja_JP', ko: 'ko_KR', zh: 'zh_CN', tw: 'zh_TW' }[locale] || 'en_US';
 
       document.title = fullTitle;
       document.getElementById('meta-canonical').href = url;
@@ -270,10 +272,10 @@
       // ── hreflang ────────────────────────────────────────
       // The server (api/ssr.js) already wrote these (data-ssr); add them only for pages it did not render.
       if (!document.querySelector('link[data-ssr]')) {
-        ['en','ja','ko','zh'].forEach(loc => {
+        ['en','ja','ko','zh','tw'].forEach(loc => {
           if (d.availableLocales.includes(loc)) {
             const link = document.createElement('link');
-            link.rel = 'alternate'; link.hreflang = loc === 'zh' ? 'zh-Hans' : loc;
+            link.rel = 'alternate'; link.hreflang = loc === 'zh' ? 'zh-Hans' : loc === 'tw' ? 'zh-Hant' : loc;
             link.href = base + '/' + loc + '/reports/' + d.slug;
             document.head.appendChild(link);
           }
@@ -777,11 +779,11 @@
     }
 
     function renderLangLinks(slug, currentLocale, available) {
-      const labels = { en: 'English', ja: '日本語', ko: '한국어', zh: '简体中文' };
-      return '<div class="rd-langs">' + ['en', 'ja', 'ko', 'zh'].map(loc => {
+      const labels = { en: 'English', ja: '日本語', ko: '한국어', zh: '简体中文', tw: '繁體中文' };
+      return '<div class="rd-langs">' + ['en', 'ja', 'ko', 'zh', 'tw'].map(loc => {
         const ok = available.includes(loc);
         return '<a href="' + (ok ? '/' + loc + '/reports/' + encodeURIComponent(slug) : '#') + '" class="' + (loc === currentLocale ? 'on' : '') + (ok ? '' : ' off') + '"' +
-          (ok ? '' : ' aria-disabled="true" title="' + escapeHtml(t('notAvailable')) + '"') + ' hreflang="' + (loc === 'zh' ? 'zh-Hans' : loc) + '">' + labels[loc] + '</a>';
+          (ok ? '' : ' aria-disabled="true" title="' + escapeHtml(t('notAvailable')) + '"') + ' hreflang="' + (loc === 'zh' ? 'zh-Hans' : loc === 'tw' ? 'zh-Hant' : loc) + '">' + labels[loc] + '</a>';
       }).join('') + '</div>';
     }
 

@@ -66,9 +66,10 @@
       failedP: '未能完成购买。如果已扣款,请把Paddle收据发到 hello@kiraresearch.com,我们会处理。'
     }
   };
+  if (window.kiraTw) window.kiraTw.fill(TXT);
   function lang(loc) {
     if (loc && TXT[loc]) return loc;
-    var m = /^\/(en|ja|ko|zh)(\/|$)/.exec(location.pathname);
+    var m = /^\/(en|ja|ko|zh|tw)(\/|$)/.exec(location.pathname);
     return m ? m[1] : 'en';
   }
   // Which checkout the site uses now ('paypal' | 'paddle', switch checkout.provider). Read once; texts that name the

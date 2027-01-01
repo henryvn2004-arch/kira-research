@@ -52,7 +52,7 @@ function cors(res) {
 
 // ── Validation ─────────────────────────────────────────────
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const LOCALES  = new Set(['en', 'ja', 'ko', 'zh']);
+const LOCALES  = new Set(['en', 'ja', 'ko', 'zh', 'tw']);
 const PLANS    = new Set(['report', 'week', 'month', 'annual', 'not-sure']);
 
 function pick(val, allowed, fallback) {

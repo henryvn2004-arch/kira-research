@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <script>/^\/tw(\/|$)/.test(location.pathname)&&document.write('<script src="/js/tw.js"><\/script>')</script>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Page not found — KIRA RESEARCH</title>
   <meta name="robots" content="noindex,follow" />
@@ -121,10 +122,10 @@
       // holds the original URL the user typed/clicked.
       const path = window.location.pathname || '';
       const seg  = path.split('/').filter(Boolean)[0];
-      const locale = ['en', 'ja', 'ko', 'zh'].includes(seg) ? seg : 'en';
+      const locale = ['en', 'ja', 'ko', 'zh', 'tw'].includes(seg) ? seg : 'en';
 
       // <html lang> for screen readers + SEO.
-      document.documentElement.setAttribute('lang', locale === 'zh' ? 'zh-Hans' : locale);
+      document.documentElement.setAttribute('lang', locale === 'zh' ? 'zh-Hans' : locale === 'tw' ? 'zh-Hant' : locale);
 
       // Locale-specific copy. Kept inline since this page must render
       // standalone — i18n.js may load slower than the user re-clicking.
@@ -166,12 +167,14 @@
           ]
         }
       };
+      if (window.kiraTw) window.kiraTw.fill(COPY);
 
       const c = COPY[locale];
       document.getElementById('err-title').textContent = c.title;
       document.getElementById('err-sub').textContent   = c.sub;
       const fontFamily = locale === 'ja' ? "'Satoshi', 'Noto Sans JP', sans-serif"
                        : locale === 'ko' ? "'Satoshi', 'Noto Sans KR', sans-serif"
+                       : locale === 'tw' ? "'Satoshi', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC', 'Noto Sans TC', sans-serif"
                        : locale === 'zh' ? "'Satoshi', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', sans-serif"
                        : "'Satoshi', sans-serif";
       document.body.style.fontFamily = fontFamily;

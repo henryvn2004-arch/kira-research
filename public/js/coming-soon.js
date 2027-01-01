@@ -83,6 +83,7 @@
       asked: '您已申请本报告的发布通知，发布当天我们会邮件通知您。'
     }
   };
+  if (window.kiraTw) window.kiraTw.fill(S);
   const s = k => (S[L] || S.en)[k] !== undefined ? (S[L] || S.en)[k] : S.en[k];
 
   // The reader's own browser remembers what they asked for, so coming back to the page shows
@@ -111,7 +112,7 @@
     if (!t.eta || !t.eta.date) return '';
     let d;
     try {
-      d = new Date(t.eta.date + 'T00:00:00Z').toLocaleDateString(L === 'zh' ? 'zh-CN' : L, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+      d = new Date(t.eta.date + 'T00:00:00Z').toLocaleDateString(L === 'zh' ? 'zh-CN' : L === 'tw' ? 'zh-TW' : L, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
     } catch (_e) { d = t.eta.date; }
     return '<p class="cs-eta"><b>' + esc(s('eta').replace('{date}', d)) + '</b><br><span>' + esc(s('etaFine')) + '</span>' +
       (t.price ? '<br><span>' + esc(s('price').replace('${price}', '$' + t.price)) + '</span>' : '') + '</p>';
@@ -150,6 +151,7 @@
     '<div class="sk-split"><span class="sk-ring"></span><div><i class="sk-l"></i><i class="sk-l w80"></i><i class="sk-l w60"></i></div></div>',
     '<div class="sk-hbars"><i style="width:90%"></i><i style="width:70%"></i><i style="width:55%"></i><i style="width:38%"></i></div>'
   ];
+  if (window.kiraTw) window.kiraTw.fill(SLIDES);
   function peekHtml(t) {
     const ch = t.planned || [];
     const caps = ch.length

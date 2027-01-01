@@ -7,8 +7,8 @@
 //   opts.why = true adds the three "why not just ask a chatbot" bullets (report pages); opts.hasExhibits tells it the report has chart data.
 (function () {
   const parts = location.pathname.split('/').filter(Boolean);
-  const L = ['en', 'ja', 'ko', 'zh'].includes(parts[0]) ? parts[0] : 'en';
-  const S = {
+  const L = ['en', 'ja', 'ko', 'zh', 'tw'].includes(parts[0]) ? parts[0] : 'en';
+  const S = (window.kiraTw ? window.kiraTw.fill : Object)({
     en: {
       pages: (n) => n + ' pages', charts: (n) => n + ' charts', langs: 'EN/JA/KO/ZH', excel: 'Excel file', every: 'every marked source',
       read: (m) => 'about ' + m + ' min read', companies: (n) => n + ' companies', whyPrice: 'Included:',
@@ -53,7 +53,7 @@
       w3x: '图表可下载为可编辑的Excel和PowerPoint。', w3: '发布后12个月内更新，每页均注明日期。',
       cmp: '与其他方式对比'
     }
-  }[L];
+  })[L];
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   function css() {

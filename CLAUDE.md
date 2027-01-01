@@ -149,6 +149,8 @@ From `project des/CLAUDE.md` — repeated here so a new session sees them immedi
 
 ## Gotchas learned the hard way
 
+- **Traditional Chinese (`/tw/`, locale `tw`) is generated, never hand-written.** After any change to Simplified text run `npm run build:tw` and commit `public/tw/`, `public/js/tw.js`, `public/locales/tw.json`. Wrong Taiwan wording goes in `scripts/tw-glossary.json`. New string tables with a `zh` entry need `kiraTw.fill(...)` (browser) or `fill(...)` from `api/_lib/tw.js`.
+
 0. **Static asset caching (2026-10-05).** `vercel.json` headers: HTML, `/css`, `/js` and `/locales` are `max-age=0, must-revalidate` (the browser revalidates, a 304 is cheap). With a browser cache of minutes, a deploy that changed HTML and CSS together showed new pages with the old stylesheet ("broken layout") until the cache expired. Header rules: the LAST matching source wins, so the `/(.*)` catch-all goes first. Functions under `/api` keep the Cache-Control they set themselves.
 
 1. **Vercel blocks deploys if commit author email isn't matched to a GitHub account.**

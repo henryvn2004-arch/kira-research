@@ -98,7 +98,7 @@ export default async function handler(req, res) {
       // Guest: account from the payer's email, only now that the payment is verified.
       let userId, userEmail, guestEmail = null, signInUrl = null;
       if (buyer.guest) {
-        const loc = ['en', 'ja', 'ko', 'zh'].includes(cap.parsed.locale) ? cap.parsed.locale : 'en';
+        const loc = ['en', 'ja', 'ko', 'zh', 'tw'].includes(cap.parsed.locale) ? cap.parsed.locale : 'en';
         const acct = await ensureGuestAccount(payerEmail(cap.payer), { next: `/${loc}/market-maps/${slug}`, loc });
         if (acct.error) { console.error('[list-buy] PAID but no account, order', orderId, acct.error); res.status(500).json({ error: acct.error }); return; }
         userId = acct.userId; userEmail = acct.email; signInUrl = acct.signInUrl;
@@ -108,7 +108,7 @@ export default async function handler(req, res) {
       const row = { user_id: userId, map_id: map.id, slug, n_companies: map.n_companies, amount: paid, currency: 'USD',
         paypal_order_id: orderId, status: 'completed', captured_at: new Date().toISOString(),
         licence, guest: !!buyer.guest, attribution: cleanAttr(body.attr), withdrawal_waiver: !!cap.parsed.waiver,
-        locale: ['en', 'ja', 'ko', 'zh'].includes(cap.parsed.locale) ? cap.parsed.locale : 'en' };
+        locale: ['en', 'ja', 'ko', 'zh', 'tw'].includes(cap.parsed.locale) ? cap.parsed.locale : 'en' };
       let purchase, fresh = false;
       try {
         const ins = await sb('list_purchases', 'POST', row);
