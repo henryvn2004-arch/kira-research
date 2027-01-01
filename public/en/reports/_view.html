@@ -440,9 +440,26 @@
           '<h3>' + escapeHtml(it.title || it.slug) + '</h3>' +
           '<div class="foot"><span></span><span class="go">' + escapeHtml(t('viewReport')) + R.icon('arrow') + '</span></div></div></a>'));
       const cards = ins.slice(0, 3).concat(reps).slice(0, 3);
-      if (!cards.length) return '';
+      const file = renderDataFile(d.preview && d.preview.data_file);
+      if (!cards.length && !file) return '';
+      if (!cards.length) return '<section class="rd-sec" id="related">' + file + '</section>';
+      if (file) return '<section class="rd-sec" id="related">' + file + '<h2 class="rd-sec-h" style="margin-top:32px"><span class="ib">' + R.icon('book') + '</span>' + escapeHtml(t('continueReading')) + '</h2>' +
+        '<div class="rcards">' + cards.join('') + '</div></section>';
       return '<section class="rd-sec" id="related"><h2 class="rd-sec-h"><span class="ib">' + R.icon('book') + '</span>' + escapeHtml(t('continueReading')) + '</h2>' +
         '<div class="rcards">' + cards.join('') + '</div></section>';
+    }
+
+    // The Excel file that comes with a report (preview.data_file, written by the publish script): what is in it and a few
+    // sample rows. It is part of the report, never sold on its own. { rows, sheets: [{name, rows}], columns: [..], sample: [[..]] }
+    function renderDataFile(f) {
+      if (!f || !Array.isArray(f.columns) || !f.columns.length) return '';
+      const sheets = (f.sheets || []).map(s => '<li>' + R.icon('check') + escapeHtml(s.name + (s.rows ? ' · ' + t('dfRows', s.rows) : '')) + '</li>').join('');
+      return '<h2 class="rd-sec-h"><span class="ib">' + R.icon('layers') + '</span>' + escapeHtml(t('dfTitle')) + '</h2>' +
+        '<div class="rd-card rd-file"><h3>' + escapeHtml(t('dfName')) + '</h3><p class="rd-note" style="margin:0 0 12px">' + escapeHtml(t('dfBody')) + '</p>' +
+        (sheets ? '<ul class="rd-incl" style="margin-bottom:16px">' + sheets + '</ul>' : '') +
+        '<div class="rd-table"><table><thead><tr>' + f.columns.map(c => '<th>' + escapeHtml(c) + '</th>').join('') + '</tr></thead><tbody>' +
+          (f.sample || []).map(r => '<tr>' + r.map(v => '<td>' + escapeHtml(v == null ? '' : v) + '</td>').join('') + '</tr>').join('') +
+        '</tbody></table></div><p class="src">' + escapeHtml(t('dfSample', (f.sample || []).length, f.rows, f.all_columns || f.columns.length)) + '</p></div>';
     }
 
     function renderGlossary(list) {
@@ -756,8 +773,10 @@
         '<p class="small" id="exhibit-dl-note" style="margin:8px 0 0"></p></div>';
     }
 
+    function hasDataFile(d) { return !!(d.preview && d.preview.data_file); }
+    function fileFormat(d) { return hasDataFile(d) ? 'PDF + Excel' : 'PDF'; }
     function renderAccessBox(d, state) {
-      const incl = '<ul class="rd-incl">' + ['incl1', 'incl2', 'incl3', 'incl4'].map(k => '<li>' + R.icon('check') + escapeHtml(t(k)) + '</li>').join('') + '</ul>';
+      const incl = '<ul class="rd-incl">' + ['incl1', 'incl2', 'incl3', hasDataFile(d) ? 'inclData' : '', 'incl4'].filter(Boolean).map(k => '<li>' + R.icon('check') + escapeHtml(t(k)) + '</li>').join('') + '</ul>';
       if (state.purchased && state.subPdf) {
         // Month subscriber: reading is included; each new PDF counts against the monthly allowance (/api/library-pdf).
         return '<div class="rd-box rd-access"><h3>' + escapeHtml(t('subOwned')) + '</h3>' +
@@ -884,7 +903,7 @@
             '<div class="rd-facts">' +
               fact('cal', t('published'), R.date(d.published_at)) +
               fact('pages', t('pages'), d.pages ? String(d.pages) : '') +
-              fact('doc', t('format'), 'PDF') +
+              fact('doc', t('format'), fileFormat(d)) +
               fact('layers', t('sections'), sectionsN ? String(sectionsN) : '') +
               fact('clock', t('updated'), R.date(d.last_refresh, 'long')) +
               fact('user', t('analyst'), t('ourTeam')) +
@@ -903,7 +922,7 @@
               (d.published_at ? '<dt>' + escapeHtml(t('published')) + '</dt><dd>' + escapeHtml(R.date(d.published_at)) + '</dd>' : '') +
               (d.type ? '<dt>' + escapeHtml(t('kind')) + '</dt><dd>' + escapeHtml(t(d.type)) + '</dd>' : '') +
               (d.pages ? '<dt>' + escapeHtml(t('pages')) + '</dt><dd>' + d.pages + '</dd>' : '') +
-              '<dt>' + escapeHtml(t('format')) + '</dt><dd>PDF</dd>' +
+              '<dt>' + escapeHtml(t('format')) + '</dt><dd>' + fileFormat(d) + '</dd>' +
               (d.code ? '<dt>' + escapeHtml(t('reportCode')) + '</dt><dd>' + escapeHtml(d.code) + '</dd>' : '') +
               (d.analysis ? '<dt>' + escapeHtml(t('analysis')) + '</dt><dd>' + escapeHtml(R.analysis(d.analysis)) + '</dd>' : '') +
             '</dl><h3 style="margin-top:16px">' + escapeHtml(t('language')) + '</h3>' + renderLangLinks(d.slug, locale, d.availableLocales || []) + '</div>' +
@@ -924,7 +943,7 @@
         (owns ? '' : renderPreviewFrame(d, locale)) +
         '<div class="rd rd-lower"><div class="rd-pad"></div><div class="rd-main">' +
             ((d.toc && d.toc.length) || (d.glossary_json && d.glossary_json.length)
-              ? '<section class="rd-sec" id="contents"><div class="rd-contents-narrow">' + renderContents(d.toc, owns) + '</div>' + renderGlossary(d.glossary_json) + '</section>' : '') +
+              ? '<section class="rd-sec" id="contents"><div' + (hasDataFile(d) ? '' : ' class="rd-contents-narrow"') + '>' + renderContents(d.toc, owns) + '</div>' + renderGlossary(d.glossary_json) + '</section>' : '') +
             (owns ? renderFullBody(fullContent && fullContent.full_content) : '') +
             '<div id="rpt-market-slot"></div>' +
             '<div id="rpt-key-players-slot"></div>' +
