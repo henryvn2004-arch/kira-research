@@ -773,6 +773,7 @@
         '<p class="small" id="exhibit-dl-note" style="margin:8px 0 0"></p></div>';
     }
 
+    function dataFileHtml(url) { return url ? '<a class="r-btn r-btn-outline r-btn-block" style="margin-top:8px" href="' + escapeHtml(url) + '" download>' + escapeHtml(t('downloadXlsx')) + '</a>' : ''; }
     function hasDataFile(d) { return !!(d.preview && d.preview.data_file); }
     function fileFormat(d) { return hasDataFile(d) ? 'PDF + Excel' : 'PDF'; }
     function renderAccessBox(d, state) {
@@ -782,13 +783,13 @@
         return '<div class="rd-box rd-access"><h3>' + escapeHtml(t('subOwned')) + '</h3>' +
           '<button class="r-btn r-btn-primary r-btn-block" id="sub-pdf-btn" type="button">' + escapeHtml(t('downloadPdf')) + '</button>' +
           '<p class="small" id="sub-pdf-note">' + escapeHtml(t('subPdfUsed').replace('{used}', state.subPdf.used).replace('{limit}', state.subPdf.limit)) + '</p>' +
-          exhibitsHtml(state.exhibits) +
+          dataFileHtml(state.dataUrl) + exhibitsHtml(state.exhibits) +
           '<p style="margin:10px 0 0"><a class="r-link" href="/' + locale + '/subscription">' + escapeHtml(t('subManage')) + ' →</a></p></div>';
       }
       if (state.purchased) {
         return '<div class="rd-box rd-access"><h3>' + escapeHtml(t('owned')) + '</h3>' +
           (state.pdfUrl ? '<a class="r-btn r-btn-primary r-btn-block" href="' + escapeHtml(state.pdfUrl) + '" download>' + escapeHtml(t('downloadPdf')) + '</a>'
-                        : '<p>' + escapeHtml(t('pdfPending')) + '</p>') + exhibitsHtml(state.exhibits) + '</div>';
+                        : '<p>' + escapeHtml(t('pdfPending')) + '</p>') + dataFileHtml(state.dataUrl) + exhibitsHtml(state.exhibits) + '</div>';
       }
       const subBox = SUBSCRIPTION
         ? '<div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">' +
@@ -917,7 +918,7 @@
             (dataBlock ? '<section class="rd-sec" id="data"><h2 class="rd-sec-h"><span class="ib">' + R.icon('layers') + '</span>' + escapeHtml(t('tabFindings')) + '</h2>' + dataBlock + '</section>' : '') +
           '</article>' +
           '<aside class="rd-aside">' + cover +
-            renderAccessBox(d, { purchased: owns, anyLocale: purchaseState.anyLocale, ownedLocale: purchaseState.ownedLocale, pdfUrl: fullContent && fullContent.pdf_url, subPdf: fullContent && fullContent.pdf, exhibits: fullContent && fullContent.exhibits, subscription: d.subscription }) +
+            renderAccessBox(d, { purchased: owns, anyLocale: purchaseState.anyLocale, ownedLocale: purchaseState.ownedLocale, pdfUrl: fullContent && fullContent.pdf_url, dataUrl: fullContent && fullContent.data_file_url, subPdf: fullContent && fullContent.pdf, exhibits: fullContent && fullContent.exhibits, subscription: d.subscription }) +
             '<div class="rd-box"><h3>' + escapeHtml(t('reportDetails')) + '</h3><dl class="rd-dl">' +
               (d.published_at ? '<dt>' + escapeHtml(t('published')) + '</dt><dd>' + escapeHtml(R.date(d.published_at)) + '</dd>' : '') +
               (d.type ? '<dt>' + escapeHtml(t('kind')) + '</dt><dd>' + escapeHtml(t(d.type)) + '</dd>' : '') +

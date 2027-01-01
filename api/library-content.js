@@ -13,7 +13,7 @@
 // counts to owners.
 // ============================================================
 
-import { resolvePdfUrl, downloadNameFor, nameParts } from './_lib/report-pdf.js';
+import { resolvePdfUrl, downloadNameFor, nameParts, dataFilePath, DATA_BUCKET } from './_lib/report-pdf.js';
 import { guestOwns } from './_lib/guest-access.js';
 import { activeSubscription, pdfUsage } from './_lib/subscription.js';
 
@@ -162,6 +162,9 @@ export default async function handler(req, res) {
     const downloadName = downloadNameFor(await nameParts(base.id, effectiveLocale), effectiveLocale);
     const signedPdfUrl = viaSubscription ? null : await resolvePdfUrl(translation.pdf_url, downloadName);
 
+    const dataFileUrl = translation.preview && translation.preview.data_file
+      ? await resolvePdfUrl(dataFilePath(base.id, effectiveLocale), downloadNameFor(await nameParts(base.id, effectiveLocale), effectiveLocale, 'xlsx'), DATA_BUCKET) : null;
+
     res.status(200).json({
       slug:           base.slug,
       country:        base.country,
@@ -179,6 +182,7 @@ export default async function handler(req, res) {
       toc:            translation.toc,
       full_content:   translation.full_content,
       pdf_url:        signedPdfUrl,
+      data_file_url:  dataFileUrl,
       pdf:            pdfInfo,
       exhibits:       exhibitCount,
 
