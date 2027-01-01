@@ -3,7 +3,7 @@
 // Admin PDF upload to Supabase Storage.
 //
 //   POST /api/admin-upload-pdf
-//   Authorization: Bearer <supabase-jwt>   (email must be in ADMIN_EMAILS)
+//   Authorization: Bearer <supabase-jwt>   (admin via api/_lib/admin-auth.js)
 //   Content-Type:  application/json
 //   Body: { report_id: "<uuid>", locale: "en|ja|ko", filename: "report.pdf",
 //           fileBase64: "<base64 payload, max ~30MB raw>" }
@@ -22,12 +22,11 @@
 // /api/library-content.js generates a fresh signed URL at delivery time.
 // ============================================================
 
+import { adminOrReply } from './_lib/admin-auth.js';
 import { logAudit } from './_lib/audit.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
-const ADMIN_EMAILS         = (process.env.ADMIN_EMAILS || '')
-  .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
 const BUCKET = 'reports-pdfs';
 
@@ -36,18 +35,6 @@ const BUCKET = 'reports-pdfs';
 const MAX_BYTES = 30 * 1024 * 1024;
 
 export const config = { api: { bodyParser: { sizeLimit: '40mb' } } };
-
-async function verifyBearer(req) {
-  const auth = req.headers['authorization'] || '';
-  const m = auth.match(/^Bearer\s+(.+)$/i);
-  if (!m) return null;
-  const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-    headers: { 'apikey': SUPABASE_SERVICE_KEY, 'Authorization': `Bearer ${m[1]}` }
-  });
-  if (!r.ok) return null;
-  const u = await r.json();
-  return u && u.id ? { id: u.id, email: (u.email || '').toLowerCase() } : null;
-}
 
 function cors(res) {
   res.setHeader('Access-Control-Allow-Methods', 'POST,OPTIONS');
@@ -64,10 +51,8 @@ export default async function handler(req, res) {
   if (req.method !== 'POST')    { res.status(405).json({ error: 'method_not_allowed' }); return; }
 
   // ── Auth + admin allowlist ───────────────────────────
-  const user = await verifyBearer(req);
-  if (!user) { res.status(401).json({ error: 'unauthenticated' }); return; }
-  if (ADMIN_EMAILS.length === 0) { res.status(500).json({ error: 'admin_not_configured' }); return; }
-  if (!ADMIN_EMAILS.includes(user.email)) { res.status(403).json({ error: 'not_admin' }); return; }
+  const user = await adminOrReply(req, res);
+  if (!user) return;
 
   // ── Parse body ───────────────────────────────────────
   let body;

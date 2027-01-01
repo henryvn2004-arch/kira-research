@@ -26,13 +26,11 @@
 const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const RESEND_FROM    = process.env.RESEND_FROM   || 'KIRA RESEARCH <noreply@kiraresearch.com>';
 const APP_URL        = process.env.APP_URL       || 'https://kiraresearch.com';
-const ADMIN_EMAILS   = (process.env.ADMIN_EMAILS || '')
-  .split(',')
-  .map(s => s.trim())
-  .filter(Boolean);
+const ADMIN_EMAILS   = adminEmails();
 // Form notices (custom research, waitlist, topic and list requests) go to the public contact mailbox (owner, 2026-12-23).
 const FORM_INBOX     = process.env.FORM_INBOX    || 'hello@kiraresearch.com';
 
+import { adminEmails } from './admin-auth.js';
 import { tr, noun as nounOf } from './email-i18n.js';
 import { renderMail, unsubHeaders } from './email-layout.js';
 import { emailCrosssellForSlug } from './bizdirect-crosssell.js';

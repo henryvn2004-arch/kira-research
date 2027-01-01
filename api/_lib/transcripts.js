@@ -6,6 +6,7 @@
 //   /api/transcript-content  the full text (Bearer JWT, entitled users)
 // ============================================================
 
+import { isAdminEmail } from './admin-auth.js';
 import { activeSubscription } from './subscription.js';
 import { getConfig } from './config.js';
 import { industryTextLabel } from './industry-i18n.js';
@@ -145,8 +146,7 @@ export async function verifyBearer(req) {
 // migration 051). Every endpoint goes through here.
 export async function isEntitled(user, transcriptId) {
   if (!user) return false;
-  const admins = (process.env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-  if (admins.includes(user.email)) return true;
+  if (isAdminEmail(user.email)) return true;   // ADMIN_EMAILS only, not the admin_users table
   if (await activeSubscription(user.id)) return true;
   if (!transcriptId) return false;
   const rows = await sb(

@@ -6,7 +6,7 @@
 // (ResearchAndMarkets, GIIResearch, etc.) and types entries here when
 // they report sales back. No automation Year 1 (per Decisions Log).
 //
-// Auth: Authorization: Bearer <jwt> + email in ADMIN_EMAILS.
+// Auth: Authorization: Bearer <jwt> + admin via api/_lib/admin-auth.js.
 //
 //   GET    /api/admin-aggregators?kind=submissions
 //          ?aggregator=<slug>          · optional
@@ -30,12 +30,11 @@
 //   DELETE /api/admin-aggregators?kind=sales&id=<uuid>        → { ok }
 // ============================================================
 
+import { adminOrReply } from './_lib/admin-auth.js';
 import { logAudit } from './_lib/audit.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
-const ADMIN_EMAILS         = (process.env.ADMIN_EMAILS || '')
-  .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
 async function supabase(path, method = 'GET', body = null) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
@@ -52,20 +51,6 @@ async function supabase(path, method = 'GET', body = null) {
     throw new Error(`Supabase ${res.status}: ${await res.text()}`);
   }
   return res.status === 204 ? null : res.json();
-}
-
-async function verifyBearer(req) {
-  const auth = req.headers['authorization'] || '';
-  const m = auth.match(/^Bearer\s+(.+)$/i);
-  if (!m) return null;
-  try {
-    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
-      headers: { 'apikey': SUPABASE_SERVICE_KEY, 'Authorization': `Bearer ${m[1]}` }
-    });
-    if (!r.ok) return null;
-    const u = await r.json();
-    return u && u.email ? { id: u.id, email: u.email.toLowerCase() } : null;
-  } catch (_) { return null; }
 }
 
 function cors(res) {
@@ -130,10 +115,8 @@ export default async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
 
-  const me = await verifyBearer(req);
-  if (!me)                              { res.status(401).json({ error: 'unauthenticated' }); return; }
-  if (ADMIN_EMAILS.length === 0)        { res.status(500).json({ error: 'admin_not_configured' }); return; }
-  if (!ADMIN_EMAILS.includes(me.email)) { res.status(403).json({ error: 'not_admin' }); return; }
+  const me = await adminOrReply(req, res);
+  if (!me) return;
 
   const url  = new URL(req.url, `https://${req.headers.host || 'x'}`);
   const kind = url.searchParams.get('kind');

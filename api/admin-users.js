@@ -1,7 +1,7 @@
 // ============================================================
 // KIRA RESEARCH — api/admin-users.js
 // Admin endpoint (read-only): every account in auth.users with its purchases.
-// Auth: Authorization: Bearer <jwt> + email in ADMIN_EMAILS (api/_lib/admin-auth.js, fail-closed, throttled).
+// Auth: Authorization: Bearer <jwt> + admin via api/_lib/admin-auth.js (fail-closed, throttled).
 //
 //   GET /api/admin-users?q=&filter=all|buyers|nonbuyers|active30&sort=created|last_sign_in|spend|last_purchase
 //                       &dir=asc|desc&page=1&per_page=25

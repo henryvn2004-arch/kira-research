@@ -10,32 +10,20 @@
 //   PATCH /api/admin-crm   body { email, stage?, note?, follow_up_at? }   (follow_up_at '' clears it)
 //   POST  /api/admin-crm   body { email, subject, body }   one email to ONE person already in the list,
 //                          Reply-To = the admin; kept in crm_messages (migration 039); max 30 sent per 24 h
-// Auth: Bearer <supabase-jwt>, email in ADMIN_EMAILS.
+// Auth: Bearer <supabase-jwt>, admin via api/_lib/admin-auth.js.
 // ============================================================
 
+import { adminOrReply } from './_lib/admin-auth.js';
 import { logAudit } from './_lib/audit.js';
 import { sendCrmMessage } from './_lib/email.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
-const ADMIN_EMAILS         = (process.env.ADMIN_EMAILS || '')
-  .split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
 
 const STAGES = new Set(['open', 'talking', 'won', 'lost']);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DAILY_SEND_CAP = 30;
 const H = () => ({ apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`, 'Content-Type': 'application/json' });
-
-async function verifyBearer(req) {
-  const m = (req.headers['authorization'] || '').match(/^Bearer\s+(.+)$/i);
-  if (!m) return null;
-  try {
-    const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${m[1]}` } });
-    if (!r.ok) return null;
-    const u = await r.json();
-    return u && u.email ? { id: u.id, email: u.email.toLowerCase() } : null;
-  } catch (_) { return null; }
-}
 
 function cors(res) {
   res.setHeader('Access-Control-Allow-Methods', 'GET,PATCH,POST,OPTIONS');
@@ -145,10 +133,8 @@ export default async function handler(req, res) {
   cors(res);
   if (req.method === 'OPTIONS') { res.status(204).end(); return; }
 
-  const user = await verifyBearer(req);
-  if (!user)                              { res.status(401).json({ error: 'unauthenticated' }); return; }
-  if (ADMIN_EMAILS.length === 0)          { res.status(500).json({ error: 'admin_not_configured' }); return; }
-  if (!ADMIN_EMAILS.includes(user.email)) { res.status(403).json({ error: 'not_admin' }); return; }
+  const user = await adminOrReply(req, res);
+  if (!user) return;
 
   try {
     if (req.method === 'GET') {
