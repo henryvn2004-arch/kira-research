@@ -42,7 +42,7 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 45
     # Only run on Production success or manual dispatch. deployment_status
     # fires for every state transition (queued/in_progress/error/failure/
     # success) and every environment (Preview included) — filter explicitly.
@@ -100,6 +100,8 @@ jobs:
           # false-fail there.
           SMOKE_BASE_URL: ${{ github.event.inputs.base_url || 'https://kiraresearch.com' }}
           CI: true
+          # Below the site's own limit for one visitor (tests/paced.js); the run takes longer, and no test is skipped for it.
+          SMOKE_API_PER_MIN: 26
 
       - name: Upload Playwright report on failure
         if: failure()

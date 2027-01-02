@@ -68,3 +68,12 @@ test('a name inside or=(...) survives &, commas, brackets and quotes', async () 
   assert.equal(u.searchParams.get('status'), 'eq.published');
   for (const f of ['api/library-report.js', 'api/insight.js']) assert.doesNotMatch(readFileSync(f, 'utf8'), /(country|industry)\.eq\.\$\{/);
 });
+
+test('smoke tests against the live site: wait until a call of the last minute drops out', async () => {
+  const { waitFor } = await import('./paced.js');
+  const calls = [1000, 2000, 3000];
+  assert.equal(waitFor(calls, 4, 4000), 0);
+  assert.equal(waitFor(calls, 3, 4000), 1000 + 60_000 - 4000 + 250);
+  assert.equal(waitFor(calls, 1, 4000), 3000 + 60_000 - 4000 + 250);
+  assert.equal(waitFor(calls, 1, 64_000), 0);
+});

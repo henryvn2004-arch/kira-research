@@ -6,10 +6,11 @@
 // rewrites work. They do NOT exercise auth, purchase, or write paths.
 //
 // Goal: catch "everything is 404" / "nav broke" / "JS error blocked render"
-// class of regressions within 90 seconds of a deploy.
+// class of regressions after a deploy. Against the live site the run is slow on purpose: see tests/paced.js.
 // ============================================================
 
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './paced.js';
 import { limitPreviewPages } from '../api/_lib/preview-slice.js';
 
 // ── 1) Every static + dynamic-list page across all 3 locales ──
@@ -192,8 +193,8 @@ test.describe('legacy redirects (vercel.json)', () => {
       expect(page.url()).toMatch(/\/(en|ja|ko|zh)\/experts\/?/);
     });
   }
-  test('/en/markets with a slash at the end → the page without it', async ({ request }) => {
-    for (const path of ['/en/markets', '/ja/markets/vietnam']) {
+  test('addresses of one page with a slash at the end → the page without it', async ({ request }) => {
+    for (const path of ['/en/markets', '/ja/markets/vietnam', '/en/reports/vietnam-fintech-2026', '/ko/experts/transcripts/x', '/zh/market-maps/vietnam', '/en/trade/x/y']) {
       const r = await request.get(path + '/', { maxRedirects: 0 });
       expect(r.status()).toBe(308);
       expect(new URL(r.headers().location, 'https://x').pathname).toBe(path);
