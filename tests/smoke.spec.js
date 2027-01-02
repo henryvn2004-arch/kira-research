@@ -6,10 +6,11 @@
 // rewrites work. They do NOT exercise auth, purchase, or write paths.
 //
 // Goal: catch "everything is 404" / "nav broke" / "JS error blocked render"
-// class of regressions within 90 seconds of a deploy.
+// class of regressions after a deploy. Against the live site the run is slow on purpose: see tests/paced.js.
 // ============================================================
 
-import { test, expect } from '@playwright/test';
+import { expect } from '@playwright/test';
+import { test } from './paced.js';
 import { limitPreviewPages } from '../api/_lib/preview-slice.js';
 
 // ── 1) Every static + dynamic-list page across all 3 locales ──
@@ -192,6 +193,14 @@ test.describe('legacy redirects (vercel.json)', () => {
       expect(page.url()).toMatch(/\/(en|ja|ko|zh)\/experts\/?/);
     });
   }
+  test('addresses of one page with a slash at the end → the page without it', async ({ request }) => {
+    for (const path of ['/en/markets', '/ja/markets/vietnam', '/en/reports/vietnam-fintech-2026', '/ko/experts/transcripts/x', '/zh/market-maps/vietnam', '/en/trade/x/y']) {
+      const r = await request.get(path + '/', { maxRedirects: 0 });
+      expect(r.status()).toBe(308);
+      expect(new URL(r.headers().location, 'https://x').pathname).toBe(path);
+    }
+  });
+
   test('/library.html → /en/library', async ({ page }) => {
     await page.goto('/library.html', { waitUntil: 'load' });
     expect(page.url()).toContain('/en/library');
@@ -671,6 +680,7 @@ test.describe('public APIs', () => {
   });
 
   test('admin API reads and writes all reject unauthenticated', async ({ request }) => {
+    test.slow();   // 22 functions one after the other, most of them started cold right after a release
     const gets = ['ads-campaign', 'ads-conversions', 'chains', 'companies', 'config', 'crm', 'funnel', 'geo', 'geo-hits', 'health',
       'insights', 'moves', 'ops', 'prices', 'queue', 'reports', 'topics', 'transactions', 'transcripts'];
     for (const n of gets) expect((await request.get(`/api/admin-${n}`)).status(), n).toBe(401);
@@ -1337,7 +1347,7 @@ test('GEO feed: public JSON with crosswalk, answers and claims (only the agreed 
   expect(Array.isArray(j.crosswalk) && Array.isArray(j.answers) && Array.isArray(j.claims)).toBe(true);
   expect(j.generated_at).toBeTruthy();
   expect(j.answers.every((a) => a.country_code === 'TH')).toBe(true);
-  if (j.answers.length) expect(Object.keys(j.answers[0]).sort()).toEqual(['answer_short', 'country_code', 'i18n', 'id', 'intent', 'question', 'segment_key', 'source_kind', 'source_ref', 'updated_at']);
+  if (j.answers.length) expect(Object.keys(j.answers[0]).sort()).toEqual(['answer_short', 'country_code', 'i18n', 'id', 'intent', 'own', 'primary_source', 'question', 'segment_key', 'source_kind', 'source_ref', 'updated_at']);
   if (j.claims.length) expect(j.claims[0].basis_label).toBeTruthy();
   expect((await request.get('/api/geo-feed?country=thailand')).status()).toBe(400);
 });

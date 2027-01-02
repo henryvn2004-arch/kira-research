@@ -16,7 +16,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly:    !!process.env.CI,
   retries:       process.env.CI ? 1 : 0,
-  workers:       process.env.CI ? 4 : 2,
+  workers:       process.env.SMOKE_API_PER_MIN ? 1 : process.env.CI ? 4 : 2,   // paced run: tests/paced.js counts the calls of one worker
 
   // GitHub-formatted output groups failures by file for the Actions UI.
   reporter: process.env.CI
