@@ -62,7 +62,7 @@ export async function runTool(name, args, fetchJson = getJson) {
   const a = args && typeof args === 'object' ? args : {};
   if (name === 'search_reports') {
     const l = loc(a.locale), n = lim(a.limit, 10, 20);
-    const d = await fetchJson('/api/library-list?' + qs({ locale: l, status: 'published', q: str(a.query, 80), country: str(a.country, 40).toLowerCase(), industry: str(a.industry, 80).toLowerCase(), limit: n }));
+    const d = await fetchJson('/api/library-list?' + qs({ locale: l, status: 'published', product: 'any', q: str(a.query, 80), country: str(a.country, 40).toLowerCase(), industry: str(a.industry, 80).toLowerCase(), limit: n }));
     const items = (d?.items || []).filter((i) => !i.soon).slice(0, n).map((i) => ({
       slug: i.slug, title: i.title || i.slug, country: i.country || null, industry: i.industry || null, year: i.year || null,
       price_usd: i.price ?? null, excerpt: i.excerpt || i.hook || null, url: `${BASE}/${l}/reports/${encodeURIComponent(i.slug)}`,

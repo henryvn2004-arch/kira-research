@@ -8,7 +8,7 @@
   const S = {
     en: {
       tab_all: 'All', tab_report: 'Industry reports', tab_market: 'Market reports', tab_interview: 'Interviews', tab_soon: 'Coming soon', seeAll: n => 'See all ' + n,
-      price: 'Price', price_u20: 'Under $20', 'price_20-39': '$20 to $39', 'price_40-59': '$40 to $59', price_60: '$60 and over', size: 'Companies listed', size_u50: 'Under 50', 'size_50-99': '50 to 99', 'size_100-499': '100 to 499', size_500: '500 and over', nCompanies: n => n + ' companies',
+      price: 'Price', priceBand: (a, b) => (!a ? 'Under $' + b : !b ? '$' + a + ' and over' : '$' + a + ' to $' + b), size: 'Companies listed', size_u50: 'Under 50', 'size_50-99': '50 to 99', 'size_100-499': '100 to 499', size_500: '500 and over', nCompanies: n => n + ' companies',
       sortMatch: 'Best match', sortPriceAsc: 'Price: low to high', sortPriceDesc: 'Price: high to low', nearest: 'Close matches', showingFor: q => 'Showing results for “' + q + '”.', sug_product: 'Product', sug_brand: 'Brand', sug_country: 'Market', suggestions: 'Suggestions', searchFor: q => 'Search for “' + q + '”',
       all: 'All', clearAll: 'Clear all', refineBy: 'Refine by', filters: 'Filters', sort: 'Sort',
       sortLatest: 'Latest', sortOldest: 'Oldest', apply: 'Apply',
@@ -67,7 +67,7 @@
     },
     ja: {
       tab_all: 'すべて', tab_report: '業界レポート', tab_market: '市場レポート', tab_interview: 'インタビュー', tab_soon: '近日公開', seeAll: n => 'すべて見る（' + n + '件）',
-      price: '価格', price_u20: '20ドル未満', 'price_20-39': '20〜39ドル', 'price_40-59': '40〜59ドル', price_60: '60ドル以上', size: '掲載企業数', size_u50: '50社未満', 'size_50-99': '50〜99社', 'size_100-499': '100〜499社', size_500: '500社以上', nCompanies: n => n + '社',
+      price: '価格', priceBand: (a, b) => (!a ? b + 'ドル未満' : !b ? a + 'ドル以上' : a + '〜' + b + 'ドル'), size: '掲載企業数', size_u50: '50社未満', 'size_50-99': '50〜99社', 'size_100-499': '100〜499社', size_500: '500社以上', nCompanies: n => n + '社',
       sortMatch: '関連度順', sortPriceAsc: '価格の安い順', sortPriceDesc: '価格の高い順', nearest: '近い内容のもの', showingFor: q => '「' + q + '」の検索結果を表示しています。', sug_product: '製品', sug_brand: 'ブランド', sug_country: '市場', suggestions: '候補', searchFor: q => '「' + q + '」を検索',
       all: 'すべて', clearAll: 'すべて解除', refineBy: '絞り込み', filters: '絞り込み', sort: '並び替え',
       sortLatest: '新しい順', sortOldest: '古い順', apply: '適用',
@@ -122,7 +122,7 @@
     },
     ko: {
       tab_all: '전체', tab_report: '산업 보고서', tab_market: '시장 보고서', tab_interview: '인터뷰', tab_soon: '곧 공개', seeAll: n => '전체 보기 (' + n + '건)',
-      price: '가격', price_u20: '20달러 미만', 'price_20-39': '20~39달러', 'price_40-59': '40~59달러', price_60: '60달러 이상', size: '수록 기업 수', size_u50: '50개 미만', 'size_50-99': '50~99개', 'size_100-499': '100~499개', size_500: '500개 이상', nCompanies: n => n + '개 기업',
+      price: '가격', priceBand: (a, b) => (!a ? b + '달러 미만' : !b ? a + '달러 이상' : a + '~' + b + '달러'), size: '수록 기업 수', size_u50: '50개 미만', 'size_50-99': '50~99개', 'size_100-499': '100~499개', size_500: '500개 이상', nCompanies: n => n + '개 기업',
       sortMatch: '관련도순', sortPriceAsc: '낮은 가격순', sortPriceDesc: '높은 가격순', nearest: '비슷한 결과', showingFor: q => '‘' + q + '’ 검색 결과를 표시합니다.', sug_product: '제품', sug_brand: '브랜드', sug_country: '시장', suggestions: '추천 검색어', searchFor: q => '‘' + q + '’ 검색',
       all: '전체', clearAll: '모두 해제', refineBy: '필터', filters: '필터', sort: '정렬',
       sortLatest: '최신순', sortOldest: '오래된순', apply: '적용',
@@ -177,7 +177,7 @@
     },
     zh: {
       tab_all: '全部', tab_report: '行业报告', tab_market: '市场报告', tab_interview: '访谈', tab_soon: '即将发布', seeAll: n => '查看全部' + n + '项',
-      price: '价格', price_u20: '20美元以下', 'price_20-39': '20至39美元', 'price_40-59': '40至59美元', price_60: '60美元及以上', size: '收录企业数', size_u50: '50家以下', 'size_50-99': '50至99家', 'size_100-499': '100至499家', size_500: '500家及以上', nCompanies: n => n + '家企业',
+      price: '价格', priceBand: (a, b) => (!a ? b + '美元以下' : !b ? a + '美元及以上' : a + '至' + b + '美元'), size: '收录企业数', size_u50: '50家以下', 'size_50-99': '50至99家', 'size_100-499': '100至499家', size_500: '500家及以上', nCompanies: n => n + '家企业',
       sortMatch: '最相关', sortPriceAsc: '价格从低到高', sortPriceDesc: '价格从高到低', nearest: '相近结果', showingFor: q => '当前显示“' + q + '”的搜索结果。', sug_product: '产品', sug_brand: '品牌', sug_country: '市场', suggestions: '搜索建议', searchFor: q => '搜索“' + q + '”',
       all: '全部', clearAll: '全部清除', refineBy: '筛选', filters: '筛选', sort: '排序',
       sortLatest: '最新', sortOldest: '最早', apply: '应用',

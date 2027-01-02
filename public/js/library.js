@@ -65,6 +65,7 @@
     if (group === 'analysis') return R.analysis(value);
     if (group === 'country') return R.country(value);
     if (group === 'industry') return (facets && facets.industryLabels && facets.industryLabels[value]) || R.sector(value);
+    if (group === 'price') { const [lo, hi] = value.replace('u', '-').split('-'); return t('priceBand', lo, hi); }   // 'u20' | '20-39' | '60'
     if (group === 'sector' || BANDS[group]) return t(group + '_' + value);
     return String(value);
   }
@@ -322,7 +323,7 @@
       if (state.page > pages) { state.page = pages; return load(); }
       renderFilters();
       $('.lib2-count').innerHTML = '<strong>' + esc(count(countKey, lastTotal)) + '</strong>' + (pages > 1 ? '<span class="pg">(' + esc(t('page', num(state.page), num(pages))) + ')</span>' : '');
-      $('.lib2-mobilebar .cnt').textContent = count(countKey, lastTotal);
+      $('.lib2-mobilebar .cnt').textContent = count('results', lastTotal);
       app.querySelector('[data-showres]').textContent = count('showResults', lastTotal);
       const fixed = Object.entries(d.fixed || {}), fx = $('.lib2-fixed');   // a typing mistake was corrected: say so
       fx.hidden = !fixed.length;

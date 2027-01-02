@@ -8,6 +8,8 @@
 //   GET /api/sitemap?locale=ja        → full urlset for JA
 //   GET /api/sitemap?locale=ko        → full urlset for KO
 //   GET /api/sitemap?locale=zh        → full urlset for ZH (Simplified Chinese)
+//   GET /api/sitemap?type=market-reports&locale=en&page=1 → market report pages, 5,000 a file (served as /sitemap.xml?type=...; empty while
+//                                       marketreports.indexing_enabled is off)
 //   GET /api/sitemap?type=market-maps[&locale=ja|ko|zh] → market-map hub + country hubs + indexable maps (EN by default; ja/ko/zh only translated + current ones; empty while the switch is off)
 //
 // Wired up via vercel.json rewrites:
@@ -120,7 +122,7 @@ function setXmlHeaders(res) {
 }
 
 // ── Sitemap index (default, no locale param) ──
-function buildIndex(withMaps = false) {
+function buildIndex(withMaps = false, marketReports = 0) {
   const today = new Date().toISOString().slice(0, 10);
   const entries = LOCALES.map(loc => [
     '  <sitemap>',
@@ -131,13 +133,37 @@ function buildIndex(withMaps = false) {
   // Market maps: its own file (about 3,000 URLs), listed only while marketmaps.indexing_enabled is on.
   // One file per language (ja/ko/zh hold only maps whose translation is current and whose title is translated).
   const mm = withMaps ? ['', '-ja', '-ko', '-zh'].map((sfx) => ['  <sitemap>', `    <loc>${ORIGIN}/sitemap-market-maps${sfx}.xml</loc>`, `    <lastmod>${today}</lastmod>`, '  </sitemap>'].join('\n')).join('\n') : '';
+  // Market reports: up to 32,000 pages per language do not fit in one answer (4.5 MB), so files of MR_PAGE pages.
+  const mr = LOCALES.flatMap((loc) => Array.from({ length: Math.ceil(marketReports / MR_PAGE) }, (_, i) => ['  <sitemap>', `    <loc>${xmlEscape(`${ORIGIN}/sitemap.xml?type=market-reports&locale=${loc}&page=${i + 1}`)}</loc>`, `    <lastmod>${today}</lastmod>`, '  </sitemap>'].join('\n'))).join('\n');
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
     entries,
     mm || null,
+    mr || null,
     '</sitemapindex>'
   ].filter(Boolean).join('\n');
+}
+
+// ── Market reports: only while marketreports.indexing_enabled is on. hreflang is in the head of each page.
+const MR_PAGE = 5000;
+async function marketReportCount() {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_KEY || !(await getConfig('marketreports.indexing_enabled'))) return 0;
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/living_reports?status=eq.published&report_type=eq.M&select=id&limit=1`, {
+    headers: { apikey: SUPABASE_SERVICE_KEY, Authorization: `Bearer ${SUPABASE_SERVICE_KEY}`, Prefer: 'count=exact' }
+  });
+  return parseInt((r.headers.get('content-range') || '').split('/')[1], 10) || 0;
+}
+async function buildMarketReports(locale, page) {
+  let rows = [];
+  if (await getConfig('marketreports.indexing_enabled')) {
+    const from = (page - 1) * MR_PAGE;
+    const parts = await Promise.all(Array.from({ length: MR_PAGE / 1000 }, (_, i) => sb(
+      `living_reports?status=eq.published&report_type=eq.M&select=slug,updated_at,report_translations(status)&report_translations.locale=eq.${locale}&order=id.asc&limit=1000&offset=${from + i * 1000}`)));
+    rows = parts.flatMap((p) => p.rows).filter((x) => x.report_translations?.[0]?.status === 'published');
+  }
+  const urls = rows.map((x) => urlEntry({ subPath: `reports/${x.slug}`, locale, lastmod: x.updated_at ? x.updated_at.slice(0, 10) : null, changefreq: 'monthly', priority: '0.6', noAlternates: true }));
+  return ['<?xml version="1.0" encoding="UTF-8"?>', '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">', ...urls, '</urlset>'].join('\n');
 }
 
 // Every row of a query (PostgREST answers at most 1,000 rows at a time): pages of 1,000, stable order by id.
@@ -170,7 +196,7 @@ async function buildLocale(locale) {
   //    the target locale is published. (We don't surface untranslated reports
   //    in a locale's sitemap — they don't have content to serve.)
   const reportQs =
-    'status=eq.published' + (await getConfig('marketreports.indexing_enabled') ? '' : `&${NOT_MARKET}`) +
+    `status=eq.published&${NOT_MARKET}` +   // market reports have their own files (buildMarketReports)
     `&select=slug,updated_at,report_translations!inner(locale,status,updated_at)` +
     `&report_translations.locale=eq.${locale}` +
     `&report_translations.status=eq.published`;
@@ -392,10 +418,15 @@ export default async function handler(req, res) {
       res.status(200).send(await buildMarketMaps(['ja', 'ko', 'zh'].includes(locale) ? locale : 'en'));
       return;
     }
+    if (url.searchParams.get('type') === 'market-reports') {
+      res.status(200).send(await buildMarketReports(SUPPORTED.has(locale) ? locale : 'en', Math.max(1, parseInt(url.searchParams.get('page'), 10) || 1)));
+      return;
+    }
     if (!locale) {
       let withMaps = false;
       try { withMaps = mapsOn() && !!(await getConfig('marketmaps.indexing_enabled')); } catch { /* index without it */ }
-      res.status(200).send(buildIndex(withMaps));
+      const marketReports = await marketReportCount().catch(() => 0);
+      res.status(200).send(buildIndex(withMaps, marketReports));
       return;
     }
     if (!SUPPORTED.has(locale)) {

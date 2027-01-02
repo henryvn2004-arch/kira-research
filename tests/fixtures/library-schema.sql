@@ -16,3 +16,4 @@ create table tax_countries (code text primary key, name text);
 create table tax_industries (id uuid primary key default gen_random_uuid(), name text, sector text);
 create table tax_competencies (key text primary key, stage text);
 create table topics (id uuid primary key default gen_random_uuid(), slug text, title text, year integer, country_code text, industry_id uuid, competency_key text, priority_score integer, status text, report_id uuid, signals jsonb);
+grant select on all tables in schema public to service_role;   -- as on Supabase

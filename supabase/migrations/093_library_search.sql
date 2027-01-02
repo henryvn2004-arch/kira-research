@@ -183,7 +183,8 @@ on conflict do nothing;
 insert into public.library_synonyms (scope, key, term)
 select 'word', a, b from (values ('centre','center'),('tyre','tire'),('tyres','tires'),('fibre','fiber'),('aluminium','aluminum'),('jewellery','jewelry'),('colour','color'),('mould','mold'),('moulds','molds'),('grey','gray'),
   ('auto','automotive'),('auto','car'),('medicine','drug'),('medicines','drugs'),('medicines','pharmaceuticals'),('pharma','pharmaceuticals'),('mobile','cellphone'),('fridge','refrigerator'),('fridges','refrigerators'),('sofa','couch'),('nappies','diapers'),
-  ('ev','electric vehicle'),('汽车零部件','汽配'),('汽车零部件','汽车配件'),('胶粘','不干胶'),('汽車零組件','汽配')) v(x, y),
+  ('ev','electric vehicle'),('tv','televisions'),('ups','uninterruptible'),('glasses','eyewear'),('spectacles','eyewear'),('yoghurt','yogurt'),('doughnut','donut'),('doughnuts','donuts'),('flavour','flavor'),('flavours','flavors'),('flavours','flavourings'),('vapour','vapor'),
+  ('knife','knives'),('shelf','shelves'),('leaf','leaves'),('scarf','scarves'),('汽车零部件','汽配'),('汽车零部件','汽车配件'),('胶粘','不干胶'),('汽車零組件','汽配')) v(x, y),
   lateral (values (x, y), (y, x)) z(a, b) on conflict do nothing;
 
 -- ── Writing the index ───────────────────────────────────────
@@ -251,18 +252,18 @@ end $$;
 -- Triggers. A draft costs one comparison and writes nothing.
 create or replace function public.library_index_trigger() returns trigger
 language plpgsql security definer set search_path = public, extensions, pg_temp as $$
-declare o jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) - 'preview' - 'full_content' - 'signals' end; n jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) - 'preview' - 'full_content' - 'signals' end; id uuid;
+declare o jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) - 'preview' - 'full_content' - 'signals' end; n jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) - 'preview' - 'full_content' - 'signals' end; rid uuid;
 begin
   if tg_table_name = 'living_reports' then
     if 'published' in (coalesce(o->>'status', ''), coalesce(n->>'status', '')) then perform library_index_put('report', coalesce(n->>'id', o->>'id')::uuid); end if;
   elsif tg_table_name = 'report_translations' then
-    id := coalesce(n->>'report_id', o->>'report_id')::uuid;
-    if exists (select 1 from living_reports l where l.id = library_index_trigger.id and l.status = 'published') then perform library_index_put('report', id); end if;
+    rid := coalesce(n->>'report_id', o->>'report_id')::uuid;
+    if exists (select 1 from living_reports l where l.id = rid and l.status = 'published') then perform library_index_put('report', rid); end if;
   elsif tg_table_name = 'expert_transcripts' then
     if 'published' in (coalesce(o->>'status', ''), coalesce(n->>'status', '')) then perform library_index_put('interview', coalesce(n->>'id', o->>'id')::uuid); end if;
   elsif tg_table_name = 'expert_transcript_translations' then
-    id := coalesce(n->>'transcript_id', o->>'transcript_id')::uuid;
-    if exists (select 1 from expert_transcripts e where e.id = library_index_trigger.id and e.status = 'published') then perform library_index_put('interview', id); end if;
+    rid := coalesce(n->>'transcript_id', o->>'transcript_id')::uuid;
+    if exists (select 1 from expert_transcripts e where e.id = rid and e.status = 'published') then perform library_index_put('interview', rid); end if;
   elsif tg_table_name = 'topics' then
     if 'queued' in (coalesce(o->>'status', ''), coalesce(n->>'status', '')) then perform library_index_put('soon', coalesce(n->>'id', o->>'id')::uuid); end if;
   end if;
@@ -282,7 +283,7 @@ create trigger library_index_sync after insert or delete or update of status, sl
 -- One Latin word as a query: the word, its stem and the words that mean the same.
 create or replace function public.library_word_query(w text) returns text
 language sql stable set search_path = public, extensions, pg_temp as $$
-  select string_agg(distinct q, '|') from (select quote_literal(w) q union select quote_literal(library_stem(w))
+  select string_agg(distinct q, '|') from (select quote_literal(w) q union select quote_literal(library_stem(w)) where length(library_stem(w)) > 2 and w <> 'glasses'   -- 'ups' is not 'up', glasses are not glass
     union select '(' || (select string_agg(quote_literal(library_stem(x)), '&') from regexp_split_to_table(key, ' ') x) || ')' from library_synonyms where scope = 'word' and term = w) z
 $$;
 
@@ -343,7 +344,7 @@ begin
         continue;
       end if;
     end if;
-    if w.run ~ '\d' or exists (select 1 from library_words where word = w.run or stem = alt) then p := library_word_query(w.run); kept := kept || w.run;
+    if w.run ~ '\d' or exists (select 1 from library_words where word = w.run or stem = alt) or exists (select 1 from library_synonyms where scope = 'word' and term = w.run) then p := library_word_query(w.run); kept := kept || w.run;
     elsif char_length(w.run) >= 3 and exists (select 1 from library_words where word like w.run || '%') then p := quote_literal(w.run) || ':*'; kept := kept || w.run;
     elsif char_length(w.run) >= 4 then
       select word into c from (select word, levenshtein(word, left(w.run, 60)) lv, similarity(word, w.run) sm from library_words where word % w.run or (left(word, 1) = left(w.run, 1) and char_length(word) between char_length(w.run) - 1 and char_length(w.run) + 1)) z
@@ -354,7 +355,7 @@ begin
   end loop;
   -- CJK: every part of what was typed, to offer the product whose whole name is in it
   parts := array(select distinct substr(k, i, n_) from unnest(kept) k, generate_series(1, least(char_length(k), 16)) i, generate_series(2, 8) n_ where k ~ '^[\u3040-\u9fff\uac00-\ud7af]' and i + n_ - 1 <= char_length(k));
-  same := array(select distinct x from unnest(array[library_same(n), library_same(array_to_string(kept, ' '))]) x where x <> '');
+  same := array(select distinct x from unnest(array[library_same(n), library_same(array_to_string(kept, ' '))] || array(select library_same(key) from library_synonyms where scope = 'word' and term = array_to_string(kept, ' '))) x where x <> '');
   return jsonb_build_object('must', to_jsonb(must), 'soft', to_jsonb(soft), 'countries', to_jsonb(countries), 'types', to_jsonb(types), 'same', to_jsonb(same), 'parts', to_jsonb(parts), 'fixed', fixed, 'rest', rest, 'n_country', cardinality(cw));
 end $$;
 
