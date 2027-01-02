@@ -479,7 +479,7 @@ test.describe('public APIs', () => {
     expect(s.items.every((i) => i.soon === true && i.slug && i.title)).toBe(true);
   });
 
-  test('library lists coming-soon topics under their own tab; the All tab shows a few of each kind', async ({ page, request }) => {
+  test('library lists coming-soon topics under their own content type; the All view shows a few of each kind', async ({ page, request }) => {
     const a = await (await request.get('/api/library-list?status=all&limit=1')).json();
     test.skip(!a.facets.totalSoon, 'no queued topics');
     await page.goto('/en/library?status=soon');
@@ -488,8 +488,9 @@ test.describe('public APIs', () => {
     await page.goto('/en/library');
     await expect(page.locator('.lrow:not(.soonrow)').first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator('.lib2-sec[data-kind="report"]')).toBeVisible();
-    await page.click('.lib2-tabs [data-tab="soon"]');
+    await page.locator('.lib2-side input[data-filter="tab"][value="soon"]').click();
     await expect(page).toHaveURL(/status=soon/);
+    await expect(page.locator('.lib2-active button')).toHaveText('Coming soon');
     await expect(page.locator('.lrow:not(.soonrow)')).toHaveCount(0);
   });
 
@@ -519,7 +520,7 @@ test.describe('public APIs', () => {
     await expect(page.locator('.lrow')).toHaveCount(3);
     return calls;
   }
-  test('library page: typing on, back and tabs reuse the answers it has', async ({ page }) => {
+  test('library page: typing on, back and the content type reuse the answers it has', async ({ page }) => {
     const calls = await fakeLibrary(page);
     const input = page.locator('#lib-search'), opt = page.locator('.r-suggest [role="option"]');
     await input.pressSequentially('cof', { delay: 20 });
@@ -528,7 +529,7 @@ test.describe('public APIs', () => {
     await expect(opt).toHaveCount(2);
     expect(calls.suggest).toBe(1);
     await page.keyboard.press('Escape');
-    await page.locator('.lib2-tabs [data-tab="report"]').click();
+    await page.locator('.lib2-side input[data-filter="tab"][value="report"]').click();
     await expect(page).toHaveURL(/product=report/);
     await expect.poll(() => calls.list).toBe(2);
     await page.goBack();
@@ -540,12 +541,15 @@ test.describe('public APIs', () => {
   test('library page: when the site asks to slow down the rows stay and the list comes by itself', async ({ page }) => {
     const calls = await fakeLibrary(page);
     calls.block = 1;
-    await page.locator('.lib2-tabs [data-tab="report"]').click();
+    await page.locator('.lib2-side input[data-filter="tab"][value="report"]').click();
     await expect(page.locator('.lib2-wait')).toHaveText('One moment, loading more results.');
     await expect(page.locator('.lrow')).toHaveCount(3);
     await expect(page.locator('.lib2-wait')).toBeHidden({ timeout: 5000 });
     expect(calls.list).toBe(3);
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);   // a tab does not move the page
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);   // choosing a content type does not move the page
+    await page.locator('.lib2-side input[data-filter="tab"][value="report"]').click();   // unticking it is "All" again
+    await expect(page).not.toHaveURL(/product=/);
+    await expect(page.locator('.lib2-active button')).toHaveCount(0);
   });
 
   test('/api/library-list: word order does not matter and a typing mistake is corrected', async ({ request }) => {

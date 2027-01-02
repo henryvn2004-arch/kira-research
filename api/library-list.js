@@ -13,7 +13,7 @@
 //       &analysis=market_assessment (optional; report type: one of the five market report types or a tax_competencies.key)
 //       &price=u20|20-39|40-59|60   (optional; price band in USD)
 //       &size=u50|50-99|100-499|500 (optional; companies in the Excel file, market reports only)
-//       &year=2026 &stage=XPL|ENT|XPN &type=D|S   (optional)
+//       &year=2026 (of publication) &stage=XPL|ENT|XPN &type=D|S   (optional)
 //       &product=report|market|interview|any      (optional; "any" = industry reports + market reports)
 //       &with=interviews            (optional; the library page: without `product` the list then holds industry reports, market
 //                                    reports and interviews. Without it the list is the industry reports only: home, insights)
@@ -27,7 +27,7 @@
 // OTHER filters applied. nearest = close items when fewer than 4 match; fixed = { typed: used } for corrected words.
 // ============================================================
 
-import { kindOf } from './_lib/report-kind.js';
+import { kindOf, publishedYear } from './_lib/report-kind.js';
 import { coverUrls } from './_lib/cover.js';
 import { cardText } from './_lib/lede.js';
 import { SECTORS, sectorOf } from './_lib/sectors.js';
@@ -59,7 +59,7 @@ function toItem(r, locale) {
     kind: r.kind, score: r.score || undefined,
     code: r.code || null, slug: r.slug, country: r.country || null, industry: r.industry || null, industryLabel: label,
     sector: r.kind === 'soon' ? r.sector || null : sectorOf(r.industry_code),
-    year: r.year || (r.kind === 'interview' && r.published_at ? Number(r.published_at.slice(0, 4)) : null),
+    year: r.kind === 'soon' ? null : publishedYear(r),
     pages: r.pages || null, price: r.price ?? null, companies: r.kind === 'market' ? r.companies ?? null : undefined,
     stage: r.stage || null, analysis: r.rtype || null,
     type: r.kind === 'soon' ? 'D' : r.kind === 'interview' ? null : kindOf(r.pages, r.report_type),

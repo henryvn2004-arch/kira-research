@@ -1,13 +1,14 @@
 // Library list page (all locales). Needs /js/research-i18n.js first.
 // Search, filters, counts and pages come from one call, /api/library-list (database function library_search()).
-// Tabs: "All" shows the best few of each kind (industry reports, market reports, interviews, coming soon); every other tab is a
-// full paged list of one kind. Filters and the search keep their value between tabs, and everything is in the address.
+// Content type (first filter): none chosen = "All", the best few of each kind (industry reports, market reports, interviews, coming
+// soon); a chosen one is a full paged list of that kind. Filters and the search keep their value, and everything is in the address.
 (function () {
   const R = window.kiraR, t = R.t, esc = R.esc, ic = R.icon, locale = R.locale;
-  const PAGE = 20, TOP = 6, TOP_OF = { interview: 3, soon: 3 };   // rows a page; rows per kind in the "All" tab
+  const PAGE = 20, TOP = 6, TOP_OF = { interview: 3, soon: 3 };   // rows a page; rows per kind in the "All" view
   const TABS = ['report', 'market', 'interview', 'soon'];
-  const GROUPS = ['analysis', 'country', 'sector', 'size', 'price', 'year'];   // sidebar groups
-  const FILTERS = ['industry', ...GROUPS];                                     // + product / brand, set by the suggestion box and by links
+  const FILTERS = ['industry', 'analysis', 'country', 'sector', 'size', 'price', 'year'];   // industry = product / brand, set by the suggestion box and by links
+  const GROUPS = ['tab', ...FILTERS.slice(1)];   // sidebar groups; tab = the content type, in the address as ?product= or ?status=soon
+  const CHOSEN = ['tab', ...FILTERS];            // what shows as a removable tag and what "Clear all" empties
   const SECTOR_KEYS = ['food', 'consumer', 'finance', 'tech', 'health', 'property', 'auto', 'logistics', 'energy', 'industrial', 'travel', 'services'];
   const BANDS = { price: ['u20', '20-39', '40-59', '60'], size: ['u50', '50-99', '100-499', '500'] };
   const SORTS = { match: 'sortMatch', recent: 'sortLatest', oldest: 'sortOldest', 'price-asc': 'sortPriceAsc', 'price-desc': 'sortPriceDesc' };
@@ -26,7 +27,7 @@
   let facets = null, lastTotal = 0;
   const SKELETON = '<div class="sk-row" aria-hidden="true"></div>'.repeat(6);   // placeholders until the first list arrives
 
-  // ── State and address ── (?product=report|market|interview or ?status=soon is the tab)
+  // ── State and address ── (?product=report|market|interview or ?status=soon is the content type, state.tab)
   function ok(group, v) {
     if (group === 'sector') return SECTOR_KEYS.includes(v);
     return BANDS[group] ? BANDS[group].includes(v) : VALID[group].test(v);
@@ -51,17 +52,19 @@
   const hrefOf = change => { const q = paramsOf(Object.assign({}, state, { page: 1 }, change)); return location.pathname + (q ? '?' + q : ''); };
   function go(change) { Object.assign(state, { page: 1 }, change); history.pushState(null, '', hrefOf({ page: state.page })); return load(); }
   function setFilter(group, value) {
+    if (group === 'tab') return go({ tab: state.tab === value || !TABS.includes(value) ? '' : value, size: value === 'market' && !state.tab ? state.size : '' });
     if (FILTERS.includes(group)) go({ [group]: state[group] === value || !ok(group, value) ? '' : value });
   }
   function clearAll() {
     if (searchEl) searchEl.value = '';
-    go(Object.fromEntries(FILTERS.concat('q', 'sort').map(k => [k, ''])));
+    go(Object.fromEntries(CHOSEN.concat('q', 'sort').map(k => [k, ''])));
   }
-  const anyFilter = () => FILTERS.concat('q').some(k => state[k]);
+  const anyFilter = () => CHOSEN.concat('q').some(k => state[k]);
   readUrl();
 
   // ── Facets ──
   function labelFor(group, value) {
+    if (group === 'tab') return t('tab_' + value);
     if (group === 'analysis') return R.analysis(value);
     if (group === 'country') return R.country(value);
     if (group === 'industry') return (facets && facets.industryLabels && facets.industryLabels[value]) || R.sector(value);
@@ -70,8 +73,11 @@
     return String(value);
   }
   const FACET = { analysis: 'analyses', country: 'countries', sector: 'sectors', size: 'sizes', price: 'prices', year: 'years' };
+  const kindCounts = () => Object.assign({}, facets && facets.products, { soon: facets && facets.totalSoon });
+  const seen = new Set();   // kinds that had at least one item since the page was opened: they stay in the list when a filter empties them
   function options(group) {
     if (!facets) return [];   // no counts yet: show no options rather than zeros
+    if (group === 'tab') { const n = kindCounts(); return TABS.filter(k => n[k] || seen.has(k) || state.tab === k).map(k => ({ value: k, n: n[k] || 0, label: labelFor('tab', k) })); }
     const f = facets[FACET[group]] || {};
     let list = BANDS[group] ? BANDS[group].filter(k => f[k]).map(k => [k, f[k]]) : Object.entries(f);
     if (group === 'year') list.sort((a, b) => b[0].localeCompare(a[0]));
@@ -80,7 +86,7 @@
     if (state[group] && !list.some(o => o.value === state[group])) list.unshift({ value: state[group], n: 0, label: labelFor(group, state[group]) });
     return list;
   }
-  const GROUP_LABEL = { analysis: 'type', country: 'market', sector: 'sector', size: 'size', price: 'price', year: 'year' };
+  const GROUP_LABEL = { tab: 'productType', analysis: 'analysis', country: 'market', sector: 'sector', size: 'size', price: 'price', year: 'year' };
   function groupHtml(group, where) {
     const all = options(group);
     if (!all.length) return '';
@@ -113,7 +119,6 @@
         '<div class="lib2-filters" data-where="side"></div>' +
       '</aside>' +
       '<section class="lib2-main" aria-live="polite">' +
-        '<nav class="lib2-tabs" aria-label="' + esc(t('productType')) + '"></nav>' +
         '<div class="lib2-mobilebar">' +
           '<button type="button" class="r-btn r-btn-outline" data-open="filters">' + ic('filter') + esc(t('filters')) + '<span class="fcount"></span></button>' +
           '<button type="button" class="r-btn r-btn-outline" data-open="sort">' + esc(t('sort')) + ic('down') + '</button>' +
@@ -148,6 +153,7 @@
   const rowsEl = $('.lib2-rows'), pagerEl = $('.pager');
 
   function renderFilters() {
+    Object.entries(kindCounts()).forEach(([k, n]) => { if (n) seen.add(k); });
     app.querySelectorAll('.lib2-filters').forEach(box => {
       const active = document.activeElement && box.contains(document.activeElement) && document.activeElement.dataset.find;
       box.innerHTML = filtersHtml(box.dataset.where);
@@ -158,22 +164,16 @@
     });
     const on = anyFilter();
     app.querySelectorAll('[data-clear]').forEach(b => { b.hidden = !on; });
-    const nSel = FILTERS.filter(g => state[g]).length;
+    const nSel = CHOSEN.filter(g => state[g]).length;
     $('.fcount').textContent = nSel ? ' (' + nSel + ')' : '';
-    $('.lib2-active').innerHTML = FILTERS.filter(g => state[g]).map(g =>
+    $('.lib2-active').innerHTML = CHOSEN.filter(g => state[g]).map(g =>
       '<button type="button" data-filter="' + g + '" value="' + esc(state[g]) + '">' + esc(labelFor(g, state[g])) + ic('x') + '</button>').join('');
-    // Tabs with their counts under the current search and filters; a kind the library does not hold yet has no tab.
-    const p = (facets && facets.products) || {}, n = { report: p.report, market: p.market, interview: p.interview, soon: facets && facets.totalSoon };
-    TABS.forEach(k => { if (n[k]) seen.add(k); });
-    const tab = (k, c) => '<a href="' + esc(hrefOf({ tab: k, size: '' })) + '" data-tab="' + k + '"' + (state.tab === k ? ' aria-current="page"' : '') + '>' + esc(t('tab_' + (k || 'all'))) + (c == null ? '' : '<span>' + num(c) + '</span>') + '</a>';
-    $('.lib2-tabs').innerHTML = tab('') + TABS.filter(k => seen.has(k) || state.tab === k).map(k => tab(k, n[k] || 0)).join('');
-    // Sorting applies to a full list; the "All" tab has its own order.
+    // Sorting applies to a full list; the "All" view has its own order.
     const sorts = Object.keys(SORTS).filter(k => (k !== 'match' || state.q) && (k !== 'oldest' || state.tab !== 'soon')), cur = state.sort || (state.q ? 'match' : 'recent');
     app.classList.toggle('lib2-all', !state.tab);
     $('[data-sort]').innerHTML = sorts.map(k => '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + esc(t(SORTS[k])) + '</option>').join('');
     $('[data-sortopts]').innerHTML = sorts.map(k => '<label class="sortopt"><input type="radio" name="msort" value="' + k + '"' + (k === cur ? ' checked' : '') + '>' + esc(t(SORTS[k])) + '</label>').join('');
   }
-  const seen = new Set();   // kinds that had at least one item since the page was opened: their tab stays when a filter empties them
 
   function coverHtml(it, isNew) {
     const c = it.cover;
@@ -240,12 +240,12 @@
     '</a>';
   }
   const anyRow = it => (it.soon ? soonRowHtml(it) : it.interview ? interviewRowHtml(it) : rowHtml(it));
-  // The "All" tab: the best few of each kind under a heading with the way to the full list. A search puts the kind holding the exact product first.
+  // The "All" view: the best few of each kind under a heading with the way to the full list. A search puts the kind holding the exact product first.
   function sectionsHtml(items) {
     const of = {};
     items.forEach(it => (of[it.kind] = of[it.kind] || []).push(it));
     const rank = k => (state.q ? -Math.floor(((of[k][0] || {}).score || 0) / 200) : 0);
-    const n = Object.assign({}, facets.products, { soon: facets.totalSoon });
+    const n = kindCounts();
     return TABS.filter(k => of[k]).sort((a, b) => rank(a) - rank(b)).map(k =>
       '<section class="lib2-sec" data-kind="' + k + '"><div class="lib2-sec-head"><h2>' + esc(t('tab_' + k)) + '</h2>' +
         '<a class="r-link" href="' + esc(hrefOf({ tab: k })) + '" data-tab="' + k + '">' + esc(count('seeAll', n[k])) + ic('arrow') + '</a></div>' +
@@ -303,7 +303,7 @@
     if (html) rowsEl.insertAdjacentHTML('beforeend', html);
   }
 
-  // Answers are kept in memory: back, forward and switching tabs do not call again. The site allows a limited number of calls a
+  // Answers are kept in memory: back, forward and switching the content type do not call again. The site allows a limited number of calls a
   // minute per visitor; when that is used up (429) nothing is asked until `pausedUntil`, and the list then tries again by itself.
   const KEEP = 40, KEEP_MS = 600000, WAITS = [20, 45];   // answers kept, for how long; seconds to wait when the server does not say (together longer than the 60 s window of the limit)
   const lists = new Map();
@@ -384,9 +384,8 @@
     if (a) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;   // let "open in new tab" work
       e.preventDefault();
-      const inTabs = a.closest('.lib2-tabs');   // asked now: go() draws the tabs again and `a` is then outside the page
       if (a.dataset.tab != null) go({ tab: a.dataset.tab, size: a.dataset.tab === 'market' ? state.size : '' }); else go({ page: parseInt(a.dataset.page, 10) || 1 });
-      if (!inTabs) app.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      app.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
     const b = e.target.closest('button, [data-close]');
@@ -446,7 +445,7 @@
     clearTimeout(timer); asked++; closeBox();
     searchEl.value = '';
     // From an unfiltered "All" view, so that the list has as many results as the suggestion said.
-    go(Object.assign(Object.fromEntries(FILTERS.concat('q', 'tab').map(k => [k, ''])), o.t === 'country' ? { country: o.key } : { industry: o.key, country: o.country || '' }));
+    go(Object.assign(Object.fromEntries(CHOSEN.concat('q').map(k => [k, ''])), o.t === 'country' ? { country: o.key } : { industry: o.key, country: o.country || '' }));
   }
   function mark(i) {
     at = i;

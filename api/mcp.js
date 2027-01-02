@@ -26,7 +26,7 @@ export const TOOLS = [
   {
     name: 'search_reports',
     title: 'Search research reports',
-    description: 'Find published KIRA reports by text, country or industry. Returns title, market, year, price, a short excerpt and the report URL.',
+    description: 'Find published KIRA reports by text, country or industry. Returns title, market, publication year, price, a short excerpt and the report URL.',
     inputSchema: { type: 'object', properties: {
       query:    { type: 'string', description: 'Words to look for, e.g. "coffee chain" or a report code prefix like "VN-FSV".' },
       country:  { type: 'string', description: 'Country in lowercase English, e.g. "vietnam", "japan".' },
