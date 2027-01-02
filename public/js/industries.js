@@ -2,7 +2,7 @@
 (function () {
   const grid = document.getElementById('sector-grid');
   if (!grid) return;
-  fetch('/api/library-list?limit=1&locale=' + grid.dataset.locale)
+  fetch('/api/library-list?limit=1&product=any&status=published&locale=' + grid.dataset.locale)
     .then(r => (r.ok ? r.json() : Promise.reject(new Error('list ' + r.status))))
     .then(d => {
       const counts = (d.facets && d.facets.sectors) || {};

@@ -127,11 +127,18 @@ test('previewMeta: keeps the printed folio of each page, cover and closing witho
   assert.deepEqual(meta.pages.map(p => p.n ?? null), [null, 1, 2, null]);
 });
 
-test('dropCoverArt empties the cover pictures of a curated preview only', async () => {
+test('dropCoverArt hides the big cover picture and gives the logo a real file', async () => {
   const { dropCoverArt } = await import('../api/_lib/preview-pages.js');
-  const body = '<div class="page cover3" data-src-page="0" data-kira-role="cover"><img src="data:image/jpeg;base64,AAAA"></div>' +
-    '<div class="page" data-src-page="3" data-kira-role="free"><img src="data:image/png;base64,BBBB"></div>';
-  const out = dropCoverArt('<script id="kira-preview-meta">{}</script>' + body);
-  assert.ok(!out.includes('AAAA') && out.includes('BBBB'));
-  assert.equal(dropCoverArt(body), body);
+  const meta = '<script id="kira-preview-meta">{}</script>';
+  const free = '<div class="page" data-src-page="3" data-kira-role="free"><img src="data:image/png;base64,BBBB"></div>';
+  // cover2 (L1), cover3, the navy cover3 (cv-L5) and a market report's cover, which has no alt text and carries a flag.
+  for (const [cls, logo, alt] of [['cover2 cv-L1 ', '/logo.png', 'KIRA Research'], ['cover3 cv-L4', '/logo.png', 'KIRA Research'], ['cover3 cv-L5', '/logo-white.png', '']]) {
+    const body = `<div class="page ${cls}" data-src-page="0" data-kira-role="cover"><img class="cv-art" src="data:image/jpeg;base64,AAAA" alt="">` +
+      `<img class="cv-logo" src="data:image/png;base64,LOGO" alt="${alt}"><img src="data:image/png;base64,FLAG" alt="" style="width:140px"></div>` + free;
+    const out = dropCoverArt(meta + body);
+    assert.ok(out.includes('<img class="cv-art" src="data:," style="display:none" alt="">'), cls);
+    assert.ok(out.includes(`<img class="cv-logo" src="${logo}" alt="${alt}">`), cls);
+    assert.ok(out.includes('FLAG') && out.includes('BBBB') && !out.includes('AAAA') && !out.includes('LOGO'), cls);
+    assert.equal(dropCoverArt(body), body);
+  }
 });

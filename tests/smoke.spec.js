@@ -1430,13 +1430,13 @@ test('menu filter links show only what the library has today', async ({ page }) 
   const facets = { products: { report: 3, market: 2, interview: 0 }, totalSoon: 0, analyses: { route_to_market: 1 }, sectors: { food: 3 }, countries: { vietnam: 3 } };
   await page.route('**/api/library-list?*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], total: 0, facets }) }));
   await page.goto('/en/about');
-  const dataset = page.locator('.nav-wrap a[href="/en/library?product=dataset"]');
+  const dataset = page.locator('.nav-wrap a[href="/en/library?product=dataset&status=published"]');
   await expect(dataset).toBeHidden();
   await page.locator('[aria-controls="kh-panel-reports"]').click();
   await expect(dataset).toHaveText('Datasets2');
-  await expect(page.locator('.nav-wrap a[href="/en/library?analysis=route_to_market"]')).toBeVisible();
-  await expect(page.locator('.nav-wrap a[href="/en/library?product=interview"]')).toBeHidden();
-  await expect(page.locator('.kira-footer a[href="/en/library?product=dataset"]')).toHaveText('Datasets');
+  await expect(page.locator('.nav-wrap a[href="/en/library?product=report&analysis=route_to_market&status=published"]')).toBeVisible();
+  await expect(page.locator('.nav-wrap a[href="/en/library?product=interview&status=published"]')).toBeHidden();
+  await expect(page.locator('.kira-footer a[href="/en/library?product=dataset&status=published"]')).toHaveText('Datasets');
 });
 
 // Every link the header and footer print must answer 200, in each language.

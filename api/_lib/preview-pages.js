@@ -238,9 +238,9 @@ export function enforcePreview(html) {
 }
 
 /**
- * The viewer never shows the cover of a curated preview, yet its picture is most of the file (about 75%).
- * Swap the pictures inside the cover page for an empty image. Files without the page list keep their cover: there the
- * viewer still shows it as page 1.
+ * The big cover picture is most of a preview file (about 75%). In the cover page of a curated preview, hide that picture
+ * and load the logo from the site's own file (white on the navy layout cv-L5), so neither shows as a broken image.
+ * Other pictures (the flag of a market report) are small and stay. Files without the page list are left alone.
  */
 export function dropCoverArt(html) {
   if (!html.includes('id="kira-preview-meta"')) return html;
@@ -248,5 +248,11 @@ export function dropCoverArt(html) {
   if (from < 0) return html;
   const next = html.slice(from + 1).search(/<[a-z]+ class="page[^>]*data-src-page=/);
   const to = next < 0 ? html.length : from + 1 + next;
-  return html.slice(0, from) + html.slice(from, to).replace(/data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/g, 'data:,') + html.slice(to);
+  const logo = /^[^>]*\bcv-L5\b/.test(html.slice(from, to)) ? '/logo-white.png' : '/logo.png';
+  const cover = html.slice(from, to).replace(/<img\b[^>]*>/g, (img) => {
+    if (/class="cv-art"/.test(img)) return img.replace(/\ssrc="[^"]*"/, ' src="data:," style="display:none"');
+    if (/class="cv-logo"/.test(img)) return img.replace(/\ssrc="[^"]*"/, ` src="${logo}"`);
+    return img;
+  });
+  return html.slice(0, from) + cover + html.slice(to);
 }

@@ -95,6 +95,9 @@
   const tx = (key, en, tag = 'span', cls = '') => `<${tag}${cls ? ` class="${cls}"` : ''} data-i18n="${key}">${en}</${tag}>`;
   const link = (href, key, en, attrs = '') => `<a href="${href}" data-i18n="${key}"${attrs}>${en}</a>`;
   const libHref = query => localPath('/library?' + query);
+  // A link with a number opens exactly what was counted: published reports ("Available now"), not coming soon or transcripts.
+  const countHref = query => libHref(query + '&status=published');
+  const reportHref = query => countHref('product=report&' + query);
   // Economic statistics and market facts have no Traditional Chinese edition (vercel.json sends /tw/ to /en/).
   const dataPath = p => HOST_PREFIX + '/' + (locale === 'tw' ? 'en' : locale) + p;
 
@@ -109,12 +112,12 @@
     {
       id: 'reports', en: 'Reports', pages: ['library', 'reports', 'experts'],
       html: col('nav.byTopic', 'By topic', [[TOPICS, false], [NEW_TOPICS, true]].flatMap(([list, later]) =>
-          Object.entries(list).map(([k, v]) => filterLink(libHref('analysis=' + k), 'nav.topic.' + k, v, 'analyses.' + k, later)))
-          .concat(filterLink(libHref('analysis=ai_impact'), 'nav.topic.ai_impact', 'AI impact', 'analyses.ai_impact'))) +
+          Object.entries(list).map(([k, v]) => filterLink(reportHref('analysis=' + k), 'nav.topic.' + k, v, 'analyses.' + k, later)))
+          .concat(filterLink(reportHref('analysis=ai_impact'), 'nav.topic.ai_impact', 'AI impact', 'analyses.ai_impact'))) +
         col('nav.byProduct', 'By product type', [
-          filterLink(libHref('product=report'), 'nav.industryReports', 'Industry reports', 'products.report'),
-          filterLink(libHref('product=dataset'), 'nav.datasets', 'Datasets', 'products.market', true),
-          filterLink(libHref('product=interview'), 'nav.transcripts', 'Interview transcripts', 'products.interview'),
+          filterLink(countHref('product=report'), 'nav.industryReports', 'Industry reports', 'products.report'),
+          filterLink(countHref('product=dataset'), 'nav.datasets', 'Datasets', 'products.market', true),
+          filterLink(countHref('product=interview'), 'nav.transcripts', 'Interview transcripts', 'products.interview'),
           filterLink(libHref('status=soon'), 'nav.comingSoon', 'Coming soon', 'totalSoon')
         ]) +
         card('nav.libraryHead', 'Report library', 'nav.libraryBody', 'Executive summaries are free to read. Each report is sold on its own.',
@@ -122,13 +125,13 @@
     },
     {
       id: 'industries', en: 'Industries', pages: ['industries'],
-      html: col('nav.sectors', 'Sectors', Object.entries(SECTORS).map(([k, v]) => filterLink(libHref('sector=' + k), 'nav.sector.' + k, v, 'sectors.' + k)), 'kh-col-wide') +
+      html: col('nav.sectors', 'Sectors', Object.entries(SECTORS).map(([k, v]) => filterLink(reportHref('sector=' + k), 'nav.sector.' + k, v, 'sectors.' + k)), 'kh-col-wide') +
         card('nav.industriesHead', 'Industry overview', 'nav.industriesBody', 'What is published today in each sector, and what is in preparation.',
           link(localPath('/industries'), 'nav.allIndustries', 'All industries', ' class="kh-card-btn"'))
     },
     {
       id: 'markets', en: 'Markets', pages: ['markets', 'data'],
-      html: REGIONS.map(([key, en, list]) => col('nav.' + key, en, Object.entries(list).map(([k, v]) => filterLink(libHref('country=' + encodeURIComponent(k)), 'nav.country.' + k.replace(' ', '_'), v, 'countries.' + k)), key === 'sea' ? 'kh-col-split' : '')).join('') +
+      html: REGIONS.map(([key, en, list]) => col('nav.' + key, en, Object.entries(list).map(([k, v]) => filterLink(reportHref('country=' + encodeURIComponent(k)), 'nav.country.' + k.replace(' ', '_'), v, 'countries.' + k)), key === 'sea' ? 'kh-col-split' : '')).join('') +
         card('nav.marketHead', 'Market background', 'nav.marketBody', 'Facts by industry and national statistics for each market.',
           link(dataPath('/data/'), 'nav.statistics', 'Economic statistics', ' class="kh-card-btn"'),
           link(dataPath('/markets'), 'nav.marketFacts', 'Market facts', ' class="kh-card-link"'))
@@ -212,7 +215,7 @@
     <div class="footer-grid">
       ${fcol('footer.offerCol', 'What we offer', [
         link(localPath('/library'), 'footer.reportLibrary', 'Report library'),
-        filterLink(libHref('product=dataset'), 'footer.datasets', 'Datasets', 'products.market', true),
+        filterLink(countHref('product=dataset'), 'footer.datasets', 'Datasets', 'products.market', true),
         link(localPath('/experts/'), 'footer.transcripts', 'Interview transcripts'),
         link(libHref('status=soon'), 'footer.comingSoon', 'Reports in preparation'),
         link(localPath('/pricing'), 'footer.pricing', 'Pricing')
