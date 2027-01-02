@@ -112,6 +112,9 @@
     return '<section class="tv-sec" id="s' + (i + 1) + '"><h3><span class="no">' + String(i + 1).padStart(2, '0') + '</span>' + esc(s.title) + '</h3>' + turns + '</section>';
   }).join('');
 
+  // Only while transcripts are free (the API sends it then): reports of the same country and sector.
+  const related = data.related ? '<p class="tv-related"><a href="' + esc(data.related.href) + '">' + esc(data.related.label) + '</a></p>' : '';
+
   const toc = (full ? sections.map((s) => ({ title: s.title, locked: false })) : data.toc).map((t, i) =>
     '<li><a href="#' + (t.locked && !data.sections[i] ? 'tv-locked' : 's' + (i + 1)) + '"' + (t.locked ? ' class="locked"' : '') + '><span>' + esc(t.title) + '</span>' +
     (t.locked ? '<span class="lk">' + ic('lock') + '</span>' : '') + '</a></li>').join('');
@@ -166,7 +169,7 @@
       '<aside class="tv-side">' +
         '<div class="tv-card"><h4>Expert profile</h4><div class="tv-role">' + esc(data.expert_role) + '</div>' +
           '<div class="tv-etype">' + esc(data.expert_type) + ' · profile drawn from KIRA field interviews</div><p class="tv-profile">' + esc(data.expert_profile) + '</p></div>' +
-        '<div class="tv-card"><h4>Contents</h4><ol class="tv-toc">' + toc + '</ol></div>' +
+        '<div class="tv-card"><h4>Contents</h4><ol class="tv-toc">' + toc + '</ol></div>' + related +
         '<div class="tv-card"><h4>How to read the markers</h4><div class="tv-legend">' +
           '<div><span class="tv-chip static src">1</span><span>Public source, 2024–2026. Every number comes from one of these (' + data.sourceCounts.public + ' in this transcript).</span></div>' +
           '<div><span class="tv-chip static fw">2</span><span>How the trade works, as practitioners described it in KIRA\'s interviews (' + data.sourceCounts.field + ').</span></div>' +
@@ -182,7 +185,7 @@
           '<div class="tv-note"><b>' + esc(data.format) + '.</b> ' + esc(data.basis) + '</div>' +
         '</div>' +
         '<div class="tv-block"><h2>Summary</h2><ul class="tv-summary">' + data.summary.map((s) => '<li>' + chips(s) + '</li>').join('') + '</ul></div>' +
-        '<div class="tv-block"><h2>Transcript</h2>' + secHtml + '</div>' +
+        '<div class="tv-block"><h2>Transcript</h2>' + secHtml + related + '</div>' +
         lockedHtml +
         '<div class="tv-block"><h2>Sources and basis</h2><ol class="tv-refs">' + refs + '</ol>' +
           (hidden > 0 ? '<p class="tv-refs-more">' + hidden + ' more sources are cited in the full transcript.</p>' : '') + '</div>' +

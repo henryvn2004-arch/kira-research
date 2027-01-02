@@ -23,7 +23,7 @@ import { fixEyebrow } from './_lib/eyebrow.js';
 import { countryLabel, sectorLabel } from './_lib/geo-i18n.js';
 import { industryLabel, industryTextLabel } from './_lib/industry-i18n.js';
 import { keyQuestionsHtml, keyPointsHtml, reportCompaniesHtml, transcriptCompaniesHtml } from './_lib/geo-slots.js';
-import { loadTranscript, splitFree, sourcesFor, sb as sbT } from './_lib/transcripts.js';
+import { loadTranscript, splitFree, sourcesFor, relatedReports, RELATED_LABEL, sb as sbT } from './_lib/transcripts.js';
 import { getConfig } from './_lib/config.js';
 import { transcriptPriceOf } from './_lib/pricing.js';
 import {
@@ -131,6 +131,9 @@ async function renderTranscript(req, res, loc, slug) {
           '<label class="sr-only" for="tv-wl-email">Email</label><input type="email" id="tv-wl-email" name="email" placeholder="you@company.com" autocomplete="email" required>' +
           '<button class="r-btn r-btn-primary" type="submit">Tell me</button><p class="tv-wl-msg" role="status"></p></form>') +
     '</div></div>';
+  const pageLoc = LOCALES.includes(loc) ? loc : served;
+  const relatedHref = await relatedReports(base, pageLoc);
+  const relatedHtml = relatedHref ? `<p class="tv-related"><a href="${esc(relatedHref)}">${RELATED_LABEL[pageLoc]}</a></p>` : '';
   const refs = order.filter((t) => sources[t]).map((t) => {
     const s = sources[t];
     const link = s.url ? ` · <a href="${esc(s.url)}" target="_blank" rel="noopener">link</a>` : '';
@@ -141,14 +144,14 @@ async function renderTranscript(req, res, loc, slug) {
     '<!--SSR--><div class="tv-wrap">' +
       '<aside class="tv-side">' +
         `<div class="tv-card"><h4>Expert profile</h4><div class="tv-role">${esc(tr.expert_role)}</div><div class="tv-etype">${esc(tr.expert_type)} · profile drawn from KIRA field interviews</div><p class="tv-profile">${esc(tr.expert_profile)}</p></div>` +
-        `<div class="tv-card"><h4>Contents</h4><ol class="tv-toc">${tocHtml}</ol></div>` +
+        `<div class="tv-card"><h4>Contents</h4><ol class="tv-toc">${tocHtml}</ol></div>` + relatedHtml +
       '</aside><div>' +
         `<div class="tv-head"><div class="tv-kicker">${esc(base.interview_type)} · Expert interview</div><h1>${esc(tr.title)}</h1>` +
           `<dl class="tv-meta"><div><dt>Format</dt><dd>${esc(base.format)}</dd></div><div><dt>As of</dt><dd>${esc(tr.as_of)}</dd></div><div><dt>Market</dt><dd>${esc(base.market)}</dd></div><div><dt>Industry</dt><dd>${esc(industryTextLabel(base.industry, served) || base.industry)}</dd></div><div><dt>Length</dt><dd>${esc(tr.length_label || '')}</dd></div></dl>` +
           ((tr.companies || []).length ? `<div class="tv-tags"><span class="tv-tags-label">Sources cited:</span>${tr.companies.map((c) => `<span class="tv-tag">${esc(c)}</span>`).join('')}</div>` : '') +
           `<div class="tv-note"><b>${esc(base.format)}.</b> ${esc(tr.basis)}</div></div>` +
         `<div class="tv-block"><h2>Summary</h2><ul class="tv-summary">${(tr.summary || []).map((s) => `<li>${chips(s)}</li>`).join('')}</ul></div>` +
-        `<div class="tv-block"><h2>Transcript</h2>${secHtml}</div>` + lockBox +
+        `<div class="tv-block"><h2>Transcript</h2>${secHtml}${relatedHtml}</div>` + lockBox +
         `<div class="tv-block"><h2>Sources and basis</h2><ol class="tv-refs">${refs}</ol></div>` +
       '</div></div><!--/SSR-->';
 
@@ -171,7 +174,7 @@ async function renderTranscript(req, res, loc, slug) {
       datePublished: base.published_at || undefined, inLanguage: served === 'zh' ? 'zh-Hans' : served === 'tw' ? 'zh-Hant' : served,
       author: { '@type': 'Organization', name: 'Kira Research', url: BASE + '/' },
       publisher: { '@type': 'Organization', name: 'Kira Research', url: BASE + '/', logo: { '@type': 'ImageObject', url: BASE + '/logo.png' } },
-      mainEntityOfPage: url, about: [base.market, base.industry].filter(Boolean),
+      mainEntityOfPage: url, about: [base.market, base.industry].filter(Boolean), isAccessibleForFree: !lockedTurns,
     } },
     { id: 'ld-breadcrumb', data: crumbJson([
       { name: 'KIRA RESEARCH', item: `${BASE}/${served}/` },

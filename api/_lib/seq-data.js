@@ -2,6 +2,7 @@
 // KIRA RESEARCH — api/_lib/seq-data.js
 // Reads and writes the sequence job needs (Supabase REST, service key). The rules are in sequences.js (pure).
 // ============================================================
+import { getConfig } from './config.js';
 import { NOT_MARKET } from './report-kind.js';
 import { pagedAll } from './paged.js';
 
@@ -61,6 +62,7 @@ export async function paidOrderIds(ids) {
 
 // Titles/prices of what we sell. Reports and transcripts come whole (a few hundred rows); lists are read per country.
 export async function loadCatalog() {
+  const trFree = await getConfig('transcripts.public_full');
   const [reports, rtr, transcripts, ttr] = await Promise.all([
     sb(`living_reports?status=eq.published&${NOT_MARKET}&select=id,slug,country,industry,price,pages,exhibits,published_at&limit=2000`),
     pagedAll(sb, 'report_translations?status=eq.published&select=id,report_id,locale,title').catch(() => []),
@@ -72,7 +74,7 @@ export async function loadCatalog() {
   for (const t of ttr) titles.set(`t:${t.transcript_id}:${t.locale}`, t.title);
   const items = [
     ...reports.map((r) => ({ kind: 'report', id: r.id, slug: r.slug, country: r.country, industry: r.industry, price: r.price, pages: r.pages, exhibits: r.exhibits, published_at: r.published_at })),
-    ...transcripts.map((t) => ({ kind: 'transcript', id: t.id, slug: t.slug, country: t.market, industry: t.industry, price: t.price, published_at: t.published_at }))
+    ...transcripts.map((t) => ({ kind: 'transcript', id: t.id, slug: t.slug, country: t.market, industry: t.industry, price: trFree ? null : t.price, published_at: t.published_at }))
   ];
   const titleOf = (it, loc) => titles.get(`${it.kind === 'report' ? 'r' : 't'}:${it.id}:${loc}`) || titles.get(`${it.kind === 'report' ? 'r' : 't'}:${it.id}:en`) || it.slug;
   return { items, titleOf, bySlug: new Map(items.map((i) => [i.slug, i])) };

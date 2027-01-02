@@ -95,7 +95,9 @@
     return list;
   }
   const GROUP_LABEL = { product: 'productType', status: 'availability', analysis: 'analysis', country: 'market', sector: 'sector', size: 'size', price: 'price', year: 'year' };
+  let trFree = false;   // transcripts.public_full: interviews then have no price to filter by
   function groupHtml(group, where) {
+    if (group === 'price' && trFree && state.product === 'interview') return '';
     const all = options(group);
     if (!all.length) return '';
     const find = (ui.find[group] || '').toLowerCase();
@@ -321,6 +323,7 @@
   }
 
   let seq = 0, shown = false;   // shown: a list is on screen
+  fetch('/api/checkout-status').then(r => (r.ok ? r.json() : null)).then(st => { trFree = !!(st && st.transcript && st.transcript.free); if (trFree && state.product === 'interview') renderFilters(); }).catch(() => {});
   async function load() {
     const my = ++seq;
     waiting('');
