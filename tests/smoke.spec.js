@@ -474,7 +474,7 @@ test.describe('public APIs', () => {
     expect(s.items.every((i) => i.soon === true && i.slug && i.title)).toBe(true);
   });
 
-  test('library lists coming-soon topics next to reports and the Status filter narrows them', async ({ page, request }) => {
+  test('library lists coming-soon topics under their own tab; the All tab shows a few of each kind', async ({ page, request }) => {
     const a = await (await request.get('/api/library-list?status=all&limit=1')).json();
     test.skip(!a.facets.totalSoon, 'no queued topics');
     await page.goto('/en/library?status=soon');
@@ -482,7 +482,32 @@ test.describe('public APIs', () => {
     await expect(page.locator('.lrow:not(.soonrow)')).toHaveCount(0);
     await page.goto('/en/library');
     await expect(page.locator('.lrow:not(.soonrow)').first()).toBeVisible({ timeout: 15000 });
-    await expect(page.locator('.lib2-side [data-group="status"]')).toBeVisible();
+    await expect(page.locator('.lib2-sec[data-kind="report"]')).toBeVisible();
+    await page.click('.lib2-tabs [data-tab="soon"]');
+    await expect(page).toHaveURL(/status=soon/);
+    await expect(page.locator('.lrow:not(.soonrow)')).toHaveCount(0);
+  });
+
+  test('library search box: suggestions, a pick sets exact filters, back returns', async ({ page }) => {
+    await page.goto('/en/library');
+    await expect(page.locator('.lrow').first()).toBeVisible({ timeout: 15000 });
+    await page.locator('#lib-search').pressSequentially('viet', { delay: 40 });
+    await page.locator('.r-suggest [role="option"]', { hasText: 'Vietnam' }).first().click();
+    await expect(page).toHaveURL(/country=vietnam/);
+    await expect(page.locator('.lib2-active button').first()).toContainText('Vietnam');
+    await page.goBack();
+    await expect(page).not.toHaveURL(/country=/);
+    await expect(page.locator('.lib2-active button')).toHaveCount(0);
+  });
+
+  test('/api/library-list: word order does not matter and a typing mistake is corrected', async ({ request }) => {
+    const get = async (q) => (await request.get('/api/library-list?q=' + encodeURIComponent(q))).json();
+    const a = await get('vietnam coffee'), b = await get('coffee vietnam'), c = await get('vietnam cofee');
+    expect(a.total).toBeGreaterThan(0);
+    expect(b.total).toBe(a.total);
+    expect(c.total).toBe(a.total);
+    expect(c.fixed).toEqual({ cofee: 'coffee' });
+    expect((await get('コーヒー')).total).toBeGreaterThan(0);
   });
 
   test('/api/topic-search POST answers, and a nonsense query yields no topic', async ({ request }) => {

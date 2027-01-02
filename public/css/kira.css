@@ -52,6 +52,7 @@ button { font-family: inherit; cursor: pointer; }
 /* Japanese headings: wrap at phrase boundaries, never inside a word (e.g. よ | り). */
 :lang(ja) h1, :lang(ja) h2, :lang(ja) h3, :lang(ja) h4 {
   word-break: keep-all;
+  word-break: auto-phrase;   /* where supported: with keep-all a phrase wider than a phone is cut anywhere, even before 、 */
   line-break: strict;
   text-wrap: balance;
   overflow-wrap: break-word;
