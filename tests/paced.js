@@ -2,13 +2,12 @@
 // With SMOKE_API_PER_MIN set (the post-deploy workflow, one worker) the tests wait for room instead. Nothing is skipped or checked less.
 // The calls of the last minute are kept in a file, because Playwright starts a new process after a failed test.
 import { test as base } from '@playwright/test';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const MAX = Number(process.env.SMOKE_API_PER_MIN) || 0;
 const RESERVE = 12;              // room a page needs for the calls it makes by itself
-const FILE = join(tmpdir(), 'kira-smoke-api-calls.json');
+const DIR = 'test-results';      // Playwright's own output folder: emptied when a run starts, not in git
+const FILE = DIR + '/api-calls.json';
 
 /** Milliseconds to wait until fewer than `limit` of `calls` (ascending times) are less than a minute old. */
 export function waitFor(calls, limit, now) {
@@ -18,7 +17,10 @@ export function waitFor(calls, limit, now) {
 
 const isApi = (url) => /^(https?:\/\/[^/]+)?\/api\//.test(url);
 const read = () => { try { return JSON.parse(readFileSync(FILE, 'utf8')); } catch { return []; } };
-const note = () => writeFileSync(FILE, JSON.stringify([...read().filter((t) => Date.now() - t < 60_000), Date.now()]));
+const note = () => {
+  mkdirSync(DIR, { recursive: true });
+  writeFileSync(FILE, JSON.stringify([...read().filter((t) => Date.now() - t < 60_000), Date.now()]));
+};
 async function room(limit) {
   const ms = waitFor(read(), limit, Date.now());
   if (ms) await new Promise((r) => setTimeout(r, ms));
