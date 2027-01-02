@@ -1,4 +1,4 @@
-// Library search in the database (supabase/migrations/093_library_search.sql), run for real in an in-process Postgres on a small made-up library.
+// Library search in the database (supabase/migrations/093 and 094), run for real in an in-process Postgres on a small made-up library.
 // Run: npm run test:unit
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -62,6 +62,7 @@ before(async () => {
   db = new PGlite({ extensions: { pg_trgm, unaccent, fuzzystrmatch } });
   await db.exec(read('./fixtures/library-schema.sql'));
   await db.exec(read('../supabase/migrations/093_library_search.sql'));   // on an empty library: everything below arrives through the triggers
+  await db.exec(read('../supabase/migrations/094_library_search_type_only.sql'));
   for (const [key, [names, code, where]] of Object.entries(P)) for (const c of where.split(' ')) await market(key, names, code, c, 'market-structure', { rows: 30 + key.length * 10 });
   await market('coffee', P.coffee[0], 'FNB', 'vietnam', 'distributor-selection-kit', { rows: 600, price: 25 });
   await market('cosmetics', P.cosmetics[0], 'CPG', 'thailand', 'distributor-selection-kit');
@@ -108,6 +109,30 @@ test(`${QUERIES.length} searches readers make, in five languages`, async (t) => 
     else assert.ok(want.split('|').some((w) => first.startsWith(w)), `first is "${first}" of ${slugs(r)}`);
     if (near) assert.ok(r.nearest[0]?.slug.startsWith(near), `nearest: ${r.nearest.map((x) => x.slug)}`);
   });
+});
+// Only a report type and a country, and no such report is published: the library's items on that country are offered.
+const TYPE_ONLY = [
+  'distributors vietnam', 'market structure vietnam', 'route to market vietnam', 'country of origin vietnam', 'brand distribution vietnam',
+  'ベトナム 代理店', 'ベトナムの市場構造', 'ベトナムの流通ルート', 'ベトナム 原産国', 'ベトナムのブランド流通',
+  '베트남 유통사', '베트남 시장 구조', '베트남 유통 경로', '베트남 원산지', '베트남 브랜드 유통',
+  '越南经销商', '越南市场结构', '越南 渠道', '越南原产地', '越南品牌分销', '越南經銷商', '越南市場結構', '越南通路', '越南原產地', '越南品牌經銷',
+];
+test(`${TYPE_ONLY.length} searches for a report type only, before any market report is published`, async (t) => {
+  await db.exec("begin; update living_reports set status = 'draft' where report_type = 'M'");
+  try {
+    for (const q of TYPE_ONLY) await t.test(q, async () => {
+      const r = await search({ q });
+      assert.equal(r.total, 0, `got ${slugs(r)}`);
+      assert.ok(r.nearest.length > 0, 'nothing offered');
+      assert.ok(r.nearest.every((i) => i.country.toLowerCase() === 'vietnam'), `nearest: ${r.nearest.map((i) => i.slug)}`);
+    });
+    for (const q of ['distributors', '代理店', '유통사', '经销商', '經銷商', 'distributors australia']) await t.test(`${q}: no country, or nothing there`, async () => assert.ok((await search({ q })).nearest.length > 0));
+  } finally { await db.exec('rollback'); }
+});
+test('a search for a report type only that finds one report offers the country\'s other items, never the same one twice', async () => {
+  const r = await search({ q: 'distributors thailand' });
+  assert.deepEqual(slugs(r), ['thailand-cosmetics-distributor-selection-kit-2027']);
+  assert.ok(r.nearest.length > 0 && r.nearest.every((i) => i.country.toLowerCase() === 'thailand' && i.slug !== slugs(r)[0]));
 });
 test('a corrected typing mistake is reported', async () => {
   assert.deepEqual((await search({ q: 'vietnam cofee' })).fixed, { cofee: 'coffee' });

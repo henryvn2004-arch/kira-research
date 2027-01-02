@@ -234,8 +234,8 @@ test.describe('admin auth gate', () => {
 });
 
 // ── 6) Public APIs return JSON, not HTML 404 ──
-// The free preview is the first 5 pages of a report; /api/preview-html must never
-// serve more, even if the bucket holds the whole file. Pure function, no network.
+// /api/preview-html must never serve a whole report, even if the bucket holds one. These made-up pages have no executive
+// summary, so the picker falls back to the first 5 (the curated choice: tests/preview-pages.test.mjs). Pure function, no network.
 test.describe('report preview slicing', () => {
   const doc = (n, tag = 'div') => '<html><head><style>.page{}</style></head><body>\n' +
     Array.from({ length: n }, (_, i) => `<${tag} class="page"><div class="page-inner">PAGE-${i + 1}</div></${tag}>`).join('\n') +
@@ -249,9 +249,8 @@ test.describe('report preview slicing', () => {
     expect(out.trim().endsWith('</html>')).toBe(true);
   });
 
-  test('leaves a preview of 5 pages or fewer untouched', () => {
-    expect(limitPreviewPages(doc(5))).toBe(doc(5));
-    expect(limitPreviewPages(doc(2))).toBe(doc(2));
+  test('keeps every page of a preview of 5 pages or fewer', () => {
+    for (const n of [5, 2]) expect(limitPreviewPages(doc(n)).match(/PAGE-\d/g)).toEqual(Array.from({ length: n }, (_, i) => `PAGE-${i + 1}`));
   });
 
   test('counts <section> pages and divider pages too', () => {
@@ -261,8 +260,9 @@ test.describe('report preview slicing', () => {
   });
 
   test('does not mistake page-inner or page-header for a page', () => {
-    const nested = '<body><div class="page"><div class="page-inner"><div class="page-header">x</div></div></div></body>';
-    expect(limitPreviewPages(nested, 1)).toBe(nested);
+    const one = '<div class="page-inner"><div class="page-header">x</div></div>';
+    const out = limitPreviewPages('<body>' + `<div class="page">${one}</div>`.repeat(5) + '</body>');
+    expect(out.split(one).length - 1).toBe(5);   // counted as 5 pages, not 15
   });
 });
 
@@ -399,9 +399,13 @@ test.describe('public APIs', () => {
     expect(r.status()).toBe(200);
     const b = await r.json();
     expect(typeof b.report.enabled).toBe('boolean');
-    expect(b.report.price).toBe(49);
+    // Each item has its own price (api/_lib/pricing.js): the lowest and highest on sale, and "from–to" as text.
+    expect(b.report.from).toBeGreaterThan(0);
+    expect(b.report.to).toBeGreaterThanOrEqual(b.report.from);
+    expect(b.report.price).toBe(`${b.report.from}–${b.report.to}`);
     expect(typeof b.transcript.enabled).toBe('boolean');
-    expect(b.transcript.price).toBe(29);
+    expect(b.transcript.price).toBe(b.transcript.from);
+    expect(b.transcript.from).toBeGreaterThan(0);
   });
 
   test('/api/transcript-buy answers 405 to GET and refuses create for an unknown transcript', async ({ request }) => {
@@ -445,9 +449,10 @@ test.describe('public APIs', () => {
     });
   }
 
-  test('/api/library-buy create is refused while single-report checkout is off', async ({ request }) => {
+  test('/api/library-buy create is refused without the buyer\'s consent, or while checkout is off', async ({ request }) => {
     const r = await request.post('/api/library-buy?action=create', { data: { slug: 'no-such-report', locale: 'en' } });
-    expect([403, 404]).toContain(r.status());
+    expect([400, 403]).toContain(r.status());
+    expect(['consent_required', 'checkout_closed']).toContain((await r.json()).error);
   });
 
   test('/api/topic-search returns an items array; short queries are empty', async ({ request }) => {
@@ -545,14 +550,14 @@ test.describe('public APIs', () => {
     await expect(page.locator('#waitlist form#wl-form')).toHaveCount(1);
     await expect(page.locator('#wl-form input[name="email"]')).toHaveCount(1);
     await expect(page.locator('#wl-form input[name="hp"]')).toHaveCount(1);
-    // Items are sold one by one (2026-11-27): no Month/Annual radios; the Week plan was dropped in S5b.
-    await expect(page.locator('#wl-form input[name="plan"][value="report"]')).toHaveCount(1);
-    await expect(page.locator('#wl-form input[name="plan"][value="week"]')).toHaveCount(0);
+    // Items are sold one by one (2026-11-27): no plan to pick, only the report code and the licence.
+    await expect(page.locator('#wl-form input[name="plan"]')).toHaveCount(0);
+    await expect(page.locator('#wl-form input[name="report"]')).toHaveCount(1);
+    await expect(page.locator('#wl-form input[name="licence"]')).toHaveCount(3);
     const html = await page.content();
     expect(html).not.toContain('$39');
     expect(html).not.toContain('$149');
     expect(html).not.toContain('1,190');
-    await expect(page.locator('#wl-form input[name="plan"][value="month"]')).toHaveCount(0);
     await expect(page.locator('#compare table.cmp')).toHaveCount(1);
   });
 
@@ -1157,7 +1162,10 @@ test.describe('Server-rendered content pages (raw HTML, bot user agent)', () => 
     expect(h).toContain(`rel="canonical" id="meta-canonical" href="https://kiraresearch.com/en/experts/transcripts/${it.slug}"`);
     expect(h).toContain('"@type":"Article"');
     expect(h).toContain('"@type":"BreadcrumbList"');
-    expect(h).not.toContain('tv-locked');
+    // The rest is locked: the page says so and holds no more turns than the public API gives.
+    const t = await (await request.get(`/api/transcript?slug=${it.slug}&locale=en`)).json();
+    expect(h.includes('id="tv-locked"')).toBe(t.lockedTurns > 0);
+    expect((h.match(/class="tv-turn q"/g) || []).length).toBe(t.sections.reduce((n, s) => n + s.turns.filter((x) => x.who === 'Q').length, 0));
     const ja = await htmlOf(request, `/ja/experts/transcripts/${it.slug}`);   // falls back to EN text when no JA edition
     expect(ja).toContain('tv-turn q');
   });
@@ -1182,7 +1190,7 @@ test.describe('Server-rendered content pages (raw HTML, bot user agent)', () => 
     expect(h).toContain('id="overview"');
     expect(h).toContain('id="key-questions"');
     expect(h).toContain('"@type":"Product"');
-    expect(h).not.toContain('report-full-content');
+    expect(h.replace(/<script[\s\S]*?<\/script>/g, '')).not.toContain('report-full-content');   // the page script and the JSON-LD name the class
     const ja = await htmlOf(request, `/ja/reports/${it.slug}`);
     expect(ja).toContain('id="overview"');
   });
@@ -1248,7 +1256,7 @@ test.describe('GEO hubs (raw HTML, bot user agent)', () => {
 test('GEO feed: public JSON with crosswalk, answers and claims (only the agreed columns)', async ({ request }) => {
   const r = await request.get('/api/geo-feed?country=TH');
   expect(r.status()).toBe(200);
-  expect(r.headers()['cache-control']).toContain('s-maxage=3600');
+  expect(r.headers()['cache-control']).toContain('public');   // Vercel keeps s-maxage for its own cache and does not send it on
   const j = await r.json();
   expect(Array.isArray(j.crosswalk) && Array.isArray(j.answers) && Array.isArray(j.claims)).toBe(true);
   expect(j.generated_at).toBeTruthy();
