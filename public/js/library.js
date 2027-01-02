@@ -306,7 +306,7 @@
 
   // Answers are kept in memory: back, forward and switching tabs do not call again. The site allows a limited number of calls a
   // minute per visitor; when that is used up (429) nothing is asked until `pausedUntil`, and the list then tries again by itself.
-  const KEEP = 40, KEEP_MS = 600000, WAITS = [10, 30];   // answers kept, for how long; seconds to wait when the server does not say
+  const KEEP = 40, KEEP_MS = 600000, WAITS = [20, 45];   // answers kept, for how long; seconds to wait when the server does not say (together longer than the 60 s window of the limit)
   const lists = new Map();
   let pausedUntil = 0;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
