@@ -80,83 +80,169 @@
   // Sign-in page in the current language; it returns the reader to this page afterwards.
   const SIGNIN_HREF = HOST_PREFIX + '/auth.html?lang=' + locale + '&next=' + encodeURIComponent(window.location.pathname);
 
-  // ── Nav HTML ───────────────────────────────────────────────
-  // active class is added to the link matching pageKey.
-  function activeIf(key) { return key === pageKey ? ' active' : ''; }
+  // ── Menu data ──────────────────────────────────────────────
+  // Filter values are the ones the library reads from its address (js/library.js).
+  const TOPICS = { market_assessment: 'Market overview', competitive_intelligence: 'Competitive landscape', trends_outlook: 'Trends & outlook', ai_impact: 'AI impact', market_entry: 'Market entry strategy', investment_case: 'Investment analysis', regulatory_climate: 'Regulatory landscape' };
+  const SECTORS = { food: 'Food & agriculture', consumer: 'Consumer & retail', finance: 'Financial services', tech: 'Technology & media', health: 'Healthcare', property: 'Real estate & construction', auto: 'Automotive & mobility', logistics: 'Transport & logistics', energy: 'Energy & resources', industrial: 'Industrials', travel: 'Tourism & hospitality', services: 'Education & services' };
+  const REGIONS = [
+    ['sea', 'Southeast Asia', { vietnam: 'Vietnam', thailand: 'Thailand', indonesia: 'Indonesia', malaysia: 'Malaysia', singapore: 'Singapore', philippines: 'Philippines', cambodia: 'Cambodia', laos: 'Laos', myanmar: 'Myanmar', brunei: 'Brunei' }],
+    ['northAsia', 'North Asia', { japan: 'Japan', 'south korea': 'South Korea', taiwan: 'Taiwan' }],
+    ['oceania', 'Oceania', { australia: 'Australia', 'new zealand': 'New Zealand' }]
+  ];
 
+  // Text that i18n.js swaps for the page language; the English here is what shows without it.
+  const tx = (key, en, tag = 'span', cls = '') => `<${tag}${cls ? ` class="${cls}"` : ''} data-i18n="${key}">${en}</${tag}>`;
+  const link = (href, key, en, attrs = '') => `<a href="${href}" data-i18n="${key}"${attrs}>${en}</a>`;
+  const libHref = query => localPath('/library?' + query);
+  // Economic statistics and market facts have no Traditional Chinese edition (vercel.json sends /tw/ to /en/).
+  const dataPath = p => HOST_PREFIX + '/' + (locale === 'tw' ? 'en' : locale) + p;
+
+  const col = (key, en, links, cls = '') => `<div class="kh-col ${cls}">${tx(key, en, 'p', 'kh-col-head')}<ul>${links.map(l => `<li>${l}</li>`).join('')}</ul></div>`;
+  const card = (key, en, bodyKey, bodyEn, button, extra = '') => `<div class="kh-card">${tx(key, en, 'p', 'kh-card-head')}${tx(bodyKey, bodyEn, 'p')}${button}${extra}</div>`;
+  const described = (href, key, en, descKey, descEn) => `<a class="kh-desc" href="${href}">${tx(key, en, 'b')}${tx(descKey, descEn)}</a>`;
+
+  const MENUS = [
+    {
+      id: 'reports', en: 'Reports', pages: ['library', 'reports'],
+      html: col('nav.byTopic', 'By topic', Object.entries(TOPICS).map(([k, v]) => link(libHref('analysis=' + k), 'nav.topic.' + k, v))) +
+        col('nav.byProduct', 'By product type', [
+          link(libHref('product=report'), 'nav.industryReports', 'Industry reports'),
+          link(libHref('product=interview'), 'nav.transcripts', 'Interview transcripts'),
+          link(libHref('status=soon'), 'nav.comingSoon', 'Coming soon'),
+          link(localPath('/pricing'), 'nav.pricing', 'Pricing')
+        ]) +
+        card('nav.libraryHead', 'Report library', 'nav.libraryBody', 'Executive summaries are free to read. Each report is sold on its own.',
+          link(localPath('/library'), 'nav.allReports', 'Browse all reports', ' class="kh-card-btn"'))
+    },
+    {
+      id: 'industries', en: 'Industries', pages: ['industries'],
+      html: col('nav.sectors', 'Sectors', Object.entries(SECTORS).map(([k, v]) => link(libHref('sector=' + k), 'nav.sector.' + k, v)), 'kh-col-wide') +
+        card('nav.industriesHead', 'Industry overview', 'nav.industriesBody', 'What is published today in each sector, and what is in preparation.',
+          link(localPath('/industries'), 'nav.allIndustries', 'All industries', ' class="kh-card-btn"'))
+    },
+    {
+      id: 'markets', en: 'Markets', pages: ['markets'],
+      html: REGIONS.map(([key, en, list]) => col('nav.' + key, en, Object.entries(list).map(([k, v]) => link(libHref('country=' + encodeURIComponent(k)), 'nav.country.' + k.replace(' ', '_'), v)), key === 'sea' ? 'kh-col-split' : '')).join('') +
+        card('nav.marketHead', 'Market background', 'nav.marketBody', 'Facts by industry and national statistics for each market.',
+          link(dataPath('/data/'), 'nav.statistics', 'Economic statistics', ' class="kh-card-btn"'),
+          link(dataPath('/markets'), 'nav.marketFacts', 'Market facts', ' class="kh-card-link"'))
+    },
+    {
+      id: 'insights', en: 'Insights', pages: ['insights', 'experts', 'data'],
+      html: `<div class="kh-descs">` +
+        described(localPath('/insights'), 'nav.insights', 'Insights', 'nav.insightsDesc', 'Short analysis of the forces moving our markets.') +
+        described(localPath('/experts/'), 'nav.transcripts', 'Interview transcripts', 'nav.transcriptsDesc', 'Modelled interviews on how each trade works.') +
+        described(dataPath('/data/'), 'nav.statistics', 'Economic statistics', 'nav.statisticsDesc', 'Trade, investment and visitor figures by market.') +
+        described(dataPath('/markets'), 'nav.marketFacts', 'Market facts', 'nav.marketFactsDesc', 'Sourced answers by country and industry.') +
+        `</div>`
+    },
+    {
+      id: 'who', en: 'Who we are', pages: ['about', 'methodology', 'contact'],
+      html: `<div class="kh-descs">` +
+        described(localPath('/about'), 'nav.about', 'About', 'nav.aboutDesc', 'The research house and the markets it covers.') +
+        described(localPath('/methodology'), 'nav.methodology', 'Methodology', 'nav.methodologyDesc', 'How each report is built, and where it stops.') +
+        described(localPath('/contact'), 'nav.contact', 'Contact', 'nav.contactDesc', 'Write to our research team.') +
+        `</div>`
+    }
+  ];
+  const MENU_KEY = { who: 'nav.whoWeAre', reports: 'nav.reports', industries: 'nav.industries', markets: 'nav.markets', insights: 'nav.insights' };
+
+  const CHEVRON = '<svg class="kh-down" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  const SEARCH_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>';
+  const logo = (src, w, h, extra = '') => `<a class="logo" href="${localPath('/')}" aria-label="KIRA Research home"><span class="logo-mark"><img class="logo-img" src="${src}" alt="KIRA Research" width="${w}" height="${h}"${extra}></span></a>`;
+
+  // ── Header HTML ────────────────────────────────────────────
   const NAV_HTML = `
-<div class="nav-wrap">
-  <div class="container">
-    <nav class="nav">
-      <a class="logo" href="${localPath('/')}" aria-label="KIRA RESEARCH home">
-        <span class="logo-mark"><img class="logo-img" src="/logo-nav.webp" alt="KIRA Research" width="176" height="22"></span>
-      </a>
-      <div class="nav-right">
-        ${LANG_HTML.trim()}
-        <div class="nav-links" id="kira-nav-links">
-          <a href="${localPath('/library')}" class="${('library' + activeIf('library')).trim()}" data-i18n="nav.library">Library</a>
-          <a href="${localPath('/experts/')}" class="${('experts' + activeIf('experts')).trim()}" data-i18n="nav.experts">Transcripts</a>
-          <a href="${localPath('/library')}" class="nav-cta" data-i18n="nav.browseCta">Explore the library →</a>
-        </div>
-        <a href="${SIGNIN_HREF}" class="nav-signin" hidden data-i18n="nav.signIn">Sign in</a>
-        <a href="${localPath('/profile')}" class="${('nav-profile' + activeIf('profile')).trim()}" aria-label="Profile" title="Profile" data-i18n-attr="aria-label:nav.profile;title:nav.profile">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
-        </a>
-        <button class="nav-burger" id="kira-nav-burger" aria-label="Toggle menu" aria-expanded="false" aria-controls="kira-mobile-nav">
-          <span></span><span></span><span></span>
-        </button>
-      </div>
-    </nav>
+<div class="kh-top">
+  <div class="container kh-top-row">
+    ${link(localPath('/about'), 'nav.about', 'About', ' class="kh-top-link"')}
+    ${link(localPath('/methodology'), 'nav.methodology', 'Methodology', ' class="kh-top-link"')}
+    ${LANG_HTML.trim()}
+    <a href="${SIGNIN_HREF}" class="nav-signin" hidden data-i18n="nav.signIn">Sign in</a>
+    <a href="${localPath('/profile')}" class="${('nav-profile' + (pageKey === 'profile' ? ' active' : ''))}" aria-label="Profile" title="Profile" data-i18n-attr="aria-label:nav.profile;title:nav.profile">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
+    </a>
   </div>
 </div>
-
+<div class="nav-wrap">
+  <nav class="container nav" aria-label="Main">
+    ${logo('/logo-nav.webp', 176, 22)}
+    <ul class="nav-links">
+      ${MENUS.map(m => `<li class="kh-item">
+        <button type="button" class="kh-btn${m.pages.includes(pageKey) ? ' active' : ''}" aria-expanded="false" aria-controls="kh-panel-${m.id}">${tx(MENU_KEY[m.id], m.en)}${CHEVRON}</button>
+        <div class="kh-panel" id="kh-panel-${m.id}"><div class="kh-panel-in">${m.html}</div></div>
+      </li>`).join('')}
+    </ul>
+    <div class="nav-right">
+      ${link(localPath('/contact'), 'nav.contactUs', 'Contact us', ' class="nav-cta"')}
+      <button type="button" class="kh-search-btn" id="kira-search-btn" aria-expanded="false" aria-controls="kira-search" aria-label="Search the library" data-i18n-attr="aria-label:nav.search;title:nav.search" title="Search the library">${SEARCH_ICON}</button>
+      <button type="button" class="nav-burger" id="kira-nav-burger" aria-label="Menu" data-i18n-attr="aria-label:nav.menu" aria-expanded="false" aria-controls="kira-mobile-nav"><span></span><span></span><span></span></button>
+    </div>
+  </nav>
+  <div class="kh-search" id="kira-search">
+    <div class="container">
+      <form role="search" action="${localPath('/library')}" method="get">
+        <input type="search" name="q" id="kira-search-input" autocomplete="off" maxlength="60" aria-label="Search the library" placeholder="Search by product, sector or country" data-i18n-attr="aria-label:nav.search;placeholder:nav.searchPlaceholder">
+        <button type="submit" class="kh-search-go" data-i18n="nav.searchGo">Search</button>
+      </form>
+      <ul class="kh-sug" id="kira-search-sug"></ul>
+      <p class="kh-sr" role="status" id="kira-search-status"></p>
+    </div>
+  </div>
+</div>
 <div class="mobile-nav" id="kira-mobile-nav">
-  <div class="mobile-nav-inner">
-    <a href="${localPath('/library')}" data-i18n="nav.library">Library</a>
-    <a href="${localPath('/experts/')}" data-i18n="nav.experts">Transcripts</a>
-    <a href="${localPath('/insights')}" data-i18n="nav.insights">Insights</a>
-    <a href="${localPath('/pricing')}" data-i18n="nav.pricing">Pricing</a>
+  <nav class="mobile-nav-inner" aria-label="Main">
+    ${MENUS.map(m => `<div class="kh-acc">
+      <button type="button" class="kh-acc-btn" aria-expanded="false" aria-controls="kh-acc-${m.id}">${tx(MENU_KEY[m.id], m.en)}${CHEVRON}</button>
+      <div class="kh-acc-body" id="kh-acc-${m.id}">${m.html}</div>
+    </div>`).join('')}
     <a href="${SIGNIN_HREF}" class="mobile-signin" hidden data-i18n="nav.signIn">Sign in</a>
     <a href="${localPath('/profile')}" data-i18n="nav.profile">Profile</a>
-    <a href="${localPath('/library')}" class="mobile-cta" data-i18n="nav.browseCta">Explore the library →</a>
-  </div>
+    <a href="${localPath('/contact')}" class="mobile-cta" data-i18n="nav.contactUs">Contact us</a>
+  </nav>
 </div>`;
 
   // ── Footer HTML ────────────────────────────────────────────
-  // The transcript listing is EN-only, so its link is fixed to /en/ (as in js/experts-lib.js).
+  const fcol = (key, en, links, extra = '') => `<div class="footer-col">${tx(key, en, 'h2')}<ul>${links.map(l => `<li>${l}</li>`).join('')}</ul>${extra}</div>`;
   const FOOTER_HTML = `
 <footer class="kira-footer">
   <div class="container">
     <div class="footer-grid">
-      <div class="footer-col">
-        <a class="logo" href="${localPath('/')}">
-          <span class="logo-mark"><img class="logo-img" src="/logo-nav.webp" alt="KIRA Research" width="176" height="22"></span>
-        </a>
-        <p class="footer-tag" data-i18n="footer.tagline">Market-entry research on Southeast Asia, Japan, South Korea, Taiwan, Australia and New Zealand.</p>
-      </div>
-      <div class="footer-col">
-        <h3 data-i18n="footer.researchCol">Research</h3>
-        <a href="${localPath('/library')}"                data-i18n="footer.reportLibrary">Report library</a>
-        <a href="${localPath('/library?status=soon')}"    data-i18n="footer.comingSoon">Coming soon</a>
-        <a href="${HOST_PREFIX}/en/experts/transcripts/"  data-i18n="footer.transcripts">Expert transcripts</a>
-        <a href="${localPath('/insights')}"               data-i18n="footer.insights">Insights</a>
-        <a href="${localPath('/data/')}"                  data-i18n="footer.marketData">Economic statistics</a>
-      </div>
-      <div class="footer-col">
-        <h3 data-i18n="footer.companyCol">Company</h3>
-        <a href="${localPath('/about')}"                  data-i18n="footer.about">About</a>
-        <a href="${localPath('/methodology')}"            data-i18n="footer.methodology">Methodology</a>
-        <a href="${localPath('/pricing')}"                data-i18n="footer.pricing">Pricing</a>
-        <a href="mailto:hello@kiraresearch.com"           data-i18n="footer.contact">Contact</a>
-        <a href="${localPath('/terms')}"                  data-i18n="footer.terms">Terms</a>
-        <a href="${localPath('/privacy')}"                data-i18n="footer.privacy">Privacy</a>
-        <a href="${localPath('/refund-policy')}"          data-i18n="footer.refundPolicy">Refund policy</a>
-        <a href="${localPath('/privacy')}" data-kira-cookie-settings data-i18n="footer.cookieSettings">Cookie settings</a>
-      </div>
+      ${fcol('footer.offerCol', 'What we offer', [
+        link(localPath('/library'), 'footer.reportLibrary', 'Report library'),
+        link(localPath('/experts/'), 'footer.transcripts', 'Interview transcripts'),
+        link(libHref('status=soon'), 'footer.comingSoon', 'Reports in preparation'),
+        link(localPath('/pricing'), 'footer.pricing', 'Pricing')
+      ])}
+      ${fcol('footer.exploreCol', 'Explore', [
+        link(localPath('/industries'), 'footer.industries', 'Industries'),
+        link(localPath('/insights'), 'footer.insights', 'Insights'),
+        link(dataPath('/data/'), 'footer.marketData', 'Economic statistics'),
+        link(dataPath('/markets'), 'footer.marketFacts', 'Market facts')
+      ])}
+      ${fcol('footer.companyCol', 'Company', [
+        link(localPath('/about'), 'footer.about', 'About'),
+        link(localPath('/methodology'), 'footer.methodology', 'Methodology'),
+        link(localPath('/contact'), 'footer.contact', 'Contact')
+      ])}
+      ${fcol('footer.legalCol', 'Legal', [
+        link(localPath('/terms'), 'footer.terms', 'Terms'),
+        link(localPath('/privacy'), 'footer.privacy', 'Privacy'),
+        link(localPath('/refund-policy'), 'footer.refundPolicy', 'Refund policy'),
+        link(localPath('/privacy'), 'footer.cookieSettings', 'Cookie settings', ' data-kira-cookie-settings'),
+        link(localPath('/site-map'), 'footer.siteMap', 'Site map')
+      ])}
+      ${fcol('footer.touchCol', 'Get in touch', [
+        link(localPath('/contact'), 'footer.contactForm', 'Contact us'),
+        '<a href="mailto:hello@kiraresearch.com">hello@kiraresearch.com</a>'
+      ], logo('/logo-white.webp', 176, 22, ' loading="lazy"') + tx('footer.tagline', 'Market-entry research on Southeast Asia, Japan, South Korea, Taiwan, Australia and New Zealand.', 'p', 'footer-tag'))}
     </div>
-    <div class="footer-bottom">
-      <span data-i18n="footer.copyright">© 2026 KIRA RESEARCH</span>
-      <span data-i18n="footer.cities">HO CHI MINH CITY · SINGAPORE · BANGKOK · SEOUL · TOKYO</span>
+  </div>
+  <div class="footer-strip">
+    <div class="container footer-bottom">
+      <span>© ${new Date().getFullYear()} KIRA Research</span>
+      <span>Kira Tech Company Limited</span>
+      <span>${tx('footer.taxCode', 'Tax code')}: 0319685414</span>
     </div>
   </div>
 </footer>`;
@@ -314,34 +400,19 @@
       document.body.insertBefore(atmo, document.body.firstChild);
     }
 
-    // Insert nav at top of body (after .atmosphere).
-    const navHost = document.createElement('div');
+    // Header goes right after .atmosphere, in document order.
+    const navHost = document.createElement('template');
     navHost.innerHTML = NAV_HTML;
-    // The string has TWO root nodes (nav-wrap + mobile-nav). Insert both.
-    while (navHost.firstChild) {
-      document.body.insertBefore(navHost.firstChild, document.body.children[1] || null);
-    }
+    document.body.insertBefore(navHost.content, document.body.children[1] || null);
 
     // Insert footer at end of body, but before any trailing scripts.
     const footerHost = document.createElement('div');
     footerHost.innerHTML = FOOTER_HTML;
     document.body.appendChild(footerHost.firstElementChild);
 
-    // Burger toggle
-    const burger = document.getElementById('kira-nav-burger');
-    const mnav = document.getElementById('kira-mobile-nav');
-    if (burger && mnav) {
-      const setOpen = (open) => {
-        mnav.classList.toggle('open', open);
-        burger.classList.toggle('open', open);            // the three bars turn into an X (css .nav-burger.open)
-        burger.setAttribute('aria-expanded', open ? 'true' : 'false');
-        document.body.style.overflow = open ? 'hidden' : '';
-      };
-      burger.addEventListener('click', () => setOpen(!mnav.classList.contains('open')));
-      mnav.addEventListener('click', e => { if (e.target.tagName === 'A') setOpen(false); });
-      document.addEventListener('keydown', e => { if (e.key === 'Escape' && mnav.classList.contains('open')) setOpen(false); });
-    }
-
+    wireMenus();
+    wireMobileNav();
+    wireSearch();
     wireLangMenu();
 
     // Mark the profile icon when a session marker is present (cheap heuristic, no Supabase SDK).
@@ -355,6 +426,123 @@
 
     // Notify i18n.js (if loaded) that nav DOM is ready
     document.dispatchEvent(new CustomEvent('kira:nav-ready', { detail: { locale } }));
+  }
+
+  // Desktop drop-downs: a button and a panel of plain links. Opens on click or mouse hover; Escape and leaving it close it.
+  function wireMenus() {
+    const items = [...document.querySelectorAll('.kh-item')];
+    const set = (item, open) => {
+      item.classList.toggle('open', open);
+      item.querySelector('.kh-btn').setAttribute('aria-expanded', String(open));
+    };
+    const only = item => items.forEach(i => set(i, i === item));
+    items.forEach(item => {
+      const btn = item.querySelector('.kh-btn');
+      let timer = null, hovered = 0;
+      item.addEventListener('pointerenter', e => {
+        if (e.pointerType !== 'mouse') return;
+        clearTimeout(timer);
+        if (!item.classList.contains('open')) { hovered = Date.now(); only(item); }
+      });
+      item.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') timer = setTimeout(() => set(item, false), 200); });
+      btn.addEventListener('click', () => {
+        // The pointer has just opened it: this click must not close it again.
+        if (Date.now() - hovered < 500) return only(item);
+        if (item.classList.contains('open')) set(item, false); else only(item);
+      });
+      item.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && item.classList.contains('open')) { e.stopPropagation(); set(item, false); btn.focus(); }
+        else if (e.key === 'ArrowDown' && document.activeElement === btn) { e.preventDefault(); only(item); item.querySelector('.kh-panel a').focus(); }
+      });
+      item.addEventListener('focusout', e => { if (e.relatedTarget && !item.contains(e.relatedTarget)) set(item, false); });
+    });
+    document.addEventListener('click', e => { if (!e.target.closest('.kh-item')) only(null); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') only(null); });
+  }
+
+  // Phones: one menu button, one open section at a time.
+  function wireMobileNav() {
+    const burger = document.getElementById('kira-nav-burger');
+    const mnav = document.getElementById('kira-mobile-nav');
+    const setOpen = open => {
+      // The drawer starts where the header ends, whether or not the thin bar is still on screen.
+      if (open) mnav.style.top = Math.round(document.querySelector('.nav-wrap').getBoundingClientRect().bottom) + 'px';
+      mnav.classList.toggle('open', open);
+      burger.classList.toggle('open', open);            // the three bars turn into an X (css .nav-burger.open)
+      burger.setAttribute('aria-expanded', String(open));
+      document.body.style.overflow = open ? 'hidden' : '';
+    };
+    burger.addEventListener('click', () => setOpen(!mnav.classList.contains('open')));
+    mnav.addEventListener('click', e => {
+      if (e.target.closest('a')) return setOpen(false);
+      const btn = e.target.closest('.kh-acc-btn');
+      if (!btn) return;
+      const open = btn.getAttribute('aria-expanded') !== 'true';
+      mnav.querySelectorAll('.kh-acc-btn').forEach(b => {
+        const on = b === btn && open;
+        b.setAttribute('aria-expanded', String(on));
+        b.parentElement.classList.toggle('open', on);
+      });
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && mnav.classList.contains('open')) { setOpen(false); burger.focus(); } });
+  }
+
+  // Header search: the library's own suggestions (/api/library-suggest). A suggestion or Enter opens the library.
+  function wireSearch() {
+    const btn = document.getElementById('kira-search-btn'), panel = document.getElementById('kira-search');
+    const input = document.getElementById('kira-search-input'), list = document.getElementById('kira-search-sug');
+    const status = document.getElementById('kira-search-status');
+    let timer = null, asked = 0;
+    const text = (key, en) => {
+      const i18n = window.kira.i18n;
+      return i18n ? i18n.lookup(key).then(v => v || en) : Promise.resolve(en);
+    };
+    const clear = () => { asked++; list.textContent = ''; status.textContent = ''; };
+    const setOpen = open => {
+      panel.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      if (open) input.focus(); else { clearTimeout(timer); clear(); }
+    };
+    async function suggest() {
+      const q = input.value.trim(), my = ++asked;
+      if (q.length < 2) return clear();
+      try {
+        const r = await fetch('/api/library-suggest?' + new URLSearchParams({ locale, q }));
+        const items = r.ok ? ((await r.json()).items || []).slice(0, 8) : [];
+        const rows = await Promise.all(items.map(async o => {
+          const country = k => text('nav.country.' + String(k).replace(' ', '_'), k);
+          const name = o.t === 'country' ? await country(o.key) : o.label || o.key.replace(/-/g, ' ');
+          const where = o.country ? await country(o.country) : '';
+          const kind = await text('nav.sug_' + o.t, { product: 'Product', brand: 'Brand', country: 'Market' }[o.t] || '');
+          const query = new URLSearchParams(o.t === 'country' ? { country: o.key } : o.country ? { industry: o.key, country: o.country } : { industry: o.key });
+          return { name, where, kind, n: o.n, href: localPath('/library?' + query) };
+        }));
+        if (my !== asked) return;
+        list.textContent = '';
+        rows.forEach(o => {
+          const a = document.createElement('a');
+          a.href = o.href;
+          [['k', o.kind], ['b', o.name + (o.where ? ' · ' + o.where : '')], ['n', Number(o.n).toLocaleString('en-US')]].forEach(([cls, v]) => {
+            const span = document.createElement('span');
+            span.className = cls; span.textContent = v; a.appendChild(span);
+          });
+          list.appendChild(document.createElement('li')).appendChild(a);
+        });
+        status.textContent = rows.length ? rows.length + ' ' + await text('nav.suggestions', 'suggestions') : '';
+      } catch (_e) { if (my === asked) clear(); }
+    }
+    btn.addEventListener('click', () => setOpen(!panel.classList.contains('open')));
+    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(suggest, 300); });
+    panel.addEventListener('keydown', e => {
+      const links = [...list.querySelectorAll('a')], at = links.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); btn.focus(); }
+      else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && links.length) {
+        e.preventDefault();
+        const next = at + (e.key === 'ArrowDown' ? 1 : -1);
+        (next < 0 ? input : links[Math.min(next, links.length - 1)]).focus();
+      }
+    });
+    document.addEventListener('click', e => { if (panel.classList.contains('open') && !panel.contains(e.target) && !btn.contains(e.target)) setOpen(false); });
   }
 
   function wireLangMenu() {

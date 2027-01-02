@@ -1007,7 +1007,7 @@ test.describe('mobile viewport sanity (375×667)', () => {
 
   test('mobile burger menu appears at 375px on /en/', async ({ page }) => {
     await page.goto('/en/', { waitUntil: 'domcontentloaded' });
-    // .nav-burger is display:flex at ≤968px per kira.css.
+    // .nav-burger is display:flex below 1180px per kira.css.
     await expect(page.locator('.nav-burger')).toBeVisible();
     // Desktop .nav-links is display:none at this width.
     await expect(page.locator('.nav-wrap .nav-links')).toBeHidden();
@@ -1389,17 +1389,74 @@ test.describe('GEO hub v2 (raw HTML, bot user agent)', () => {
   });
 });
 
-test('top nav is Library | Transcripts; footer carries the rest', async ({ page }) => {
+test('top nav has five menus and Contact us; footer has five columns', async ({ page }) => {
   await page.goto('/en/');
-  const links = page.locator('.nav-wrap .nav-links a:not(.nav-cta):visible');
-  await expect(links).toHaveText(['Library', 'Transcripts']);
+  await expect(page.locator('.nav-wrap .kh-btn')).toHaveText(['Reports', 'Industries', 'Markets', 'Insights', 'Who we are']);
+  await expect(page.locator('.nav-wrap .nav-cta')).toHaveAttribute('href', '/en/contact');
+  await expect(page.locator('.kira-footer .footer-col h2')).toHaveCount(5);
   await expect(page.locator('a[href="/en/market-maps"]')).toHaveCount(0);   // market maps removed 2026-12-17
-  for (const h of ['/en/insights', '/en/data/', '/en/pricing']) {
-    await expect(page.locator(`.nav-wrap .nav-links a[href="${h}"]`)).toHaveCount(0);
-    await expect(page.locator(`.kira-footer a[href="${h}"]`)).toHaveCount(1);
+  await expect(page.locator('a[href="/en/data/moves"]')).toHaveCount(0);   // company moves removed 2026-12-17
+  for (const h of ['/en/insights', '/en/data/', '/en/markets', '/en/pricing', '/en/terms', '/en/privacy', '/en/refund-policy', '/en/site-map']) {
+    expect(await page.locator(`.kira-footer a[href="${h}"]`).count(), h).toBeGreaterThan(0);
   }
-  await expect(page.locator('.kira-footer a[href="/en/data/moves"]')).toHaveCount(0);   // company moves removed 2026-12-17
-  await expect(page.locator('.kira-footer a[href="/en/markets"]')).toHaveCount(0);   // merged into Economic statistics
+});
+
+test('header menu: opens by keyboard, one at a time, Escape closes; search suggests', async ({ page }) => {
+  await page.goto('/en/');
+  const reports = page.locator('[aria-controls="kh-panel-reports"]'), markets = page.locator('[aria-controls="kh-panel-markets"]');
+  await expect(page.locator('#kh-panel-reports')).toBeHidden();
+  await reports.press('Enter');
+  await expect(reports).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#kh-panel-reports')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#kh-panel-reports')).toBeHidden();
+  await expect(reports).toBeFocused();
+  await markets.press('Enter');
+  await expect(page.locator('#kh-panel-markets')).toBeVisible();
+  await expect(page.locator('#kh-panel-reports')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await page.locator('#kira-search-btn').click();
+  await expect(page.locator('#kira-search-input')).toBeFocused();
+  await page.locator('#kira-search-input').fill('coffee');
+  await expect(page.locator('#kira-search-sug a').first()).toBeVisible();
+  await page.locator('#kira-search-input').press('Enter');
+  await expect(page).toHaveURL(/\/en\/library\?q=coffee/);
+});
+
+// Every link the header and footer print must answer 200, in each language.
+test.describe('header and footer links', () => {
+  for (const locale of ['en', 'ja', 'ko', 'zh', 'tw']) {
+    test(`/${locale}/ header and footer links answer 200`, async ({ page, request }) => {
+      test.setTimeout(120_000);
+      await page.goto(`/${locale}/about`);
+      await page.locator('.kira-footer').waitFor();
+      const hrefs = await page.locator('.kh-top a[href], .nav-wrap a[href], #kira-mobile-nav a[href], .kira-footer a[href]')
+        .evaluateAll((els) => els.map((a) => a.getAttribute('href')));
+      const urls = [...new Set(hrefs.filter((h) => h.startsWith('/')).map((h) => h.split('#')[0]))];
+      expect(urls.length).toBeGreaterThan(20);
+      const bad = [];
+      for (const url of urls) {
+        const status = (await request.get(url)).status();
+        if (status !== 200) bad.push(`${status} ${url}`);
+      }
+      expect(bad).toEqual([]);
+    });
+  }
+});
+
+test('contact form sends to /api/leads', async ({ page }) => {
+  let sent;
+  await page.route('**/api/leads', async (route) => {
+    sent = route.request().postDataJSON();
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' });
+  });
+  await page.goto('/en/contact');
+  await page.locator('#contact-form [name="name"]').fill('Smoke Test');
+  await page.locator('#contact-form [name="email"]').fill('smoke@example.com');
+  await page.locator('#contact-form [name="brief"]').fill('Test message, not sent.');
+  await page.locator('#contact-form button').click();
+  await expect.poll(() => sent && sent.source).toBe('contact');
+  await expect(page.locator('#contact-form .pg-status')).toContainText('has been sent');
 });
 
 // ── Market maps: removed from kiraresearch.com (2026-12-17, Paddle review); every URL answers 410 ──
