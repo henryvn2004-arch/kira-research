@@ -26,7 +26,7 @@
 // ============================================================
 
 import { limitPreviewPages } from './_lib/preview-slice.js';
-import { dropCoverArt } from './_lib/preview-pages.js';
+import { slimCover } from './_lib/preview-pages.js';
 
 const SUPABASE_URL        = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -101,7 +101,7 @@ export default async function handler(req, res) {
       return;
     }
 
-    const html = dropCoverArt(limitPreviewPages(Buffer.from(await obj.arrayBuffer()).toString('utf8')));
+    const html = await slimCover(limitPreviewPages(Buffer.from(await obj.arrayBuffer()).toString('utf8')));
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
     res.setHeader('X-Content-Type-Options', 'nosniff');

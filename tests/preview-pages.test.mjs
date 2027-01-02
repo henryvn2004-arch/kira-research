@@ -127,18 +127,24 @@ test('previewMeta: keeps the printed folio of each page, cover and closing witho
   assert.deepEqual(meta.pages.map(p => p.n ?? null), [null, 1, 2, null]);
 });
 
-test('dropCoverArt hides the big cover picture and gives the logo a real file', async () => {
-  const { dropCoverArt } = await import('../api/_lib/preview-pages.js');
-  const meta = '<script id="kira-preview-meta">{}</script>';
-  const free = '<div class="page" data-src-page="3" data-kira-role="free"><img src="data:image/png;base64,BBBB"></div>';
-  // cover2 (L1), cover3, the navy cover3 (cv-L5) and a market report's cover, which has no alt text and carries a flag.
-  for (const [cls, logo, alt] of [['cover2 cv-L1 ', '/logo.png', 'KIRA Research'], ['cover3 cv-L4', '/logo.png', 'KIRA Research'], ['cover3 cv-L5', '/logo-white.png', '']]) {
-    const body = `<div class="page ${cls}" data-src-page="0" data-kira-role="cover"><img class="cv-art" src="data:image/jpeg;base64,AAAA" alt="">` +
-      `<img class="cv-logo" src="data:image/png;base64,LOGO" alt="${alt}"><img src="data:image/png;base64,FLAG" alt="" style="width:140px"></div>` + free;
-    const out = dropCoverArt(meta + body);
-    assert.ok(out.includes('<img class="cv-art" src="data:," style="display:none" alt="">'), cls);
-    assert.ok(out.includes(`<img class="cv-logo" src="${logo}" alt="${alt}">`), cls);
-    assert.ok(out.includes('FLAG') && out.includes('BBBB') && !out.includes('AAAA') && !out.includes('LOGO'), cls);
-    assert.equal(dropCoverArt(body), body);
+test('slimCover shrinks the cover picture, keeps the flag and gives the logo a real file', async () => {
+  const { slimCover } = await import('../api/_lib/preview-pages.js');
+  const { default: sharp } = await import('sharp');
+  const pic = await sharp({ create: { width: 1536, height: 1024, channels: 3, noise: { type: 'gaussian', mean: 128, sigma: 40 } } }).jpeg().toBuffer();
+  const art = `data:image/jpeg;base64,${pic.toString('base64')}`;
+  const meta = '<script type="application/json" id="kira-preview-meta">{}</script>';
+  const page = (cls, src) => `<div class="page ${cls}" data-kira-role="cover"><div class="cv-deco"><img class="cv-art" src="${src}" alt=""></div>` +
+    '<img class="flag" src="data:image/png;base64,iVBORw0K" alt=""><img class="cv-logo" src="data:image/png;base64,iVBORw0K" alt=""></div><div class="page" data-src-page="2">x</div>';
+  for (const [cls, logo] of [['cover2 cv-L1', '/logo.png'], ['cover3 cv-L6', '/logo.png'], ['cover3 cv-L5', '/logo-white.png']]) {
+    const out = await slimCover(meta + page(cls, art));
+    assert.match(out, /class="cv-art" src="data:image\/webp;base64,/);
+    assert.ok(out.length < art.length, 'the file is smaller');
+    assert.ok(out.includes(`class="cv-logo" src="${logo}"`));
+    assert.ok(out.includes('class="flag" src="data:image/png'));
+    assert.ok(!out.includes('display:none'));
   }
+  const none = await slimCover(meta + page('cover3 cv-L6', 'cover.jpg'));   // no picture in the file: no broken image, no empty frame
+  assert.ok(none.includes('class="cv-art" src="data:," style="display:none"'));
+  assert.ok(none.includes('class="cv-deco" style="display:none"'));
+  assert.equal(await slimCover(page('cover2', art)), page('cover2', art));   // no page list: left alone
 });

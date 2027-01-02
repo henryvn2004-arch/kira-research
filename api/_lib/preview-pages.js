@@ -238,21 +238,38 @@ export function enforcePreview(html) {
 }
 
 /**
- * The big cover picture is most of a preview file (about 75%). In the cover page of a curated preview, hide that picture
- * and load the logo from the site's own file (white on the navy layout cv-L5), so neither shows as a broken image.
- * Other pictures (the flag of a market report) are small and stay. Files without the page list are left alone.
+ * The cover picture is most of a preview file (about 75%), and the reader sees the cover. So it is made small here
+ * (800px WebP, about 25-60 KB) from the same bytes, so the layout does not change. The logo is loaded from the site's
+ * own file (white on the navy layout cv-L5). Other pictures (the flag of a market report) are small and stay.
+ * Only when there is no picture to shrink, the picture and its frame are hidden. Files without the page list are left alone.
  */
-export function dropCoverArt(html) {
+export async function slimCover(html) {
   if (!html.includes('id="kira-preview-meta"')) return html;
   const from = html.search(/<[a-z]+ class="page[^>]*data-kira-role="cover"/);
   if (from < 0) return html;
   const next = html.slice(from + 1).search(/<[a-z]+ class="page[^>]*data-src-page=/);
   const to = next < 0 ? html.length : from + 1 + next;
-  const logo = /^[^>]*\bcv-L5\b/.test(html.slice(from, to)) ? '/logo-white.png' : '/logo.png';
-  const cover = html.slice(from, to).replace(/<img\b[^>]*>/g, (img) => {
-    if (/class="cv-art"/.test(img)) return img.replace(/\ssrc="[^"]*"/, ' src="data:," style="display:none"');
-    if (/class="cv-logo"/.test(img)) return img.replace(/\ssrc="[^"]*"/, ` src="${logo}"`);
-    return img;
-  });
+  let cover = html.slice(from, to);
+  const logo = /^[^>]*\bcv-L5\b/.test(cover) ? '/logo-white.png' : '/logo.png';
+  cover = cover.replace(/<img\b[^>]*class="cv-logo"[^>]*>/g, (img) => img.replace(/\ssrc="[^"]*"/, ` src="${logo}"`));
+  const art = cover.match(/<img\b[^>]*class="cv-art"[^>]*>/);
+  if (art) {
+    const small = await shrink(art[0].match(/\ssrc="data:image\/[a-z+]+;base64,([^"]+)"/)?.[1]);
+    const img = art[0].replace(/\ssrc="[^"]*"/, small ? ` src="${small}"` : ' src="data:," style="display:none"');
+    cover = cover.replace(art[0], () => img);
+    if (!small) cover = cover.replace('class="cv-deco"', 'class="cv-deco" style="display:none"');
+  }
   return html.slice(0, from) + cover + html.slice(to);
+}
+
+async function shrink(base64) {
+  if (!base64) return null;
+  try {
+    const { default: sharp } = await import('sharp');
+    const out = await sharp(Buffer.from(base64, 'base64')).resize({ width: 800, withoutEnlargement: true }).webp({ quality: 55 }).toBuffer();
+    return `data:image/webp;base64,${out.toString('base64')}`;
+  } catch (err) {
+    console.error('[preview] cover picture not shrunk:', err.message);
+    return null;
+  }
 }
