@@ -417,7 +417,7 @@
       if (!items.length) return closeBox();
       opts = items; at = -1;
       box.innerHTML = items.map((o, i) => '<div role="option" id="lib-sug-' + i + '" data-i="' + i + '" aria-selected="false"><span class="k">' + esc(t('sug_' + o.t)) + '</span><b>' +
-        esc(o.t === 'country' ? R.country(o.key) : o.label || R.label(o.key)) + (o.country ? ' <i>· ' + esc(R.country(o.country)) + '</i>' : '') + '</b><span class="n">' + esc(count('reports', o.n)) + '</span></div>').join('');
+        esc(o.t === 'country' ? R.country(o.key) : o.label || R.label(o.key)) + (o.country ? ' <i>· ' + esc(R.country(o.country)) + '</i>' : '') + '</b><span class="n">' + esc(count('results', o.n)) + '</span></div>').join('');
       box.hidden = false; searchEl.setAttribute('aria-expanded', 'true');
     } catch (_e) { closeBox(); }
   }
