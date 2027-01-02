@@ -353,7 +353,7 @@ async function renderMarkets(req, res, loc) {
   const content = '<!--SSR-->' + crumbs([{ name: L.library, href: `/${vl}/library` }, { name: L.marketsH1 }]) +
     `<h1>${esc(L.marketsH1)}</h1><p class="geo-meta">${esc(L.marketsMeta(list.length))}</p>` +
     `<p class="geo-note"><a href="/${vl}/data/">${esc(L.dataLink)}</a></p>` +
-    `<ul class="geo-list">${list.map(({ c, n }) => `<li><a href="/${vl}/markets/${slugOf(c.name)}">${esc(countryName(c, vl))}</a> · ${esc(L.industriesN(n))}</li>`).join('')}</ul>` +
+    `<ul class="geo-cards">${list.map(({ c, n }) => `<li><h2><a href="/${vl}/markets/${slugOf(c.name)}">${esc(countryName(c, vl))}</a></h2><p>${esc(L.industriesN(n))}</p></li>`).join('')}</ul>` +
     citeFor(L, vl, L.marketsH1, hubs.reduce((m, h) => (h.updated > m ? h.updated : m), ''), path) + '<!--/SSR-->';
   const editions = LOCALES.filter((l) => okFor(l).length);
   await shell(req, res, {
