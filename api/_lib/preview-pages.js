@@ -239,7 +239,7 @@ export function enforcePreview(html) {
 
 /**
  * The cover picture is most of a preview file (about 75%), and the reader sees the cover. So it is made small here
- * (800px WebP, about 25-60 KB) from the same bytes, so the layout does not change. The logo is loaded from the site's
+ * (WebP, at most about 70 KB) from the same bytes, so the layout does not change. The logo is loaded from the site's
  * own file (white on the navy layout cv-L5). Other pictures (the flag of a market report) are small and stay.
  * Only when there is no picture to shrink, the picture and its frame are hidden. Files without the page list are left alone.
  */
@@ -266,7 +266,12 @@ async function shrink(base64) {
   if (!base64) return null;
   try {
     const { default: sharp } = await import('sharp');
-    const out = await sharp(Buffer.from(base64, 'base64')).resize({ width: 800, withoutEnlargement: true }).webp({ quality: 55 }).toBuffer();
+    const bytes = Buffer.from(base64, 'base64');
+    let out;
+    for (const [width, quality] of [[800, 55], [800, 40], [800, 30], [640, 30], [560, 25], [480, 20]]) {
+      out = await sharp(bytes).resize({ width, withoutEnlargement: true }).webp({ quality }).toBuffer();
+      if (out.length <= 70 * 1024) break;
+    }
     return `data:image/webp;base64,${out.toString('base64')}`;
   } catch (err) {
     console.error('[preview] cover picture not shrunk:', err.message);

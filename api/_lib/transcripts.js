@@ -10,6 +10,8 @@ import { isAdminEmail } from './admin-auth.js';
 import { activeSubscription } from './subscription.js';
 import { getConfig } from './config.js';
 import { industryTextLabel } from './industry-i18n.js';
+import { sectorOfText } from './sectors.js';
+import { rpc } from './library-db.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -129,6 +131,25 @@ export function cutFree(sections, publicFull) {
   const lockedTurns = toc.reduce((n, t) => n + t.lockedTurns, 0);
   return { free, toc, lockedTurns, totalTurns: sections.reduce((n, s) => n + s.turns.length, 0) };
 }
+
+// While transcripts are fully public: the library filtered to published reports of the same country and sector, only when
+// there is at least one (counted by the library's own search, so the link opens what was counted). Otherwise null.
+export async function relatedReports(base, locale) {
+  try {
+    if (!(await getConfig('transcripts.public_full'))) return null;
+    const country = String(base.market || '').toLowerCase(), sector = sectorOfText(base.industry);
+    if (!country || !sector) return null;
+    const d = await rpc('library_search', { p: { q: '', kinds: ['report', 'market'], locale, limit: 1, offset: 0, country, sector } });
+    return d.total > 0 ? `/${locale}/library?${new URLSearchParams({ product: 'report', status: 'published', country, sector })}` : null;
+  } catch (err) {
+    console.error('[transcripts] related reports:', err.message);
+    return null;
+  }
+}
+export const RELATED_LABEL = {
+  en: 'Reports on this market and sector', ja: 'この市場・業種のレポートを見る', ko: '이 시장·업종의 보고서 보기',
+  zh: '查看该市场和行业的报告', tw: '查看該市場和產業的報告'
+};
 
 export async function verifyBearer(req) {
   const m = (req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);

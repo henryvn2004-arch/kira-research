@@ -1085,14 +1085,16 @@ test.describe('library and insights pages', () => {
     for (const k of ['slug', 'title', 'interview_type', 'market']) expect(k in body.items[0]).toBe(true);
   });
 
-  test('transcript page shows the free opening and locks the rest', async ({ page, request }) => {
+  test('transcript page follows the switch: whole interview when free, opening only when locked', async ({ page, request }) => {
+    const { transcript } = await (await request.get('/api/checkout-status')).json();
     const { items } = await (await request.get('/api/transcript-list?locale=en')).json();
     const t = await (await request.get('/api/transcript?slug=' + items[0].slug + '&locale=en')).json();
-    expect(t.lockedTurns).toBeGreaterThan(0);
+    expect(t.lockedTurns > 0).toBe(!transcript.free);
     expect(t.sections.reduce((n, s) => n + s.turns.length, 0)).toBe(t.totalTurns - t.lockedTurns);
     await page.goto('/en/experts/transcripts/' + items[0].slug);
     await expect(page.locator('.tv-head h1')).toBeVisible({ timeout: 10000 });
-    await expect(page.locator('#tv-locked')).toBeVisible();
+    await expect(page.locator('#tv-locked')).toHaveCount(transcript.free ? 0 : 1);
+    await expect(page.locator('#tv-buy')).toHaveCount(0);
   });
 
   test('/api/transcript-content needs a signed-in reader', async ({ request }) => {

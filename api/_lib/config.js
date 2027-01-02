@@ -157,7 +157,7 @@ export const CONFIG = {
   'transcripts.public_full': {
     group: 'Checkout', type: 'bool', default: false,
     label: 'Expert-interview transcripts are fully public',
-    help: 'Off (owner decision 2026-11-27): the summary and the opening ~15% of each transcript are public, the rest needs a purchase. On (the 2026-11-11 setting): the whole dialogue of every transcript is readable and indexable by anyone, and nothing is for sale.'
+    help: 'Off (owner decision 2026-11-27): the summary and the opening ~15% of each transcript are public, the rest needs a purchase. On (the 2026-11-11 setting): the whole dialogue of every transcript is readable and indexable by anyone, and nothing is for sale. The pricing and transcript pages follow this switch; the terms pages and llms.txt say "free" in fixed text and need an edit if you turn it off.'
   },
   'checkout.transcript_enabled': {
     group: 'Checkout', type: 'bool', default: false,
