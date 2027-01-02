@@ -288,7 +288,15 @@ async function renderTradeIndustry(req, res, loc, industry) {
 // in that industry's group too (first in the list, labelled as the overview).
 const groupSlug = (key) => (key.indexOf('--') > 0 ? key.slice(0, key.indexOf('--')) : key);
 
-async function renderCountry(req, res, loc, countrySlug) {
+// The same page links as the library (.pager in research.css), printed by the server.
+function pagerHtml(L, page, pages, at) {
+  if (pages <= 1) return '';
+  const step = (n, off, label, sign) => `<a${off ? ' aria-disabled="true"' : ` href="${esc(at(n))}"`} aria-label="${esc(label)}">${sign}</a>`;
+  return `<nav class="pager" aria-label="Pages">${step(page - 1, page === 1, L.prev, '‹')}${Array.from({ length: pages }, (_, i) => i + 1).map((n) => `<a href="${esc(at(n))}"${n === page ? ' aria-current="page"' : ''}>${n}</a>`).join('')}${step(page + 1, page === pages, L.next, '›')}</nav>`;
+}
+
+const COUNTRY_PAGE = 24;   // industries a page; a group cut by a page break repeats its heading on the next page
+async function renderCountry(req, res, loc, countrySlug, page) {
   const country = await countryBySlug(countrySlug);
   if (!country) return notFound(req, res, loc);
   const hubs = (await listHubs()).filter((h) => h.code === country.code);
@@ -306,20 +314,28 @@ async function renderCountry(req, res, loc, countrySlug) {
     const lvl1 = h.segment === g;
     groups.get(g).items.push({ h, lvl1, name: lvl1 ? `${await segmentName(g)} (${L.overall})` : await segmentName(h.segment) });
   }
-  const path = `/${vl}/markets/${countrySlug}`;
+  const rows = [...groups.values()].sort((a, b) => a.name.localeCompare(b.name)).flatMap(({ name: g, items }) =>
+    items.sort((a, b) => (b.lvl1 - a.lvl1) || a.name.localeCompare(b.name)).map((x) => ({ g, ...x })));
+  const pages = Math.max(1, Math.ceil(rows.length / COUNTRY_PAGE));
+  if (page > pages) return notFound(req, res, loc);
+  const shown = new Map();
+  for (const x of rows.slice((page - 1) * COUNTRY_PAGE, page * COUNTRY_PAGE)) shown.set(x.g, [...(shown.get(x.g) || []), x]);
+  const base = `/${vl}/markets/${countrySlug}`, at = (n) => base + (n > 1 ? `?page=${n}` : '');
+  const path = at(page);
   const h1 = L.countryH1(cName);
   const content = '<!--SSR-->' + crumbs([{ name: L.library, href: `/${vl}/library` }, { name: L.marketsH1, href: `/${vl}/markets` }, { name: cName }]) +
     `<h1>${esc(h1)}</h1><p class="geo-meta">${esc(L.countryMeta(list.length))}</p>` +
     `<p class="geo-note"><a href="/${vl}/data/${countrySlug}">${esc(L.dataCLink(cName))}</a></p>` +
-    [...groups.values()].sort((a, b) => a.name.localeCompare(b.name)).map(({ name: g, items }) =>
-      `<section><h2>${esc(g)}</h2><ul class="geo-list">${items.sort((a, b) => (b.lvl1 - a.lvl1) || a.name.localeCompare(b.name)).map(({ h, name }) => `<li><a href="/${vl}/markets/${countrySlug}/${esc(h.segment)}">${esc(name)}</a> · ${esc(L.answersN(h.counts[vl]))}</li>`).join('')}</ul></section>`).join('') +
+    [...shown].map(([g, items]) =>
+      `<section><h2>${esc(g)}</h2><ul class="geo-list">${items.map(({ h, name }) => `<li><a href="/${vl}/markets/${countrySlug}/${esc(h.segment)}">${esc(name)}</a> · ${esc(L.answersN(h.counts[vl]))}</li>`).join('')}</ul></section>`).join('') +
+    pagerHtml(L, page, pages, at) +
     citeFor(L, vl, h1, hubs.reduce((m, h) => (h.updated > m ? h.updated : m), ''), path) + '<!--/SSR-->';
   const editions = LOCALES.filter((l) => okFor(l).length);
   await shell(req, res, {
-    loc: vl, indexable: !fallback && list.length > 0, path, title: `${h1} — KIRA RESEARCH`, description: cut(L.countryMeta(list.length), 200),
+    loc: vl, indexable: !fallback && list.length > 0, path, title: `${h1}${page > 1 ? ` (${page}/${pages})` : ''} — KIRA RESEARCH`, description: cut(L.countryMeta(list.length), 200),
     ld: [{ id: 'ld-breadcrumb', data: crumbJson([{ name: 'KIRA RESEARCH', item: `${BASE}/${vl}/` }, { name: L.marketsH1, item: `${BASE}/${vl}/markets` }, { name: cName, item: BASE + path }]) }],
-    content, hreflang: editions.map((l) => ({ locale: l, url: `${BASE}/${l}/markets/${countrySlug}` })),
-    xDefault: editions.includes('en') ? `${BASE}/en/markets/${countrySlug}` : null,
+    content, hreflang: page > 1 ? [] : editions.map((l) => ({ locale: l, url: `${BASE}/${l}/markets/${countrySlug}` })),   // other languages can have other pages
+    xDefault: page === 1 && editions.includes('en') ? `${BASE}/en/markets/${countrySlug}` : null,
   });
   return true;
 }
@@ -365,7 +381,7 @@ export default async function handler(req, res) {
     if (type === 'hub' && ok(g('country')) && ok(g('segment'))) return void (await renderHub(req, res, loc, g('country'), g('segment')));
     if (type === 'trade' && ok(g('industry')) && ok(g('topic'))) return void (await renderTrade(req, res, loc, g('industry'), g('topic')));
     if (type === 'markets') return void (await renderMarkets(req, res, loc));
-    if (type === 'market-country' && ok(g('country'))) return void (await renderCountry(req, res, loc, g('country')));
+    if (type === 'market-country' && ok(g('country'))) return void (await renderCountry(req, res, loc, g('country'), Math.max(1, parseInt(q.get('page'), 10) || 1)));
     if (type === 'trade-industry' && ok(g('industry'))) return void (await renderTradeIndustry(req, res, loc, g('industry')));
     await notFound(req, res, loc);
   } catch (err) {

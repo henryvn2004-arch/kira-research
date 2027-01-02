@@ -315,6 +315,21 @@
       return '<svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[name] || '') + '</svg>';
     }
   };
+  // Page links of a list, the same on every list page. Links, not buttons, so crawlers can follow them; hrefOf(n) → the address of page n.
+  window.kiraR.pager = (page, pages, hrefOf) => {
+    if (pages <= 1) return '';
+    const { t, esc, icon } = window.kiraR;
+    const set = [...new Set([1, pages, page - 1, page, page + 1].filter(n => n >= 1 && n <= pages))].sort((a, b) => a - b);
+    const step = (n, off, label, inner) => off
+      ? '<a aria-disabled="true" aria-label="' + esc(label) + '">' + inner + '</a>'
+      : '<a href="' + esc(hrefOf(n)) + '" data-page="' + n + '" aria-label="' + esc(label) + '">' + inner + '</a>';
+    let out = step(page - 1, page === 1, t('prev'), '<span style="transform:scaleX(-1);display:inline-flex">' + icon('chev') + '</span>');
+    set.forEach((n, i) => {
+      if (i && n - set[i - 1] > 1) out += '<span class="gap">…</span>';
+      out += '<a href="' + esc(hrefOf(n)) + '" data-page="' + n + '"' + (n === page ? ' aria-current="page"' : '') + '>' + n + '</a>';
+    });
+    return out + step(page + 1, page === pages, t('next'), icon('chev'));
+  };
   // An <img data-fallback="…"> that fails to load switches to that URL once (see slideImg).
   document.addEventListener('error', e => {
     const img = e.target;

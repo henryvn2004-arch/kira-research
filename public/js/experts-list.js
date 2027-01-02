@@ -1,6 +1,6 @@
 // Kira Experts transcript listing (/en/experts/transcripts/). Same layout and classes as the
-// library list (research.css: lib2, fgrp, fopt, lrow, sheet). Data: transcripts/catalog.json,
-// filtered in the browser. Needs /js/research-i18n.js first.
+// library list (research.css: lib2, fgrp, fopt, lrow, sheet). Data: /api/transcript-list, one page at a time,
+// filtered on the server. Needs /js/research-i18n.js first.
 (function () {
   const R = window.kiraR, t = R.t, esc = R.esc, ic = R.icon;
   const app = document.getElementById('xt-app');
@@ -19,38 +19,34 @@
     { key: 'expert_group', param: 'expert', label: 'Expert' },
   ];
   const plural = (n) => n + (n === 1 ? ' transcript' : ' transcripts');
-  const state = { interview_type: '', market: '', sector: '', expert_group: '', q: '', sort: 'recent' };
+  const state = { interview_type: '', market: '', sector: '', expert_group: '', q: '', sort: 'recent', page: 1 };
   const ui = { collapsed: {} };
-  let items = [];
+  let facets = {};
 
-  const u0 = new URLSearchParams(location.search);
-  GROUPS.forEach((g) => { if (u0.get(g.param)) state[g.key] = u0.get(g.param).slice(0, 80); });
-  if (u0.get('q')) state.q = u0.get('q').slice(0, 60);
-  if (u0.get('sort') === 'oldest') state.sort = 'oldest';
-  if (searchEl) searchEl.value = state.q;
-
+  function readUrl() {
+    const u = new URLSearchParams(location.search);
+    GROUPS.forEach((g) => { state[g.key] = (u.get(g.param) || '').slice(0, 80); });
+    state.q = (u.get('q') || '').slice(0, 60);
+    state.sort = u.get('sort') === 'oldest' ? 'oldest' : 'recent';
+    state.page = Math.max(1, parseInt(u.get('page'), 10) || 1);
+    if (searchEl) searchEl.value = state.q;
+  }
   const anyFilter = () => state.q || GROUPS.some((g) => state[g.key]);
-  function syncUrl() {
-    const u = new URL(location.href);
-    GROUPS.forEach((g) => { if (state[g.key]) u.searchParams.set(g.param, state[g.key]); else u.searchParams.delete(g.param); });
-    if (state.q) u.searchParams.set('q', state.q); else u.searchParams.delete('q');
-    if (state.sort !== 'recent') u.searchParams.set('sort', state.sort); else u.searchParams.delete('sort');
-    history.replaceState(null, '', u.pathname + u.search);
+  function hrefOf(page) {
+    const u = new URLSearchParams(location.search);   // other parameters (campaign tags) stay
+    const set = (k, v) => { if (v) u.set(k, v); else u.delete(k); };
+    GROUPS.forEach((g) => set(g.param, state[g.key]));
+    set('q', state.q); set('sort', state.sort === 'oldest' && 'oldest'); set('page', page > 1 && String(page));
+    return location.pathname + (u.toString() ? '?' + u : '');
   }
-  function textMatch(it) {
-    const term = state.q.trim().toLowerCase();
-    if (!term) return true;
-    const hay = [it.title, it.interview_type, it.market, it.industry, it.expert, it.blurb].concat(it.companies || []).join(' ').toLowerCase();
-    return term.split(/\s+/).every((w) => hay.includes(w));
-  }
-  // A group's counts ignore that group's own selection, so each count is what a click would show.
-  const match = (it, skip) => textMatch(it) && GROUPS.every((g) => g.key === skip || !state[g.key] || it[g.key] === state[g.key]);
+  // Every change is a step in the browser history and starts at page 1 unless a page is given.
+  function go(change) { Object.assign(state, { page: 1 }, change); history.pushState(null, '', hrefOf(state.page)); return load(); }
+  readUrl();
 
   function groupHtml(g, where) {
-    const counts = {};
-    items.forEach((it) => { if (match(it, g.key)) counts[it[g.key]] = (counts[it[g.key]] || 0) + 1; });
+    const counts = facets[g.param] || {};
     const fmt = g.fmt || ((v) => v);
-    const opts = [...new Set(items.map((it) => it[g.key]))].sort((a, b) => (a === 'other') - (b === 'other') || fmt(a).localeCompare(fmt(b))).map((v) => ({ v, n: counts[v] || 0 }));
+    const opts = Object.keys(counts).sort((a, b) => (a === 'other') - (b === 'other') || fmt(a).localeCompare(fmt(b))).map((v) => ({ v, n: counts[v] }));
     if (!opts.length) return '';
     const id = where + '-' + g.key;
     return '<div class="fgrp' + (ui.collapsed[g.key] ? ' collapsed' : '') + '" data-group="' + g.key + '">' +
@@ -80,6 +76,7 @@
           '<label class="lib2-sort">' + esc(t('sort')) + ' <select class="r-select" data-sort>' +
             '<option value="recent">' + esc(t('sortLatest')) + '</option><option value="oldest">' + esc(t('sortOldest')) + '</option></select></label></div>' +
         '<div class="lib2-rows">' + SKELETON + '</div>' +
+        '<nav class="pager" aria-label="Pages"></nav>' +
       '</section>' +
     '</div>' +
     '<div class="sheet" data-sheet="filters" role="dialog" aria-modal="true" aria-label="' + esc(t('filters')) + '">' +
@@ -102,7 +99,7 @@
       '</div></div>';
 
   const $ = (s) => app.querySelector(s);
-  const rowsEl = $('.lib2-rows');
+  const rowsEl = $('.lib2-rows'), pagerEl = $('.pager');
 
   function rowHtml(it) {
     const initials = it.expert.split(/[\s,]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
@@ -137,8 +134,7 @@
       '<div class="acts"><button type="button" class="r-btn r-btn-primary" data-clear>' + esc(t('clearFilters')) + '</button></div></div>';
   }
 
-  function render() {
-    syncUrl();
+  function renderFilters() {
     app.querySelectorAll('.lib2-filters').forEach((box) => { box.innerHTML = filtersHtml(box.dataset.where); });
     app.querySelectorAll('[data-clear]').forEach((b) => { b.hidden = !anyFilter(); });
     const nSel = GROUPS.filter((g) => state[g.key]).length;
@@ -146,41 +142,68 @@
     $('.lib2-active').innerHTML = GROUPS.filter((g) => state[g.key]).map((g) =>
       '<button type="button" data-filter="' + g.key + '" value="' + esc(state[g.key]) + '">' + esc((g.fmt || ((v) => v))(state[g.key])) + ic('x') + '</button>').join('');
     $('[data-sort]').value = state.sort;
-    const byDate = (a, b) => (a.published || '').localeCompare(b.published || '') || a.title.localeCompare(b.title);
-    const shown = items.filter((it) => match(it)).sort(state.sort === 'oldest' ? byDate : (a, b) => byDate(b, a));
-    $('.lib2-count').innerHTML = '<strong>' + esc(plural(shown.length)) + '</strong>';
-    $('.lib2-mobilebar .cnt').textContent = plural(shown.length);
-    $('[data-showres]').textContent = t('showResults', shown.length);
-    rowsEl.innerHTML = shown.length ? shown.map(rowHtml).join('') : emptyHtml();
+  }
+  let seq = 0;
+  async function load() {
+    const my = ++seq;
+    renderFilters();
+    rowsEl.style.opacity = '.55';
+    const qs = new URLSearchParams({ locale: 'en', page: state.page });
+    GROUPS.forEach((g) => { if (state[g.key]) qs.set(g.param, state[g.key]); });
+    if (state.q) qs.set('q', state.q);
+    if (state.sort === 'oldest') qs.set('sort', 'oldest');
+    try {
+      const r = await fetch('/api/transcript-list?' + qs);
+      if (!r.ok) throw new Error('http ' + r.status);
+      const d = await r.json();
+      if (my !== seq) return;
+      facets = d.facets;
+      if (state.page !== d.page) { state.page = d.page; history.replaceState(null, '', hrefOf(d.page)); }   // a page past the end shows the last one
+      renderFilters();
+      $('.lib2-count').innerHTML = '<strong>' + esc(plural(d.total)) + '</strong>' + (d.pages > 1 ? '<span class="pg">(' + esc(t('page', d.page, d.pages)) + ')</span>' : '');
+      $('.lib2-mobilebar .cnt').textContent = plural(d.total);
+      $('[data-showres]').textContent = t('showResults', d.total);
+      rowsEl.innerHTML = d.items.length ? d.items.map(rowHtml).join('') : emptyHtml();
+      pagerEl.innerHTML = R.pager(d.page, d.pages, hrefOf);
+    } catch (_e) {
+      if (my !== seq) return;
+      rowsEl.innerHTML = '<div class="r-empty"><p>' + esc(t('loadError')) + '</p></div>';
+      pagerEl.innerHTML = '';
+    }
+    rowsEl.style.opacity = '';
   }
 
   function setFilter(key, value) {
-    if (!GROUPS.some((g) => g.key === key)) return;
-    state[key] = state[key] === value ? '' : value;
-    render();
+    if (GROUPS.some((g) => g.key === key)) go({ [key]: state[key] === value ? '' : value });
   }
   function clearAll() {
-    GROUPS.forEach((g) => { state[g.key] = ''; });
-    state.q = '';
     if (searchEl) searchEl.value = '';
-    render();
+    go(Object.fromEntries(GROUPS.map((g) => [g.key, '']).concat([['q', '']])));
   }
 
   app.addEventListener('change', (e) => {
     const el = e.target;
     if (el.dataset.filter) setFilter(el.dataset.filter, el.value);
-    else if (el.matches('[data-sort]')) { state.sort = el.value === 'oldest' ? 'oldest' : 'recent'; render(); }
+    else if (el.matches('[data-sort]')) go({ sort: el.value === 'oldest' ? 'oldest' : 'recent' });
   });
   app.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-page]');
+    if (a) {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;   // let "open in new tab" work
+      e.preventDefault();
+      go({ page: parseInt(a.dataset.page, 10) || 1 });
+      app.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
     const b = e.target.closest('button, [data-close]');
     if (!b) return;
     if (b.matches('.lib2-active [data-filter]')) return setFilter(b.dataset.filter, b.value);
     if (b.hasAttribute('data-clear')) return clearAll();
-    if (b.matches('.fgrp-head')) { const g = b.parentElement.dataset.group; ui.collapsed[g] = !ui.collapsed[g]; render(); return; }
+    if (b.matches('.fgrp-head')) { const g = b.parentElement.dataset.group; ui.collapsed[g] = !ui.collapsed[g]; renderFilters(); return; }
     if (b.dataset.open) return openSheet(b.dataset.open);
     if (b.hasAttribute('data-applysort')) {
       const v = (app.querySelector('input[name="msort"]:checked') || {}).value;
-      state.sort = v === 'oldest' ? 'oldest' : 'recent'; closeSheets(); render(); return;
+      closeSheets(); go({ sort: v === 'oldest' ? 'oldest' : 'recent' }); return;
     }
     if (b.hasAttribute('data-close')) closeSheets();
   });
@@ -201,12 +224,10 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheets(); });
 
   let timer = null;
-  function runSearch() { state.q = (searchEl.value || '').trim().slice(0, 60); render(); }
+  function runSearch() { go({ q: (searchEl.value || '').trim().slice(0, 60) }); }
+  window.addEventListener('popstate', () => { readUrl(); load(); });
   if (searchEl) searchEl.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(runSearch, 250); });
   if (searchForm) searchForm.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(timer); runSearch(); });
 
-  fetch('/api/transcript-list?locale=en')
-    .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-    .then((data) => { items = data.items || []; render(); })
-    .catch(() => { rowsEl.innerHTML = '<div class="r-empty"><p>' + esc(t('loadError')) + '</p></div>'; });
+  load();
 })();

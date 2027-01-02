@@ -11,7 +11,6 @@
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const initials = (role) => role.split(/[\s,]+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('');
-  const newest = (a, b) => (b.published || '').localeCompare(a.published || '') || a.title.localeCompare(b.title);
 
   function card(t) {
     return '<a class="xt-card" href="' + LIST + encodeURIComponent(t.slug) + '">' +
@@ -31,12 +30,12 @@
     });
   }
 
-  fetch('/api/transcript-list?locale=en')
+  fetch('/api/transcript-list?locale=en&limit=4')
     .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
     .then((data) => {
       const items = data.items || [];
-      grid.innerHTML = items.slice().sort(newest).slice(0, 4).map(card).join('');
-      count.textContent = items.length + (items.length === 1 ? ' transcript' : ' transcripts') + ' in the library';
+      grid.innerHTML = items.map(card).join('');
+      count.textContent = data.total + (data.total === 1 ? ' transcript' : ' transcripts') + ' in the library';
       empty.hidden = items.length > 0;
     })
     .catch(() => { count.textContent = ''; empty.hidden = false; });
