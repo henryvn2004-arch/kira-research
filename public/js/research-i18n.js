@@ -7,6 +7,9 @@
 
   const S = {
     en: {
+      tab_all: 'All', tab_report: 'Industry reports', tab_market: 'Market reports', tab_interview: 'Interviews', tab_soon: 'Coming soon', seeAll: n => 'See all ' + n,
+      price: 'Price', price_u20: 'Under $20', 'price_20-39': '$20 to $39', 'price_40-59': '$40 to $59', price_60: '$60 and over', size: 'Companies listed', size_u50: 'Under 50', 'size_50-99': '50 to 99', 'size_100-499': '100 to 499', size_500: '500 and over', nCompanies: n => n + ' companies',
+      sortMatch: 'Best match', sortPriceAsc: 'Price: low to high', sortPriceDesc: 'Price: high to low', nearest: 'Close matches', showingFor: q => 'Showing results for “' + q + '”.', sug_product: 'Product', sug_brand: 'Brand', sug_country: 'Market', suggestions: 'Suggestions', searchFor: q => 'Search for “' + q + '”',
       all: 'All', clearAll: 'Clear all', refineBy: 'Refine by', filters: 'Filters', sort: 'Sort',
       sortLatest: 'Latest', sortOldest: 'Oldest', apply: 'Apply',
       analysis: 'Analysis', type: 'Report type', market: 'Market', sector: 'Sector', year: 'Year',
@@ -63,6 +66,9 @@
       nPages: n => n + ' pages', sector_food: 'Food & agriculture', sector_consumer: 'Consumer & retail', sector_finance: 'Financial services', sector_tech: 'Technology & media', sector_health: 'Healthcare', sector_property: 'Real estate & construction', sector_auto: 'Automotive & mobility', sector_logistics: 'Transport & logistics', sector_energy: 'Energy & resources', sector_industrial: 'Industrials', sector_travel: 'Tourism & hospitality', sector_services: 'Education & services'
     },
     ja: {
+      tab_all: 'すべて', tab_report: '業界レポート', tab_market: '市場レポート', tab_interview: 'インタビュー', tab_soon: '近日公開', seeAll: n => 'すべて見る（' + n + '件）',
+      price: '価格', price_u20: '20ドル未満', 'price_20-39': '20〜39ドル', 'price_40-59': '40〜59ドル', price_60: '60ドル以上', size: '掲載企業数', size_u50: '50社未満', 'size_50-99': '50〜99社', 'size_100-499': '100〜499社', size_500: '500社以上', nCompanies: n => n + '社',
+      sortMatch: '関連度順', sortPriceAsc: '価格の安い順', sortPriceDesc: '価格の高い順', nearest: '近い内容のもの', showingFor: q => '「' + q + '」の検索結果を表示しています。', sug_product: '製品', sug_brand: 'ブランド', sug_country: '市場', suggestions: '候補', searchFor: q => '「' + q + '」を検索',
       all: 'すべて', clearAll: 'すべて解除', refineBy: '絞り込み', filters: '絞り込み', sort: '並び替え',
       sortLatest: '新しい順', sortOldest: '古い順', apply: '適用',
       analysis: '分析の種類', type: 'レポート種別', market: '市場', sector: '業界', year: '年',
@@ -115,6 +121,9 @@
       nPages: n => n + ' ページ', sector_food: '食品・農業', sector_consumer: '消費財・小売', sector_finance: '金融サービス', sector_tech: 'テクノロジー・メディア', sector_health: 'ヘルスケア', sector_property: '不動産・建設', sector_auto: '自動車・モビリティ', sector_logistics: '運輸・物流', sector_energy: 'エネルギー・資源', sector_industrial: '製造業', sector_travel: '観光・ホスピタリティ', sector_services: '教育・専門サービス'
     },
     ko: {
+      tab_all: '전체', tab_report: '산업 보고서', tab_market: '시장 보고서', tab_interview: '인터뷰', tab_soon: '곧 공개', seeAll: n => '전체 보기 (' + n + '건)',
+      price: '가격', price_u20: '20달러 미만', 'price_20-39': '20~39달러', 'price_40-59': '40~59달러', price_60: '60달러 이상', size: '수록 기업 수', size_u50: '50개 미만', 'size_50-99': '50~99개', 'size_100-499': '100~499개', size_500: '500개 이상', nCompanies: n => n + '개 기업',
+      sortMatch: '관련도순', sortPriceAsc: '낮은 가격순', sortPriceDesc: '높은 가격순', nearest: '비슷한 결과', showingFor: q => '‘' + q + '’ 검색 결과를 표시합니다.', sug_product: '제품', sug_brand: '브랜드', sug_country: '시장', suggestions: '추천 검색어', searchFor: q => '‘' + q + '’ 검색',
       all: '전체', clearAll: '모두 해제', refineBy: '필터', filters: '필터', sort: '정렬',
       sortLatest: '최신순', sortOldest: '오래된순', apply: '적용',
       analysis: '분석 유형', type: '보고서 유형', market: '시장', sector: '산업', year: '연도',
@@ -167,6 +176,9 @@
       nPages: n => n + '페이지', sector_food: '식품·농업', sector_consumer: '소비재·유통', sector_finance: '금융 서비스', sector_tech: '기술·미디어', sector_health: '헬스케어', sector_property: '부동산·건설', sector_auto: '자동차·모빌리티', sector_logistics: '운송·물류', sector_energy: '에너지·자원', sector_industrial: '제조업', sector_travel: '관광·숙박', sector_services: '교육·전문 서비스'
     },
     zh: {
+      tab_all: '全部', tab_report: '行业报告', tab_market: '市场报告', tab_interview: '访谈', tab_soon: '即将发布', seeAll: n => '查看全部' + n + '项',
+      price: '价格', price_u20: '20美元以下', 'price_20-39': '20至39美元', 'price_40-59': '40至59美元', price_60: '60美元及以上', size: '收录企业数', size_u50: '50家以下', 'size_50-99': '50至99家', 'size_100-499': '100至499家', size_500: '500家及以上', nCompanies: n => n + '家企业',
+      sortMatch: '最相关', sortPriceAsc: '价格从低到高', sortPriceDesc: '价格从高到低', nearest: '相近结果', showingFor: q => '当前显示“' + q + '”的搜索结果。', sug_product: '产品', sug_brand: '品牌', sug_country: '市场', suggestions: '搜索建议', searchFor: q => '搜索“' + q + '”',
       all: '全部', clearAll: '全部清除', refineBy: '筛选', filters: '筛选', sort: '排序',
       sortLatest: '最新', sortOldest: '最早', apply: '应用',
       analysis: '分析类型', type: '报告类型', market: '市场', sector: '行业', year: '年份',
@@ -221,16 +233,17 @@
   };
 
   const COUNTRY = {
-    ja: { vietnam: 'ベトナム', thailand: 'タイ', indonesia: 'インドネシア', malaysia: 'マレーシア', singapore: 'シンガポール', philippines: 'フィリピン', cambodia: 'カンボジア', laos: 'ラオス', myanmar: 'ミャンマー', brunei: 'ブルネイ', australia: 'オーストラリア', 'new zealand': 'ニュージーランド', taiwan: '台湾', japan: '日本', 'south korea': '韓国' },
-    ko: { vietnam: '베트남', thailand: '태국', indonesia: '인도네시아', malaysia: '말레이시아', singapore: '싱가포르', philippines: '필리핀', cambodia: '캄보디아', laos: '라오스', myanmar: '미얀마', brunei: '브루나이', australia: '호주', 'new zealand': '뉴질랜드', taiwan: '대만', japan: '일본', 'south korea': '한국' },
-    zh: { vietnam: '越南', thailand: '泰国', indonesia: '印度尼西亚', malaysia: '马来西亚', singapore: '新加坡', philippines: '菲律宾', cambodia: '柬埔寨', laos: '老挝', myanmar: '缅甸', brunei: '文莱', australia: '澳大利亚', 'new zealand': '新西兰', taiwan: '中国台湾', japan: '日本', 'south korea': '韩国' }
+    ja: { vietnam: 'ベトナム', thailand: 'タイ', indonesia: 'インドネシア', malaysia: 'マレーシア', singapore: 'シンガポール', philippines: 'フィリピン', cambodia: 'カンボジア', laos: 'ラオス', myanmar: 'ミャンマー', brunei: 'ブルネイ', australia: 'オーストラリア', 'new zealand': 'ニュージーランド', taiwan: '台湾', japan: '日本', 'south korea': '韓国', 'hong kong': '香港' },
+    ko: { vietnam: '베트남', thailand: '태국', indonesia: '인도네시아', malaysia: '말레이시아', singapore: '싱가포르', philippines: '필리핀', cambodia: '캄보디아', laos: '라오스', myanmar: '미얀마', brunei: '브루나이', australia: '호주', 'new zealand': '뉴질랜드', taiwan: '대만', japan: '일본', 'south korea': '한국', 'hong kong': '홍콩' },
+    zh: { vietnam: '越南', thailand: '泰国', indonesia: '印度尼西亚', malaysia: '马来西亚', singapore: '新加坡', philippines: '菲律宾', cambodia: '柬埔寨', laos: '老挝', myanmar: '缅甸', brunei: '文莱', australia: '澳大利亚', 'new zealand': '新西兰', taiwan: '中国台湾', japan: '日本', 'south korea': '韩国', 'hong kong': '香港' }
   };
-  // Analysis types (tax_competencies.key; topics.competency_key, living_reports.analysis).
+  // Report types: the five market report types (library_market_type(), migration 093), then the analyses of industry reports
+  // (tax_competencies.key; topics.competency_key, living_reports.analysis).
   const ANALYSIS = {
-    en: { market_assessment: 'Market overview', competitive_intelligence: 'Competitive landscape', customer_demand: 'Customer insight', distribution_channel: 'Distribution', pricing_landed_cost: 'Pricing', product_portfolio: 'Value proposition', market_entry: 'Market entry strategy', partner_search: 'Partner landscape', investment_case: 'Investment analysis', m_and_a: 'M&A landscape', regulatory_climate: 'Regulatory landscape', growth_strategy: 'Growth strategy', value_chain: 'Value chain', operating_model: 'Operating model', case_studies: 'Case studies', trends_outlook: 'Trends & outlook', ai_impact: 'AI impact' },
-    ja: { market_assessment: '市場概要', competitive_intelligence: '競争環境', customer_demand: '顧客インサイト', distribution_channel: '流通チャネル', pricing_landed_cost: '価格分析', product_portfolio: '価値提案', market_entry: '市場参入戦略', partner_search: 'パートナー候補', investment_case: '投資分析', m_and_a: 'M&A動向', regulatory_climate: '規制環境', growth_strategy: '成長戦略', value_chain: 'バリューチェーン', operating_model: 'オペレーティングモデル', case_studies: 'ケーススタディ', trends_outlook: 'トレンドと展望', ai_impact: 'AIの影響' },
-    ko: { market_assessment: '시장 개요', competitive_intelligence: '경쟁 구도', customer_demand: '고객 인사이트', distribution_channel: '유통 채널', pricing_landed_cost: '가격 분석', product_portfolio: '가치 제안', market_entry: '시장 진출 전략', partner_search: '파트너 현황', investment_case: '투자 분석', m_and_a: 'M&A 동향', regulatory_climate: '규제 환경', growth_strategy: '성장 전략', value_chain: '가치사슬', operating_model: '운영 모델', case_studies: '사례 연구', trends_outlook: '트렌드와 전망', ai_impact: 'AI 영향' },
-    zh: { market_assessment: '市场概览', competitive_intelligence: '竞争格局', customer_demand: '客户洞察', distribution_channel: '分销渠道', pricing_landed_cost: '定价分析', product_portfolio: '价值主张', market_entry: '市场进入策略', partner_search: '合作伙伴格局', investment_case: '投资分析', m_and_a: '并购格局', regulatory_climate: '监管环境', growth_strategy: '增长战略', value_chain: '价值链', operating_model: '运营模式', case_studies: '案例研究', trends_outlook: '趋势与展望', ai_impact: 'AI 影响' }
+    en: { market_structure: 'Market structure', distributor_selection: 'Distributor selection kit', route_to_market: 'Route to market', country_of_origin: 'Country of origin', brand_distribution: 'Brand distribution map', market_assessment: 'Market overview', competitive_intelligence: 'Competitive landscape', customer_demand: 'Customer insight', distribution_channel: 'Distribution', pricing_landed_cost: 'Pricing', product_portfolio: 'Value proposition', market_entry: 'Market entry strategy', partner_search: 'Partner landscape', investment_case: 'Investment analysis', m_and_a: 'M&A landscape', regulatory_climate: 'Regulatory landscape', growth_strategy: 'Growth strategy', value_chain: 'Value chain', operating_model: 'Operating model', case_studies: 'Case studies', trends_outlook: 'Trends & outlook', ai_impact: 'AI impact' },
+    ja: { market_structure: '市場構造', distributor_selection: '代理店選定キット', route_to_market: '流通ルート', country_of_origin: '原産国', brand_distribution: 'ブランド流通マップ', market_assessment: '市場概要', competitive_intelligence: '競争環境', customer_demand: '顧客インサイト', distribution_channel: '流通チャネル', pricing_landed_cost: '価格分析', product_portfolio: '価値提案', market_entry: '市場参入戦略', partner_search: 'パートナー候補', investment_case: '投資分析', m_and_a: 'M&A動向', regulatory_climate: '規制環境', growth_strategy: '成長戦略', value_chain: 'バリューチェーン', operating_model: 'オペレーティングモデル', case_studies: 'ケーススタディ', trends_outlook: 'トレンドと展望', ai_impact: 'AIの影響' },
+    ko: { market_structure: '시장 구조', distributor_selection: '유통사 선정 키트', route_to_market: '유통 경로', country_of_origin: '원산지', brand_distribution: '브랜드 유통 지도', market_assessment: '시장 개요', competitive_intelligence: '경쟁 구도', customer_demand: '고객 인사이트', distribution_channel: '유통 채널', pricing_landed_cost: '가격 분석', product_portfolio: '가치 제안', market_entry: '시장 진출 전략', partner_search: '파트너 현황', investment_case: '투자 분석', m_and_a: 'M&A 동향', regulatory_climate: '규제 환경', growth_strategy: '성장 전략', value_chain: '가치사슬', operating_model: '운영 모델', case_studies: '사례 연구', trends_outlook: '트렌드와 전망', ai_impact: 'AI 영향' },
+    zh: { market_structure: '市场结构', distributor_selection: '经销商遴选工具包', route_to_market: '渠道模式', country_of_origin: '原产国', brand_distribution: '品牌分销版图', market_assessment: '市场概览', competitive_intelligence: '竞争格局', customer_demand: '客户洞察', distribution_channel: '分销渠道', pricing_landed_cost: '定价分析', product_portfolio: '价值主张', market_entry: '市场进入策略', partner_search: '合作伙伴格局', investment_case: '投资分析', m_and_a: '并购格局', regulatory_climate: '监管环境', growth_strategy: '增长战略', value_chain: '价值链', operating_model: '运营模式', case_studies: '案例研究', trends_outlook: '趋势与展望', ai_impact: 'AI 影响' }
   };
   if (window.kiraTw) window.kiraTw.fill([S, COUNTRY, ANALYSIS]);
   const DATE_LOCALE = { en: 'en-GB', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN', tw: 'zh-TW' };
