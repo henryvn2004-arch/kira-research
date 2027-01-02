@@ -123,6 +123,7 @@
         '<div class="lib2-bar"><div class="lib2-count"></div>' +
           '<label class="lib2-sort">' + esc(t('sort')) + ' <select class="r-select" data-sort></select></label></div>' +
         '<p class="lib2-fixed" hidden></p>' +
+        '<p class="lib2-wait" role="status" hidden></p>' +
         '<div class="lib2-rows">' + SKELETON + '</div>' +
         '<nav class="pager" aria-label="Pages"></nav>' +
       '</section>' +
@@ -286,25 +287,51 @@
     } catch (_e) { /* storage blocked: count it */ }
     return true;
   }
+  const soonSeen = new Map();   // query → topics, so that going back to a search does not ask again
   async function addSoon(my, empty) {
-    const cs = window.kiraComingSoon;
-    if (!cs || state.q.length < 3 || state.page > 1) return;
-    let items = [];
-    try {
+    const cs = window.kiraComingSoon, q = state.q;
+    if (!cs || q.length < 3 || state.page > 1) return;
+    let items = soonSeen.get(q) || [];
+    if (!soonSeen.has(q)) try {
       const r = await fetch('/api/topic-search', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ q: state.q, unmet: empty && firstTime(state.q.toLowerCase()), locale })
       });
-      if (r.ok) items = (await r.json()).items || [];
+      if (r.ok) { items = (await r.json()).items || []; soonSeen.set(q, items); }
     } catch (_e) { /* the library list stays usable without it */ }
     if (my !== seq) return;
     const html = items.length ? cs.strip(items) : (empty ? cs.requestBox(state.q) : '');
     if (html) rowsEl.insertAdjacentHTML('beforeend', html);
   }
 
-  let seq = 0;
+  // Answers are kept in memory: back, forward and switching tabs do not call again. The site allows a limited number of calls a
+  // minute per visitor; when that is used up (429) nothing is asked until `pausedUntil`, and the list then tries again by itself.
+  const KEEP = 40, KEEP_MS = 600000, WAITS = [10, 30];   // answers kept, for how long; seconds to wait when the server does not say
+  const lists = new Map();
+  let pausedUntil = 0;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function keep(map, key, d) { map.delete(key); map.set(key, { d, at: Date.now() }); if (map.size > KEEP) map.delete(map.keys().next().value); return d; }
+  function kept(map, key) { const e = map.get(key); return e && Date.now() - e.at < KEEP_MS ? e.d : null; }
+  function pause(r, wait) { pausedUntil = Date.now() + Math.min(Math.max(parseInt(r.headers.get('retry-after'), 10) || wait, 1), 60) * 1000; }
+  function waiting(text) { const w = $('.lib2-wait'); w.hidden = !text; w.textContent = text || ''; }
+  // The list for these parameters, or null when a newer load has started meanwhile.
+  async function getList(key, my) {
+    const have = kept(lists, key);
+    if (have) return have;
+    for (let n = 0; ; n++) {
+      if (Date.now() < pausedUntil) { waiting(t('wait')); await sleep(pausedUntil - Date.now()); }
+      if (my !== seq) return null;
+      const r = await fetch('/api/library-list?' + key);
+      if (r.ok) return keep(lists, key, await r.json());
+      if (r.status !== 429 || n >= WAITS.length) throw new Error('http ' + r.status);
+      pause(r, WAITS[n]);
+    }
+  }
+
+  let seq = 0, shown = false;   // shown: a list is on screen
   async function load() {
     const my = ++seq;
+    waiting('');
     renderFilters();
     rowsEl.style.opacity = '.55';
     const qs = new URLSearchParams({ locale, with: 'interviews', status: state.tab === 'soon' ? 'soon' : 'all' });
@@ -312,10 +339,9 @@
     FILTERS.concat('q').forEach(k => { if (state[k]) qs.set(k, state[k]); });
     if (state.sort && state.tab) qs.set('sort', state.sort);
     try {
-      const r = await fetch('/api/library-list?' + qs);
-      if (!r.ok) throw new Error('http ' + r.status);
-      const d = await r.json();
+      const d = await getList(qs.toString(), my);
       if (my !== seq) return;
+      waiting(''); shown = true;
       facets = d.facets || facets;
       lastTotal = d.total || 0;
       const items = d.items || [], countKey = state.tab === 'report' || state.tab === 'market' ? 'reports' : 'results';
@@ -333,10 +359,10 @@
       if (state.q && !items.length) addSoon(my, true);   // request form, or planned topics the list does not know
     } catch (_e) {
       if (my !== seq) return;
+      if (shown) return waiting(t('loadError'));   // the rows that were there stay, greyed: they are the previous list
       rowsEl.innerHTML = '<div class="r-empty"><p>' + esc(t('loadError')) + '</p></div>';
-    } finally {
-      if (my === seq) rowsEl.style.opacity = '';
     }
+    rowsEl.style.opacity = '';
   }
 
   // ── Events (delegated; filter markup is re-rendered on every load) ──
@@ -394,7 +420,26 @@
 
   // ── Search box ── Typing opens suggestions (products, brands, markets, with their number of reports); a suggestion sets exact
   // filters, Enter or the button searches the words as typed.
-  let box = null, opts = [], at = -1, timer = null, asked = 0;
+  const SUG_MAX = 40, SUG_SHOW = 8, SUG_WAIT = 300;   // most suggestions the server sends, and the box shows; pause in the typing before it is asked
+  const sugs = new Map();
+  let box = null, opts = [], at = -1, timer = null, asked = 0, call = null;
+  const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase();
+  // While one word is being typed on, a shorter answer that was complete (fewer than SUG_MAX) already holds the longer one.
+  // null = ask the server (nothing fits here: it also knows other languages and typing mistakes).
+  function fromShorter(q) {
+    for (let i = q.length - 1; i > 0 && !/\s/.test(q[i]); i--) {
+      const have = kept(sugs, q.slice(0, i));
+      if (!have) continue;
+      if (have.length >= SUG_MAX) return null;
+      const words = q.split(/\s+/);
+      const fit = have.filter(o => {
+        const name = ' ' + fold([o.label, o.key, o.t === 'country' ? R.country(o.key) : '', o.country, o.country && R.country(o.country)].join(' '));
+        return words.every(w => name.includes(/^[\x00-\u024f]*$/.test(w) ? ' ' + w : w));
+      });
+      return fit.length ? fit : null;
+    }
+    return null;
+  }
   function closeBox() { at = -1; opts = []; if (box) { box.hidden = true; box.innerHTML = ''; } searchEl.setAttribute('aria-expanded', 'false'); searchEl.removeAttribute('aria-activedescendant'); }
   function runSearch() { clearTimeout(timer); asked++; closeBox(); go({ q: (searchEl.value || '').trim().slice(0, 80), sort: '' }); }
   function choose(o) {
@@ -408,18 +453,25 @@
     if (at >= 0) searchEl.setAttribute('aria-activedescendant', 'lib-sug-' + at); else searchEl.removeAttribute('aria-activedescendant');
   }
   async function suggest() {
-    const q = searchEl.value.trim(), my = ++asked;
+    const q = fold(searchEl.value.trim()), my = ++asked;
+    if (call) call.abort();
     if (q.length < (/^[\x00-\u024f]*$/.test(q) ? 2 : 1)) return closeBox();
     try {
-      const r = await fetch('/api/library-suggest?' + new URLSearchParams({ locale, q }));
-      const items = r.ok ? (await r.json()).items || [] : [];
+      let items = kept(sugs, q) || fromShorter(q);
+      if (!items) {
+        if (Date.now() < pausedUntil) return closeBox();
+        call = new AbortController();
+        const r = await fetch('/api/library-suggest?' + new URLSearchParams({ locale, q }), { signal: call.signal });
+        if (r.status === 429) pause(r, WAITS[0]);
+        items = r.ok ? keep(sugs, q, (await r.json()).items || []) : [];
+      }
       if (my !== asked) return;
       if (!items.length) return closeBox();
-      opts = items; at = -1;
+      items = opts = items.slice(0, SUG_SHOW); at = -1;
       box.innerHTML = items.map((o, i) => '<div role="option" id="lib-sug-' + i + '" data-i="' + i + '" aria-selected="false"><span class="k">' + esc(t('sug_' + o.t)) + '</span><b>' +
         esc(o.t === 'country' ? R.country(o.key) : o.label || R.label(o.key)) + (o.country ? ' <i>· ' + esc(R.country(o.country)) + '</i>' : '') + '</b><span class="n">' + esc(count('results', o.n)) + '</span></div>').join('');
       box.hidden = false; searchEl.setAttribute('aria-expanded', 'true');
-    } catch (_e) { closeBox(); }
+    } catch (_e) { if (my === asked) closeBox(); }
   }
   if (searchEl && searchForm) {
     box = document.createElement('div');
@@ -427,7 +479,7 @@
     box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', t('suggestions'));
     searchForm.appendChild(box);
     Object.entries({ role: 'combobox', autocomplete: 'off', 'aria-autocomplete': 'list', 'aria-controls': 'lib-suggest', 'aria-expanded': 'false' }).forEach(([k, v]) => searchEl.setAttribute(k, v));
-    searchEl.addEventListener('input', () => { clearTimeout(timer); if (!searchEl.value && state.q) return runSearch(); timer = setTimeout(suggest, 150); });
+    searchEl.addEventListener('input', () => { clearTimeout(timer); if (!searchEl.value && state.q) return runSearch(); timer = setTimeout(suggest, SUG_WAIT); });
     searchEl.addEventListener('keydown', e => {
       if (e.isComposing || box.hidden) return;   // Enter while choosing Japanese / Chinese characters is not ours
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = opts.length + 1; mark((at + 1 + (e.key === 'ArrowDown' ? 1 : n - 1)) % n - 1); }

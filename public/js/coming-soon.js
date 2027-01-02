@@ -132,6 +132,7 @@
       document.querySelectorAll('link[data-kira-hreflang]').forEach(l => l.remove());
       return;
     }
+    if (document.querySelector('meta[name="robots"]')) return;   // the server already wrote it (api/ssr.js)
     const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex,follow'; document.head.appendChild(m);
   }
 

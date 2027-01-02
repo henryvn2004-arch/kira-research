@@ -505,6 +505,48 @@ test.describe('public APIs', () => {
     await expect(page.locator('.lib2-active button')).toHaveCount(0);
   });
 
+  // The firewall allows a limited number of /api calls a minute per visitor, so the page must be sparing and must survive a 429. Answers are made up here.
+  async function fakeLibrary(page) {
+    const calls = { list: 0, suggest: 0, block: 0 };
+    const item = (i) => ({ kind: 'report', slug: 'r' + i, title: 'Report ' + i, country: 'Vietnam', industry: 'Coffee', year: 2026, cover: {} });
+    await page.route('**/api/library-list?*', (r) => {
+      calls.list++;
+      if (calls.block > 0) { calls.block--; return r.fulfill({ status: 429, headers: { 'retry-after': '1' }, body: 'Too Many Requests' }); }
+      return r.fulfill({ json: { items: [1, 2, 3].map(item), total: 50, facets: { products: { report: 50, interview: 9 }, countries: { vietnam: 50 } }, fixed: {}, nearest: [] } });
+    });
+    await page.route('**/api/library-suggest?*', (r) => { calls.suggest++; return r.fulfill({ json: { items: [{ t: 'product', key: 'coffee', label: 'Coffee', n: 9 }, { t: 'product', key: 'coffee machines', label: 'Coffee machines', n: 4 }] } }); });
+    await page.goto('/en/library');
+    await expect(page.locator('.lrow')).toHaveCount(3);
+    return calls;
+  }
+  test('library page: typing on, back and tabs reuse the answers it has', async ({ page }) => {
+    const calls = await fakeLibrary(page);
+    const input = page.locator('#lib-search'), opt = page.locator('.r-suggest [role="option"]');
+    await input.pressSequentially('cof', { delay: 20 });
+    await expect(opt).toHaveCount(2);
+    await input.pressSequentially('fee', { delay: 400 });
+    await expect(opt).toHaveCount(2);
+    expect(calls.suggest).toBe(1);
+    await page.keyboard.press('Escape');
+    await page.locator('.lib2-tabs [data-tab="report"]').click();
+    await expect(page).toHaveURL(/product=report/);
+    await expect.poll(() => calls.list).toBe(2);
+    await page.goBack();
+    await expect(page).not.toHaveURL(/product=/);
+    await page.goForward();
+    await expect(page.locator('.lrow')).toHaveCount(3);
+    expect(calls.list).toBe(2);
+  });
+  test('library page: when the site asks to slow down the rows stay and the list comes by itself', async ({ page }) => {
+    const calls = await fakeLibrary(page);
+    calls.block = 1;
+    await page.locator('.lib2-tabs [data-tab="report"]').click();
+    await expect(page.locator('.lib2-wait')).toHaveText('One moment, loading more results.');
+    await expect(page.locator('.lrow')).toHaveCount(3);
+    await expect(page.locator('.lib2-wait')).toBeHidden({ timeout: 5000 });
+    expect(calls.list).toBe(3);
+  });
+
   test('/api/library-list: word order does not matter and a typing mistake is corrected', async ({ request }) => {
     const get = async (q) => (await request.get('/api/library-list?q=' + encodeURIComponent(q))).json();
     const a = await get('vietnam coffee'), b = await get('coffee vietnam'), c = await get('vietnam cofee');
@@ -1190,7 +1232,9 @@ test.describe('Server-rendered content pages (raw HTML, bot user agent)', () => 
     expect(h).toContain('id="overview"');
     expect(h).toContain('id="key-questions"');
     expect(h).toContain('"@type":"Product"');
-    expect(h.replace(/<script[\s\S]*?<\/script>/g, '')).not.toContain('report-full-content');   // the page script and the JSON-LD name the class
+    const body = h.split('<!--SSR-->')[1].split('<!--/SSR-->')[0];   // what the server wrote; the page script and the JSON-LD name the class
+    expect(body).toContain('id="overview"');
+    expect(body).not.toContain('report-full-content');
     const ja = await htmlOf(request, `/ja/reports/${it.slug}`);
     expect(ja).toContain('id="overview"');
   });
