@@ -16,3 +16,7 @@ export async function pagedAll(read, path, { order = 'id', page = 1000, max = 20
   }
   return out;
 }
+
+// One condition inside `or=(...)` on a name as written in the data. Quoted, because a comma or bracket in the name would end the
+// condition; encoded, because "&" would end the parameter ("Food, beverage & agriculture").
+export const orEq = (column, value) => `${column}.eq.${encodeURIComponent('"' + String(value).replace(/[\\"]/g, '\\$&') + '"')}`;

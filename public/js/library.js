@@ -268,7 +268,6 @@
       '<div class="acts"><button type="button" class="r-btn r-btn-primary" data-clear>' + esc(t('clearFilters')) + '</button>' +
       '<a class="r-btn r-btn-outline" href="/' + locale + '/library">' + esc(t('browseAll')) + '</a></div></div>';
   }
-  // Page links, not buttons: crawlers follow <a href="?page=N">, with the current search and filters.
   // Search with no (or few) library hits: planned topics, or a placeholder topic for a
   // market + industry KIRA covers, or a request form (api/topic-search, migration 029).
   // Only the first no-hit search of a query per tab session counts as demand.

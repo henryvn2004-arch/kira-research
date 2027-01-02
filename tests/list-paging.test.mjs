@@ -60,3 +60,11 @@ test('plain lists: the same cut as the reader sees, a link to every page, own ad
     assert.equal((page.match(/hreflang="[^"]+" href="[^"]+\?page=2"/g) || []).length, 6);
   }
 });
+
+test('a name inside or=(...) survives &, commas, brackets and quotes', async () => {
+  const { orEq } = await import('../api/_lib/paged.js');
+  const u = new URL(`https://x/insights?or=(${[orEq('country', 'Vietnam'), orEq('industry', 'Food, "fresh" & (frozen)')].join(',')})&status=eq.published`);
+  assert.equal(u.searchParams.get('or'), '(country.eq."Vietnam",industry.eq."Food, \\"fresh\\" & (frozen)")');
+  assert.equal(u.searchParams.get('status'), 'eq.published');
+  for (const f of ['api/library-report.js', 'api/insight.js']) assert.doesNotMatch(readFileSync(f, 'utf8'), /(country|industry)\.eq\.\$\{/);
+});

@@ -9,6 +9,7 @@
 // related reports so the article page can link them.
 // ============================================================
 
+import { orEq } from './_lib/paged.js';
 import { coverUrls, insightCoverUrls } from './_lib/cover.js';
 import { cardText, cleanLede } from './_lib/lede.js';
 import { publishedYear } from './_lib/report-kind.js';
@@ -163,8 +164,8 @@ export default async function handler(req, res) {
     let relatedInsights = [];
     try {
       const orParts = [];
-      if (base.country)  orParts.push(`country.eq.${encodeURIComponent(base.country)}`);
-      if (base.industry) orParts.push(`industry.eq.${encodeURIComponent(base.industry)}`);
+      if (base.country)  orParts.push(orEq('country', base.country));
+      if (base.industry) orParts.push(orEq('industry', base.industry));
       if (orParts.length) {
         const candWhere =
           `or=(${orParts.join(',')})` +

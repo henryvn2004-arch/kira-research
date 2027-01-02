@@ -12,6 +12,7 @@
 // Falls back gracefully when only one of the two rows exists.
 // ============================================================
 
+import { orEq } from './_lib/paged.js';
 import { coverUrls, insightCoverUrls } from './_lib/cover.js';
 import { cardText, cleanLede, hasPreviewText } from './_lib/lede.js';
 import { fixEyebrow } from './_lib/eyebrow.js';
@@ -125,8 +126,8 @@ export default async function handler(req, res) {
     let relatedInsights = [];
     try {
       const orParts = [];
-      if (base.country)  orParts.push(`country.eq.${base.country}`);
-      if (base.industry) orParts.push(`industry.eq.${base.industry}`);
+      if (base.country)  orParts.push(orEq('country', base.country));
+      if (base.industry) orParts.push(orEq('industry', base.industry));
       orParts.push(`related_report_slugs.cs.{${slug}}`);
       const nowIso = new Date().toISOString();
       const candidates = await sb(
@@ -197,8 +198,8 @@ export default async function handler(req, res) {
     let relatedReports = [];
     try {
       const orParts = [];
-      if (base.country)  orParts.push(`country.eq.${encodeURIComponent(base.country)}`);
-      if (base.industry) orParts.push(`industry.eq.${encodeURIComponent(base.industry)}`);
+      if (base.country)  orParts.push(orEq('country', base.country));
+      if (base.industry) orParts.push(orEq('industry', base.industry));
       if (!orParts.length) throw new Error('no country/industry on base');
 
       // A market report points to the other market reports of its product; a library report never to market reports.
