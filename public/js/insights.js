@@ -3,9 +3,9 @@
 // newsletter sign-up (waitlist, source=insights) and the latest reports.
 (function () {
   const R = window.kiraR, t = R.t, esc = R.esc, ic = R.icon, locale = R.locale;
-  // Page 1 without a search holds the featured article + 12 cards (13);
-  // every other page holds 12 cards, so the 3-column grid stays full.
-  const PAGE = 12, FIRST = 13;
+  // Page 1 without a search holds the featured article + 24 cards (25);
+  // every other page holds 24 cards, so the 3-column grid stays full. api/_lib/listing.js cuts its pages the same way.
+  const PAGE = 24, FIRST = 25;
   const root = document.getElementById('ins-app');
   const chipsEl = document.getElementById('ins-chips');
   const searchEl = document.getElementById('ins-search');
@@ -17,24 +17,30 @@
   const SECTORS = ['food', 'consumer', 'finance', 'tech', 'health', 'property', 'auto', 'logistics', 'energy', 'industrial', 'travel', 'services'];   // the library's 12 sectors (api/_lib/sectors.js)
   const ALLOWED = new Set(MARKETS.concat(SECTORS));
 
-  const p0 = new URLSearchParams(location.search);
-  let cat = ALLOWED.has((p0.get('cat') || '').toLowerCase()) ? p0.get('cat').toLowerCase() : '';
-  let q = (p0.get('q') || '').slice(0, 64);
-  let page = Math.max(1, parseInt(p0.get('page'), 10) || 1);
-  if (searchEl) searchEl.value = q;
+  let cat, q, page;
+  function readUrl() {
+    const p = new URLSearchParams(location.search), c = (p.get('cat') || '').toLowerCase();
+    cat = ALLOWED.has(c) ? c : '';
+    q = (p.get('q') || '').slice(0, 64);
+    page = Math.max(1, parseInt(p.get('page'), 10) || 1);
+    if (searchEl) searchEl.value = q;
+  }
+  readUrl();
 
   function chipsHtml() {
     const b = (v, label) => '<button type="button" data-cat="' + v + '" aria-pressed="' + (cat === v) + '">' + esc(label) + '</button>';
     return b('', t('all')) + MARKETS.map(m => b(m, R.country(m))).join('') + '<span class="div" aria-hidden="true"></span>' +
       SECTORS.map(s => b(s, t('sector_' + s))).join('');
   }
-  function syncUrl() {
-    const u = new URLSearchParams();
+  function hrefOf(page) {
+    const u = new URLSearchParams(location.search);   // other parameters (campaign tags) stay
+    ['cat', 'q', 'page'].forEach(k => u.delete(k));
     if (cat) u.set('cat', cat);
     if (q) u.set('q', q);
     if (page > 1) u.set('page', String(page));
-    history.replaceState(null, '', location.pathname + (u.toString() ? '?' + u : ''));
+    return location.pathname + (u.toString() ? '?' + u : '');
   }
+  function go() { history.pushState(null, '', hrefOf(page)); return load(); }
 
   const minutes = rt => { const m = String(rt || '').match(/\d+/); return m ? m[0] + ' ' + t('minRead') : ''; };
   const kicker = it => [it.country ? R.country(it.country) : '', it.industry ? it.industryLabel || R.sector(it.industry) : ''].filter(Boolean).join(' · ');
@@ -59,26 +65,6 @@
       '<h3>' + esc(it.title || it.slug) + '</h3>' + (it.excerpt ? '<p>' + esc(it.excerpt) + '</p>' : '') +
       '<div class="foot"><span>' + esc(minutes(it.read_time)) + '</span><span class="go">' + esc(t('readArticle')) + ic('arrow') + '</span></div></div></a>';
   }
-  // Page links, not buttons, so crawlers can follow them; the other query params (cat, q, ...) stay.
-  function pageHref(n) {
-    const u = new URLSearchParams(location.search);
-    if (n > 1) u.set('page', String(n)); else u.delete('page');
-    return location.pathname + (u.toString() ? '?' + u : '');
-  }
-  function pagerHtml(pages) {
-    if (pages <= 1) return '';
-    const set = [...new Set([1, pages, page - 1, page, page + 1].filter(n => n >= 1 && n <= pages))].sort((a, b) => a - b);
-    const step = (n, off, label, inner) => off
-      ? '<a aria-disabled="true" aria-label="' + esc(label) + '">' + inner + '</a>'
-      : '<a href="' + esc(pageHref(n)) + '" data-page="' + n + '" aria-label="' + esc(label) + '">' + inner + '</a>';
-    let out = step(page - 1, page === 1, t('prev'), '<span style="transform:scaleX(-1);display:inline-flex">' + ic('chev') + '</span>');
-    set.forEach((n, i) => {
-      if (i && n - set[i - 1] > 1) out += '<span class="gap">…</span>';
-      out += '<a href="' + esc(pageHref(n)) + '" data-page="' + n + '"' + (n === page ? ' aria-current="page"' : '') + '>' + n + '</a>';
-    });
-    return out + step(page + 1, page === pages, t('next'), ic('chev'));
-  }
-
   root.innerHTML =
     '<div class="ins-wrap">' +
       '<div class="ins-main" aria-live="polite"><div class="ins-list">' + '<div class="sk-row" aria-hidden="true"></div>'.repeat(4) + '</div><nav class="pager" aria-label="Pages"></nav></div>' +
@@ -97,7 +83,6 @@
   let seq = 0;
   async function load() {
     const my = ++seq;
-    syncUrl();
     if (chipsEl) chipsEl.innerHTML = chipsHtml();
     listEl.style.opacity = '.55';
     const lead = q ? PAGE : FIRST;
@@ -112,6 +97,7 @@
       const items = d.items || [];
       const total = d.total || 0;
       const pages = total <= lead ? 1 : 1 + Math.ceil((total - lead) / PAGE);
+      if (page > pages) { page = pages; history.replaceState(null, '', hrefOf(page)); return load(); }
       if (!items.length) {
         listEl.innerHTML = '<div class="r-empty"><div class="r-empty-ic">' + ic('search') + '</div><p>' + esc(t('noInsights')) + '</p></div>';
       } else if (page === 1 && !q) {
@@ -121,7 +107,7 @@
       } else {
         listEl.innerHTML = '<div class="ins-grid">' + items.map(cardHtml).join('') + '</div>';
       }
-      pagerEl.innerHTML = pagerHtml(pages);
+      pagerEl.innerHTML = R.pager(page, pages, hrefOf);
     } catch (_e) {
       if (my === seq) listEl.innerHTML = '<div class="r-empty"><p>' + esc(t('loadError')) + '</p></div>';
     } finally {
@@ -148,7 +134,7 @@
     if (!b) return;
     const v = b.dataset.cat;
     cat = (v === '' || ALLOWED.has(v)) && cat !== v ? v : '';
-    page = 1; load();
+    page = 1; go();
   });
   pagerEl.addEventListener('click', e => {
     const b = e.target.closest('a[data-page]');
@@ -156,11 +142,12 @@
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;   // let "open in new tab" work
     e.preventDefault();
     page = Math.max(1, parseInt(b.dataset.page, 10) || 1);
-    load();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    go();
+    root.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
   let timer = null;
-  const runSearch = () => { q = (searchEl.value || '').trim().slice(0, 64); page = 1; load(); };
+  const runSearch = () => { q = (searchEl.value || '').trim().slice(0, 64); page = 1; go(); };
+  window.addEventListener('popstate', () => { readUrl(); load(); });
   if (searchEl) searchEl.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(runSearch, 300); });
   if (searchForm) searchForm.addEventListener('submit', e => { e.preventDefault(); clearTimeout(timer); runSearch(); });
 

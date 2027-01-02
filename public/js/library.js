@@ -268,23 +268,6 @@
       '<div class="acts"><button type="button" class="r-btn r-btn-primary" data-clear>' + esc(t('clearFilters')) + '</button>' +
       '<a class="r-btn r-btn-outline" href="/' + locale + '/library">' + esc(t('browseAll')) + '</a></div></div>';
   }
-  // Page links, not buttons: crawlers follow <a href="?page=N">, with the current search and filters.
-  const pageHref = n => hrefOf({ page: n });
-  function pagerHtml(pages) {
-    if (pages <= 1) return '';
-    const p = state.page, set = new Set([1, pages, p - 1, p, p + 1].filter(n => n >= 1 && n <= pages));
-    const nums = [...set].sort((a, b) => a - b);
-    const step = (n, off, label, inner) => off
-      ? '<a aria-disabled="true" aria-label="' + esc(label) + '">' + inner + '</a>'
-      : '<a href="' + esc(pageHref(n)) + '" data-page="' + n + '" aria-label="' + esc(label) + '">' + inner + '</a>';
-    let out = step(p - 1, p === 1, t('prev'), '<span style="transform:scaleX(-1);display:inline-flex">' + ic('chev') + '</span>');
-    nums.forEach((n, i) => {
-      if (i && n - nums[i - 1] > 1) out += '<span class="gap">…</span>';
-      out += '<a href="' + esc(pageHref(n)) + '" data-page="' + n + '"' + (n === p ? ' aria-current="page"' : '') + '>' + n + '</a>';
-    });
-    return out + step(p + 1, p === pages, t('next'), ic('chev'));
-  }
-
   // Search with no (or few) library hits: planned topics, or a placeholder topic for a
   // market + industry KIRA covers, or a request form (api/topic-search, migration 029).
   // Only the first no-hit search of a query per tab session counts as demand.
@@ -365,7 +348,7 @@
       fx.hidden = !fixed.length;
       if (fixed.length) fx.textContent = t('showingFor', fixed.reduce((q, [a, b]) => q.replace(new RegExp(a.replace(/[^\p{L}\p{N}]/gu, '.'), 'iu'), b), state.q));
       rowsEl.innerHTML = (!items.length ? (d.nearest && d.nearest.length ? '' : emptyHtml()) : full() ? items.map(anyRow).join('') : sectionsHtml(items)) + nearHtml(d.nearest);
-      pagerEl.innerHTML = pagerHtml(pages);
+      pagerEl.innerHTML = R.pager(state.page, pages, n => hrefOf({ page: n }));
       if (state.q && !items.length) addSoon(my, true);   // request form, or planned topics the list does not know
     } catch (_e) {
       if (my !== seq) return;

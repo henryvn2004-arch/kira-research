@@ -34,6 +34,7 @@ async function sb(path, { countOnly = false } = {}) {
       ...(countOnly ? { 'Range-Unit': 'items', 'Range': '0-0' } : {})
     }
   });
+  if (res.status === 416) return { rows: [], total: parseInt((res.headers.get('content-range') || '').split('/')[1], 10) || 0 };   // an offset past the last row
   if (!res.ok) throw new Error(`Supabase ${res.status}: ${await res.text()}`);
   const range = res.headers.get('content-range') || '';
   const total = parseInt(range.split('/')[1], 10) || 0;
@@ -158,7 +159,7 @@ export default async function handler(req, res) {
     const baseWhere = where.join('&');
     const baseQs =
       baseWhere +
-      `&order=published_at.desc.nullslast` +
+      `&order=published_at.desc.nullslast,id.desc` +
       `&limit=${limit}` +
       `&offset=${offset}` +
       `&select=id,slug,category,country,industry,published_at,featured,cover_url,cover_thumb_url`;
