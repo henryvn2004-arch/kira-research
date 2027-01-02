@@ -284,7 +284,7 @@ async function renderReport(req, res, loc, slug) {
   const glossary = (Array.isArray(tr.glossary_json) ? tr.glossary_json : []).filter((g) => g && g.term);
   const mkt = countryLabel(base.country, served) || titleCase(base.country);
   const ind = industryLabel(base.industry, served) || pv.industry_label || sectorLabel(base.industry_code, served) || base.industry;
-  const eyebrow = fixEyebrow(tr.eyebrow, base.analysis) || [mkt, ind, base.year].filter(Boolean).join(' · ');
+  const eyebrow = fixEyebrow(tr.eyebrow, base.analysis) || [mkt, ind].filter(Boolean).join(' · ');
   const published = dateOf(tr.published_at || base.published_at);
 
   const content = '<!--SSR--><div class="r-band"><div class="r-container" style="padding-block:14px 0">' +
@@ -306,7 +306,6 @@ async function renderReport(req, res, loc, slug) {
         (base.code ? `<dt>${esc(t.code)}</dt><dd>${esc(base.code)}</dd>` : '') +
         (base.country ? `<dt>${esc(t.market)}</dt><dd>${esc(mkt)}</dd>` : '') +
         (base.industry ? `<dt>${esc(t.industry)}</dt><dd>${esc(ind)}</dd>` : '') +
-        (base.year ? `<dt>${esc(t.year)}</dt><dd>${esc(base.year)}</dd>` : '') +
       '</dl></section>' +
       (toc.length ? `<section class="rd-sec" id="contents"><h2 class="rd-sec-h">${esc(t.contents(toc.length))}</h2><ol class="rd-contents">${toc.map((r) => `<li><span class="num">${esc(r.num || '')}</span> ${esc(r.name)}</li>`).join('')}</ol></section>` : '') +
       (glossary.length ? `<section class="rd-sec" id="glossary"><h2 class="rd-sec-h">${esc(t.glossary)}</h2><dl class="rd-gloss">${glossary.map((g) => `<div><dt>${esc(g.term)}</dt><dd>${esc(g.definition || '')}</dd></div>`).join('')}</dl></section>` : '') +
@@ -365,7 +364,7 @@ async function renderSoon(req, res, loc, slug, query) {
   const planned = plannedOf(sig);
   const questions = Array.isArray(tp.questions) ? tp.questions : [];
   const indexable = sig.seo_test === true && loc === 'en';
-  const chips = [tp.country && tp.country.name, tp.industry && (industryLabel(tp.industry.name, loc) || tp.industry.name), tp.competency && tp.competency.label, tp.year].filter(Boolean);
+  const chips = [tp.country && tp.country.name, tp.industry && (industryLabel(tp.industry.name, loc) || tp.industry.name), tp.competency && tp.competency.label].filter(Boolean);
   const url = `${BASE}/${loc}/reports/${tp.slug}`;
   const desc = indexable ? [hook, tp.buyer_question].filter(Boolean).join(' ').slice(0, 300) || cut(tp.title, 200) : (hook || tp.buyer_question || tp.title).slice(0, 300);
 

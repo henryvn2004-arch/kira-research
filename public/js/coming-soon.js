@@ -132,6 +132,7 @@
       document.querySelectorAll('link[data-kira-hreflang]').forEach(l => l.remove());
       return;
     }
+    if (document.querySelector('meta[name="robots"]')) return;   // the server already wrote it (api/ssr.js)
     const m = document.createElement('meta'); m.name = 'robots'; m.content = 'noindex,follow'; document.head.appendChild(m);
   }
 
@@ -179,7 +180,7 @@
 
   function page(root, t) {
     const done = t.state === 'scoping' ? 1 : t.state === 'approved' ? 2 : 3;
-    const chips = [t.country, t.industryLabel || t.industry, t.competency, t.year].filter(Boolean);
+    const chips = [t.country, t.industryLabel || t.industry, t.competency].filter(Boolean);
     document.title = t.title + ' — KIRA RESEARCH';
     seoMeta(t);
     const cv = coverIdx(t.slug);
@@ -189,7 +190,7 @@
         '<div class="r-crumbs"><a href="/' + L + '/library">' + esc(s('crumbLib')) + '</a><span class="sep">›</span><span>' + esc(t.country || '') + '</span></div>' +
         '<div class="cs-grid">' +
           '<div class="cs-cover cs-cv' + cv + '" aria-hidden="true"><span class="cs-ribbon">' + esc(s('soon')) + '</span>' +
-            '<small>KIRA RESEARCH · ' + esc(t.country_code || '') + ' · ' + esc(t.year) + '</small>' +
+            '<small>KIRA RESEARCH · ' + esc(t.country_code || '') + '</small>' +
             '<b>' + esc(t.title) + '</b><i>' + esc(t.competency || '') + '</i></div>' +
           '<div>' +
             '<div class="cs-chips">' + chips.map(c => '<span class="chip">' + esc(c) + '</span>').join('') + '</div>' +
@@ -220,7 +221,7 @@
       items.map(t =>
         '<a class="cs-row" href="/' + L + '/reports/' + encodeURIComponent(t.slug) + '">' +
           '<span class="cs-tag">' + esc(s('soonTag')) + '</span><b>' + esc(t.title) + '</b>' +
-          '<span class="cs-meta">' + esc([t.country, t.industryLabel || t.industry, t.year].filter(Boolean).join(' · ')) + '</span></a>').join('') +
+          '<span class="cs-meta">' + esc([t.country, t.industryLabel || t.industry].filter(Boolean).join(' · ')) + '</span></a>').join('') +
       '</div>';
   }
 

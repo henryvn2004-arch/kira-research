@@ -20,6 +20,10 @@
 // else is passed through untouched so the main domain behavior is
 // unchanged.
 //
+// Second job (main domain): the bare address "/" goes to a language home. The order is in api/_lib/pick-locale.js. This runs
+// before the CDN cache and the answer is never stored, so one country's answer cannot reach another. Crawlers keep getting
+// public/_home.html (owner marks of search engines, hreflang, link to /en/). Addresses with a language are never touched.
+//
 // Matcher excludes paths that should NEVER trigger middleware —
 // API routes, Vercel internals, shared CSS/JS/locale assets, the
 // auth flow, favicon/logo/robots. These all need to serve from the
@@ -28,6 +32,7 @@
 // ============================================================
 
 import { rewrite, next } from '@vercel/edge';
+import { pickLocale } from './api/_lib/pick-locale.js';
 
 export const config = {
   // Vercel middleware matchers go through path-to-regexp and CLI 54.x
@@ -39,6 +44,7 @@ export const config = {
 };
 
 const STUDIO_HOST = 'studio.kiraresearch.com';
+const CRAWLER = /bot|crawl|spider|slurp|yeti|facebookexternalhit|preview|lighthouse/i;
 
 export default function middleware(request) {
   const url = new URL(request.url);
@@ -46,7 +52,11 @@ export default function middleware(request) {
   // Host header may include port in local dev — strip it.
   const host = (request.headers.get('host') || '').split(':')[0].toLowerCase();
   if (host !== STUDIO_HOST) {
-    return next(); // main domain — pass through untouched
+    const h = request.headers;
+    if (url.pathname !== '/' || CRAWLER.test(h.get('user-agent') || '')) return next(); // main domain — pass through untouched
+    const to = pickLocale({ lang: url.searchParams.get('lang'), cookie: h.get('cookie'), country: h.get('x-vercel-ip-country'), accept: h.get('accept-language') });
+    url.searchParams.delete('lang');   // campaign tags stay
+    return new Response(null, { status: 307, headers: { Location: '/' + to + '/' + url.search, 'Cache-Control': 'private, no-store' } });
   }
 
   // Already routed under /studio (e.g. a deep link that's hand-crafted) —

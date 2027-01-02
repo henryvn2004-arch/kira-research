@@ -37,7 +37,7 @@
   }
 
   const minutes = rt => { const m = String(rt || '').match(/\d+/); return m ? m[0] + ' ' + t('minRead') : ''; };
-  const kicker = it => [it.country ? R.country(it.country) : '', it.industry ? R.sector(it.industry) : ''].filter(Boolean).join(' · ');
+  const kicker = it => [it.country ? R.country(it.country) : '', it.industry ? it.industryLabel || R.sector(it.industry) : ''].filter(Boolean).join(' · ');
   const href = it => '/' + locale + '/insights/' + encodeURIComponent(it.slug);
   const img = (c, w) => c && c.slide ? R.slideImg(c)   // the insight's cover slide (title included); else the art
     : c ? '<img src="' + esc(w ? c.wide : c.full) + '" alt="" loading="lazy" decoding="async" width="800" height="500">' : '';

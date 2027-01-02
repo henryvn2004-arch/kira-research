@@ -19,8 +19,8 @@ import { sectorOf } from './_lib/sectors.js';
 import { getConfig } from './_lib/config.js';
 import { REPORT_PRICE_DEFAULT, SUBSCRIPTION_MONTH_PRICE } from './_lib/pricing.js';
 import { packOpen, packFor } from './_lib/pack.js';
-import { kindOf, NOT_MARKET } from './_lib/report-kind.js';
-import { industryLabel } from './_lib/industry-i18n.js';
+import { kindOf, NOT_MARKET, publishedYear, topicOf } from './_lib/report-kind.js';
+import { industryLabel, insightIndustryLabel } from './_lib/industry-i18n.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -171,7 +171,7 @@ export default async function handler(req, res) {
           return {
             slug:      i.slug,
             country:   i.country,
-            industry:  industryLabel(i.industry, locale) || i.industry,
+            industry:  insightIndustryLabel(i.industry, locale) || i.industry,
             title:     t.title,
             excerpt:   cardText(t.excerpt, 300),
             read_time: t.read_time,
@@ -207,7 +207,7 @@ export default async function handler(req, res) {
           ? `living_reports?report_type=eq.M&market_map_segment=eq.${encodeURIComponent(base.market_map_segment)}`
           : `living_reports?or=(${orParts.join(',')})&${NOT_MARKET}`) +
         `&status=eq.published&id=neq.${base.id}` +
-        `&select=id,slug,country,industry,year,price,cover_url,cover_thumb_url` +
+        `&select=id,slug,country,industry,year,price,published_at,created_at,cover_url,cover_thumb_url` +
         `&limit=24`
       );
 
@@ -242,7 +242,7 @@ export default async function handler(req, res) {
             slug:     r.slug,
             country:  r.country,
             industry: industryLabel(r.industry, locale) || r.industry,
-            year:     r.year,
+            year:     publishedYear(r),
             price:    r.price || REPORT_PRICE_DEFAULT,
             title:    t.title,
             eyebrow:  t.eyebrow,
@@ -287,7 +287,7 @@ export default async function handler(req, res) {
       country:        base.country || '',
       industry:       base.industry || '',
       industryLabel:  industryLabel(base.industry, locale) || translation?.preview?.industry_label || null,   // JA/KO/ZH display name, else null
-      year:           base.year || null,
+      year:           publishedYear(base),
       price:          base.price || REPORT_PRICE_DEFAULT,
       exhibits:       base.exhibits > 0 ? base.exhibits : null,   // chart count; also tells the page the report has exhibit data (Excel / PowerPoint)
       purchaseEnabled: await getConfig('checkout.single_report_enabled'),
@@ -298,7 +298,7 @@ export default async function handler(req, res) {
       code:           base.code || null,
       sector:         sectorOf(base.industry_code),
       stage:          base.stage || null,
-      analysis:       base.analysis || null,
+      analysis:       topicOf(base),
       type:           kindOf(base.pages, base.report_type),   // 'S' Snapshot (<30 pages) | 'D' Deep report
       cover:          coverUrls(base),
       published_at:   translation?.published_at || base.published_at || null,

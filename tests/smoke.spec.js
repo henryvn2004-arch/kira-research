@@ -128,11 +128,38 @@ test.describe('dynamic report page (rewrite)', () => {
 // ── 3) Root redirect respects user language ──
 test('root / redirects to a supported locale', async ({ page }) => {
   await page.goto('/', { waitUntil: 'load' });
-  // After the JS redirect runs, URL must end in /en/, /ja/, /ko/, or /zh/.
+  // middleware.js (or the page script, for crawlers and locally) sends the reader to a language home.
   // Give the redirect a moment to fire.
-  await page.waitForURL(/\/(en|ja|ko|zh)\/?$/, { timeout: 8_000 });
+  await page.waitForURL(/\/(en|ja|ko|zh|tw)\/?$/, { timeout: 8_000 });
   const url = new URL(page.url());
-  expect(url.pathname).toMatch(/^\/(en|ja|ko|zh)\/?$/);
+  expect(url.pathname).toMatch(/^\/(en|ja|ko|zh|tw)\/?$/);
+});
+
+test('language menu: keyboard, outside click, only a choice is remembered', async ({ page }) => {
+  await page.goto('/en/about');
+  const btn = page.locator('.nav-lang-btn'), list = page.locator('.nav-lang-list');
+  const remembered = async () => (await page.context().cookies()).find((c) => c.name === 'kira_locale')?.value;
+  await expect(btn).toContainText('English');
+  await expect(list).toBeHidden();
+  await btn.press('Enter');
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  await expect(list.locator('a')).toHaveCount(5);
+  await expect(list.locator('[aria-current]')).toHaveText('English');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(list.locator('[data-locale="ja"]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(list).toBeHidden();
+  await expect(btn).toBeFocused();
+  await btn.click();
+  await page.locator('h1').first().click();
+  await expect(list).toBeHidden();
+  expect(await remembered()).toBeUndefined();
+  await btn.click();
+  await list.locator('[data-locale="ja"]').click();
+  await expect(page).toHaveURL(/\/ja\/about/);
+  await expect(page.locator('.nav-lang-btn')).toContainText('日本語');
+  expect(await remembered()).toBe('ja');
 });
 
 // ── 4) Legacy URL redirects ──
@@ -234,8 +261,8 @@ test.describe('admin auth gate', () => {
 });
 
 // ── 6) Public APIs return JSON, not HTML 404 ──
-// The free preview is the first 5 pages of a report; /api/preview-html must never
-// serve more, even if the bucket holds the whole file. Pure function, no network.
+// /api/preview-html must never serve a whole report, even if the bucket holds one. These made-up pages have no executive
+// summary, so the picker falls back to the first 5 (the curated choice: tests/preview-pages.test.mjs). Pure function, no network.
 test.describe('report preview slicing', () => {
   const doc = (n, tag = 'div') => '<html><head><style>.page{}</style></head><body>\n' +
     Array.from({ length: n }, (_, i) => `<${tag} class="page"><div class="page-inner">PAGE-${i + 1}</div></${tag}>`).join('\n') +
@@ -249,9 +276,8 @@ test.describe('report preview slicing', () => {
     expect(out.trim().endsWith('</html>')).toBe(true);
   });
 
-  test('leaves a preview of 5 pages or fewer untouched', () => {
-    expect(limitPreviewPages(doc(5))).toBe(doc(5));
-    expect(limitPreviewPages(doc(2))).toBe(doc(2));
+  test('keeps every page of a preview of 5 pages or fewer', () => {
+    for (const n of [5, 2]) expect(limitPreviewPages(doc(n)).match(/PAGE-\d/g)).toEqual(Array.from({ length: n }, (_, i) => `PAGE-${i + 1}`));
   });
 
   test('counts <section> pages and divider pages too', () => {
@@ -261,8 +287,9 @@ test.describe('report preview slicing', () => {
   });
 
   test('does not mistake page-inner or page-header for a page', () => {
-    const nested = '<body><div class="page"><div class="page-inner"><div class="page-header">x</div></div></div></body>';
-    expect(limitPreviewPages(nested, 1)).toBe(nested);
+    const one = '<div class="page-inner"><div class="page-header">x</div></div>';
+    const out = limitPreviewPages('<body>' + `<div class="page">${one}</div>`.repeat(5) + '</body>');
+    expect(out.split(one).length - 1).toBe(5);   // counted as 5 pages, not 15
   });
 });
 
@@ -399,9 +426,13 @@ test.describe('public APIs', () => {
     expect(r.status()).toBe(200);
     const b = await r.json();
     expect(typeof b.report.enabled).toBe('boolean');
-    expect(b.report.price).toBe(49);
+    // Each item has its own price (api/_lib/pricing.js): the lowest and highest on sale, and "from–to" as text.
+    expect(b.report.from).toBeGreaterThan(0);
+    expect(b.report.to).toBeGreaterThanOrEqual(b.report.from);
+    expect(b.report.price).toBe(`${b.report.from}–${b.report.to}`);
     expect(typeof b.transcript.enabled).toBe('boolean');
-    expect(b.transcript.price).toBe(29);
+    expect(b.transcript.price).toBe(b.transcript.from);
+    expect(b.transcript.from).toBeGreaterThan(0);
   });
 
   test('/api/transcript-buy answers 405 to GET and refuses create for an unknown transcript', async ({ request }) => {
@@ -445,9 +476,10 @@ test.describe('public APIs', () => {
     });
   }
 
-  test('/api/library-buy create is refused while single-report checkout is off', async ({ request }) => {
+  test('/api/library-buy create is refused without the buyer\'s consent, or while checkout is off', async ({ request }) => {
     const r = await request.post('/api/library-buy?action=create', { data: { slug: 'no-such-report', locale: 'en' } });
-    expect([403, 404]).toContain(r.status());
+    expect([400, 403]).toContain(r.status());
+    expect(['consent_required', 'checkout_closed']).toContain((await r.json()).error);
   });
 
   test('/api/topic-search returns an items array; short queries are empty', async ({ request }) => {
@@ -474,7 +506,7 @@ test.describe('public APIs', () => {
     expect(s.items.every((i) => i.soon === true && i.slug && i.title)).toBe(true);
   });
 
-  test('library lists coming-soon topics under their own tab; the All tab shows a few of each kind', async ({ page, request }) => {
+  test('library lists coming-soon topics under their own availability; the All view shows a few of each kind', async ({ page, request }) => {
     const a = await (await request.get('/api/library-list?status=all&limit=1')).json();
     test.skip(!a.facets.totalSoon, 'no queued topics');
     await page.goto('/en/library?status=soon');
@@ -483,8 +515,9 @@ test.describe('public APIs', () => {
     await page.goto('/en/library');
     await expect(page.locator('.lrow:not(.soonrow)').first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator('.lib2-sec[data-kind="report"]')).toBeVisible();
-    await page.click('.lib2-tabs [data-tab="soon"]');
+    await page.locator('.lib2-side input[data-filter="status"][value="soon"]').click();
     await expect(page).toHaveURL(/status=soon/);
+    await expect(page.locator('.lib2-active button')).toHaveText('Coming soon');
     await expect(page.locator('.lrow:not(.soonrow)')).toHaveCount(0);
   });
 
@@ -497,6 +530,52 @@ test.describe('public APIs', () => {
     await expect(page.locator('.lib2-active button').first()).toContainText('Vietnam');
     await page.goBack();
     await expect(page).not.toHaveURL(/country=/);
+    await expect(page.locator('.lib2-active button')).toHaveCount(0);
+  });
+
+  // The firewall allows a limited number of /api calls a minute per visitor, so the page must be sparing and must survive a 429. Answers are made up here.
+  async function fakeLibrary(page) {
+    const calls = { list: 0, suggest: 0, block: 0 };
+    const item = (i) => ({ kind: 'report', slug: 'r' + i, title: 'Report ' + i, country: 'Vietnam', industry: 'Coffee', year: 2026, cover: {} });
+    await page.route('**/api/library-list?*', (r) => {
+      calls.list++;
+      if (calls.block > 0) { calls.block--; return r.fulfill({ status: 429, headers: { 'retry-after': '1' }, body: 'Too Many Requests' }); }
+      return r.fulfill({ json: { items: [1, 2, 3].map(item), total: 50, facets: { products: { report: 50, interview: 9 }, countries: { vietnam: 50 } }, fixed: {}, nearest: [] } });
+    });
+    await page.route('**/api/library-suggest?*', (r) => { calls.suggest++; return r.fulfill({ json: { items: [{ t: 'product', key: 'coffee', label: 'Coffee', n: 9 }, { t: 'product', key: 'coffee machines', label: 'Coffee machines', n: 4 }] } }); });
+    await page.goto('/en/library');
+    await expect(page.locator('.lrow')).toHaveCount(3);
+    return calls;
+  }
+  test('library page: typing on, back and a product choice reuse the answers it has', async ({ page }) => {
+    const calls = await fakeLibrary(page);
+    const input = page.locator('#lib-search'), opt = page.locator('.r-suggest [role="option"]');
+    await input.pressSequentially('cof', { delay: 20 });
+    await expect(opt).toHaveCount(2);
+    await input.pressSequentially('fee', { delay: 400 });
+    await expect(opt).toHaveCount(2);
+    expect(calls.suggest).toBe(1);
+    await page.keyboard.press('Escape');
+    await page.locator('.lib2-side input[data-filter="product"][value="report"]').click();
+    await expect(page).toHaveURL(/product=report/);
+    await expect.poll(() => calls.list).toBe(2);
+    await page.goBack();
+    await expect(page).not.toHaveURL(/product=/);
+    await page.goForward();
+    await expect(page.locator('.lrow')).toHaveCount(3);
+    expect(calls.list).toBe(2);
+  });
+  test('library page: when the site asks to slow down the rows stay and the list comes by itself', async ({ page }) => {
+    const calls = await fakeLibrary(page);
+    calls.block = 1;
+    await page.locator('.lib2-side input[data-filter="product"][value="report"]').click();
+    await expect(page.locator('.lib2-wait')).toHaveText('One moment, loading more results.');
+    await expect(page.locator('.lrow')).toHaveCount(3);
+    await expect(page.locator('.lib2-wait')).toBeHidden({ timeout: 5000 });
+    expect(calls.list).toBe(3);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);   // choosing a product does not move the page
+    await page.locator('.lib2-side input[data-filter="product"][value="report"]').click();   // unticking it is "All" again
+    await expect(page).not.toHaveURL(/product=/);
     await expect(page.locator('.lib2-active button')).toHaveCount(0);
   });
 
@@ -545,14 +624,14 @@ test.describe('public APIs', () => {
     await expect(page.locator('#waitlist form#wl-form')).toHaveCount(1);
     await expect(page.locator('#wl-form input[name="email"]')).toHaveCount(1);
     await expect(page.locator('#wl-form input[name="hp"]')).toHaveCount(1);
-    // Items are sold one by one (2026-11-27): no Month/Annual radios; the Week plan was dropped in S5b.
-    await expect(page.locator('#wl-form input[name="plan"][value="report"]')).toHaveCount(1);
-    await expect(page.locator('#wl-form input[name="plan"][value="week"]')).toHaveCount(0);
+    // Items are sold one by one (2026-11-27): no plan to pick, only the report code and the licence.
+    await expect(page.locator('#wl-form input[name="plan"]')).toHaveCount(0);
+    await expect(page.locator('#wl-form input[name="report"]')).toHaveCount(1);
+    await expect(page.locator('#wl-form input[name="licence"]')).toHaveCount(3);
     const html = await page.content();
     expect(html).not.toContain('$39');
     expect(html).not.toContain('$149');
     expect(html).not.toContain('1,190');
-    await expect(page.locator('#wl-form input[name="plan"][value="month"]')).toHaveCount(0);
     await expect(page.locator('#compare table.cmp')).toHaveCount(1);
   });
 
@@ -1157,7 +1236,10 @@ test.describe('Server-rendered content pages (raw HTML, bot user agent)', () => 
     expect(h).toContain(`rel="canonical" id="meta-canonical" href="https://kiraresearch.com/en/experts/transcripts/${it.slug}"`);
     expect(h).toContain('"@type":"Article"');
     expect(h).toContain('"@type":"BreadcrumbList"');
-    expect(h).not.toContain('tv-locked');
+    // The rest is locked: the page says so and holds no more turns than the public API gives.
+    const t = await (await request.get(`/api/transcript?slug=${it.slug}&locale=en`)).json();
+    expect(h.includes('id="tv-locked"')).toBe(t.lockedTurns > 0);
+    expect((h.match(/class="tv-turn q"/g) || []).length).toBe(t.sections.reduce((n, s) => n + s.turns.filter((x) => x.who === 'Q').length, 0));
     const ja = await htmlOf(request, `/ja/experts/transcripts/${it.slug}`);   // falls back to EN text when no JA edition
     expect(ja).toContain('tv-turn q');
   });
@@ -1182,7 +1264,9 @@ test.describe('Server-rendered content pages (raw HTML, bot user agent)', () => 
     expect(h).toContain('id="overview"');
     expect(h).toContain('id="key-questions"');
     expect(h).toContain('"@type":"Product"');
-    expect(h).not.toContain('report-full-content');
+    const body = h.split('<!--SSR-->')[1].split('<!--/SSR-->')[0];   // what the server wrote; the page script and the JSON-LD name the class
+    expect(body).toContain('id="overview"');
+    expect(body).not.toContain('report-full-content');
     const ja = await htmlOf(request, `/ja/reports/${it.slug}`);
     expect(ja).toContain('id="overview"');
   });
@@ -1248,7 +1332,7 @@ test.describe('GEO hubs (raw HTML, bot user agent)', () => {
 test('GEO feed: public JSON with crosswalk, answers and claims (only the agreed columns)', async ({ request }) => {
   const r = await request.get('/api/geo-feed?country=TH');
   expect(r.status()).toBe(200);
-  expect(r.headers()['cache-control']).toContain('s-maxage=3600');
+  expect(r.headers()['cache-control']).toContain('public');   // Vercel keeps s-maxage for its own cache and does not send it on
   const j = await r.json();
   expect(Array.isArray(j.crosswalk) && Array.isArray(j.answers) && Array.isArray(j.claims)).toBe(true);
   expect(j.generated_at).toBeTruthy();

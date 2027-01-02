@@ -11,7 +11,8 @@
 
 import { coverUrls, insightCoverUrls } from './_lib/cover.js';
 import { cardText, cleanLede } from './_lib/lede.js';
-import { industryLabel } from './_lib/industry-i18n.js';
+import { publishedYear } from './_lib/report-kind.js';
+import { industryLabel, insightIndustryLabel } from './_lib/industry-i18n.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -119,7 +120,7 @@ export default async function handler(req, res) {
     if (Array.isArray(base.related_report_slugs) && base.related_report_slugs.length) {
       const slugList = encodeURIComponent('(' + base.related_report_slugs.join(',') + ')');
       const reportRows = await sb(
-        `living_reports?slug=in.${slugList}&status=eq.published&select=id,slug,country,industry,year,price,pages,cover_url,cover_thumb_url`
+        `living_reports?slug=in.${slugList}&status=eq.published&select=id,slug,country,industry,published_at,created_at,price,pages,cover_url,cover_thumb_url`
       );
       const reportIds = (reportRows || []).map(r => r.id);
       let titleByReport = new Map();
@@ -143,7 +144,7 @@ export default async function handler(req, res) {
           slug:     r.slug,
           country:  r.country,
           industry: industryLabel(r.industry, locale) || r.industry,
-          year:     r.year,
+          year:     publishedYear(r),
           price:    r.price,
           pages:    r.pages || null,
           cover:    coverUrls(r, (t && t.locale) || 'en'),
@@ -205,6 +206,7 @@ export default async function handler(req, res) {
               slug:     c.slug,
               country:  c.country,
               industry: c.industry,
+              industryLabel: insightIndustryLabel(c.industry, locale),
               category: c.category,
               published_at: c.published_at,
               cover:    insightCoverUrls(c, (t && t.locale) || 'en'),
@@ -223,6 +225,7 @@ export default async function handler(req, res) {
       category:       base.category,
       country:        base.country,
       industry:       base.industry,
+      industryLabel:  insightIndustryLabel(base.industry, locale),
       published_at:   base.published_at,
       featured:       !!base.featured,
       cover:          coverUrls(base) || (relatedReports.find(r => r.cover) || {}).cover || null,

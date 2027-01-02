@@ -243,7 +243,7 @@
       return '<section class="rd-sec" style="margin-top:36px"><h2 class="rd-sec-h"><span class="ib">' + R.icon('book') + '</span>' + escapeHtml(t('continueReading')) + '</h2><div class="rcards">' +
         items.slice(0, 3).map(it => '<a class="rcard" href="/' + locale + '/insights/' + encodeURIComponent(it.slug) + '">' +
           '<div class="img' + (it.cover && it.cover.slide ? ' slide' : '') + '">' + (it.cover ? R.slideImg(it.cover) : '') + '</div>' +
-          '<div class="body"><div class="kick"><span>' + escapeHtml([R.country(it.country), R.sector(it.industry)].filter(Boolean).join(' · ')) + '</span>' +
+          '<div class="body"><div class="kick"><span>' + escapeHtml([R.country(it.country), it.industryLabel || R.sector(it.industry)].filter(Boolean).join(' · ')) + '</span>' +
             (it.published_at ? '<span class="d">' + escapeHtml(R.date(it.published_at)) + '</span>' : '') + '</div>' +
           '<h3>' + escapeHtml(it.title || it.slug) + '</h3>' +
           '<div class="foot"><span></span><span class="go">' + escapeHtml(t('readArticle')) + R.icon('arrow') + '</span></div></div></a>').join('') +
@@ -274,7 +274,7 @@
             '<div>' +
               '<div class="kick"><span class="chip">' + escapeHtml(catLabel) + '</span>' +
                 (d.country ? '<span>' + escapeHtml(R.country(d.country)) + '</span>' : '') +
-                (d.industry ? '<span>' + escapeHtml(R.sector(d.industry)) + '</span>' : '') +
+                (d.industry ? '<span>' + escapeHtml(d.industryLabel || R.sector(d.industry)) + '</span>' : '') +
                 (d.published_at ? '<span>' + escapeHtml(R.date(d.published_at, 'long')) + '</span>' : '') +
                 (minutes ? '<span>' + escapeHtml(minutes + ' ' + t('minRead')) + '</span>' : '') + '</div>' +
               '<h1>' + escapeHtml(d.title || d.slug) + '</h1>' +
@@ -283,7 +283,7 @@
                 (report ? '<span>' + R.icon('doc') + '<a class="r-link" href="/' + locale + '/reports/' + encodeURIComponent(report.slug) + '">' + escapeHtml(t('getFull')) + '</a></span>' : '') + '</div>' +
             '</div>' +
             (d.cover ? '<div class="img"><img src="' + escapeHtml(d.cover.full) + '" alt="" width="1536" height="1024" decoding="async" fetchpriority="high">' +
-              (d.country || d.industry ? '<span class="pill">' + escapeHtml([R.country(d.country), R.sector(d.industry)].filter(Boolean).join(' · ')) + '</span>' : '') + '</div>' : '') +
+              (d.country || d.industry ? '<span class="pill">' + escapeHtml([R.country(d.country), d.industryLabel || R.sector(d.industry)].filter(Boolean).join(' · ')) + '</span>' : '') + '</div>' : '') +
           '</div>' +
         '</div></div>' +
         '<div class="r-container"><div class="art">' +

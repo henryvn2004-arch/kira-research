@@ -238,33 +238,19 @@ html:lang(zh-Hant) h4, html:lang(zh-Hant) h5, html:lang(zh-Hant) h6 {
 @media (max-width: 1180px) { .nav-links { gap: 18px; } }
 @media (max-width: 1060px) { .nav-links { gap: 12px; } .nav-cta, .nav-links a.nav-cta { padding: 10px 14px; } }
 
-/* Locale switcher */
-.locale-switcher {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding-right: 14px;
-  border-right: 1px solid var(--border);
-}
-.locale-switcher a {
-  color: var(--muted-dim);
-  text-decoration: none;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-  transition: color 0.2s;
-}
-@media (max-width: 480px) {
-  .locale-switcher { gap: 8px; padding-right: 8px; }
-  .locale-switcher a { font-size: 11px; letter-spacing: 0; }
-}
-@media (max-width: 380px) {
-  .locale-switcher { gap: 6px; padding-right: 6px; }
-  .locale-switcher a { font-size: 10px; }
-}
-.locale-switcher a:hover { color: var(--text); }
-.locale-switcher a.active { color: var(--text); }
+/* Language menu: globe + current language, a list of links */
+.nav-lang { position: relative; }
+.nav-lang-btn { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 8px; background: none; border: 0; border-radius: 6px; font: inherit; font-size: 14px; font-weight: 500; line-height: 1; color: var(--muted); white-space: nowrap; cursor: pointer; transition: color 0.2s, background 0.2s; }
+.nav-lang-btn:hover, .nav-lang.open .nav-lang-btn { color: var(--text); background: rgba(0,0,0,0.05); }
+.nav-lang-down { transition: transform 0.15s; }
+.nav-lang.open .nav-lang-down { transform: rotate(180deg); }
+.nav-lang-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nav-lang-list { display: none; position: absolute; top: calc(100% + 6px); right: 0; min-width: 168px; padding: 6px; background: #fff; border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 12px 32px rgba(15,23,42,0.14); }
+.nav-lang.open .nav-lang-list { display: block; }
+.nav-lang-list a { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 5px; font-size: 14px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.nav-lang-list a:hover, .nav-lang-list a:focus-visible { color: var(--text); background: rgba(0,0,0,0.05); }
+.nav-lang-list a[aria-current] { color: var(--primary); font-weight: 600; }
+.nav-lang-list a[aria-current]::after { content: "✓"; }
 
 /* Mobile burger (default hidden) */
 .nav-burger {
@@ -672,8 +658,8 @@ footer.kira-footer {
 @media (max-width: 968px) {
   .nav-links { display: none; }
   .nav-burger { display: flex; }
-  /* Language row and Sign-in label live only inside the mobile menu: the top bar must fit 360px. */
-  .locale-switcher, .nav-signin { display: none; }
+  /* The Sign-in label lives only inside the mobile menu: the top bar must fit 360px. */
+  .nav-signin { display: none; }
   .nav-right { gap: 8px; }
   .nav-profile { margin-left: 0; }
 
@@ -685,6 +671,10 @@ footer.kira-footer {
 }
 
 @media (max-width: 640px) {
+  /* Globe alone: the name would not fit beside the logo at 360px. Screen readers still get it. */
+  .nav-lang-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .nav-lang-down { display: none; }
+  .nav-lang-btn { width: 38px; padding: 0; justify-content: center; }
   .container { padding: 0 20px; }
   .industries-grid { grid-template-columns: repeat(2, 1fr); }
   .footer-grid { grid-template-columns: 1fr; gap: 32px; }
@@ -715,19 +705,6 @@ footer.kira-footer {
   border-bottom: 1px solid var(--border);
   text-decoration: none;
 }
-.mobile-nav .mobile-locales {
-  display: flex;
-  gap: 16px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--border);
-}
-.mobile-nav .mobile-locales a {
-  border: none;
-  padding: 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-.mobile-nav .mobile-locales a.active { color: var(--text); }
 .mobile-nav a.mobile-cta { margin-top: 20px; border: 0; border-radius: 8px; background: var(--primary); color: #fff; text-align: center; font-weight: 600; }
 .nav-burger.open span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
 .nav-burger.open span:nth-child(2) { opacity: 0; }

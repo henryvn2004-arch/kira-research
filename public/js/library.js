@@ -1,13 +1,16 @@
 // Library list page (all locales). Needs /js/research-i18n.js first.
 // Search, filters, counts and pages come from one call, /api/library-list (database function library_search()).
-// Tabs: "All" shows the best few of each kind (industry reports, market reports, interviews, coming soon); every other tab is a
-// full paged list of one kind. Filters and the search keep their value between tabs, and everything is in the address.
+// Product type (report, dataset, interview) and Availability (available now, coming soon) choose the list; neither chosen = "All", the
+// best few reports, interviews and coming-soon topics. Everything is in the address. The number beside a choice is what a click shows.
 (function () {
   const R = window.kiraR, t = R.t, esc = R.esc, ic = R.icon, locale = R.locale;
-  const PAGE = 20, TOP = 6, TOP_OF = { interview: 3, soon: 3 };   // rows a page; rows per kind in the "All" tab
-  const TABS = ['report', 'market', 'interview', 'soon'];
-  const GROUPS = ['analysis', 'country', 'sector', 'size', 'price', 'year'];   // sidebar groups
-  const FILTERS = ['industry', ...GROUPS];                                     // + product / brand, set by the suggestion box and by links
+  const PAGE = 20, TOP = 6, TOP_OF = { interview: 3, soon: 3 };   // rows a page; rows per kind in the "All" view
+  // What each product holds. A market report comes with its full Excel file, so it is counted as a report and as a dataset.
+  const PRODUCTS = { report: ['report', 'market'], dataset: ['market'], interview: ['interview'] };
+  const STATUSES = ['published', 'soon'];
+  const FILTERS = ['industry', 'analysis', 'country', 'sector', 'size', 'price', 'year'];   // industry = product / brand, set by the suggestion box and by links
+  const GROUPS = ['product', 'analysis', 'status', ...FILTERS.slice(2)];   // sidebar groups
+  const CHOSEN = ['product', 'status', ...FILTERS];   // what shows as a removable tag and what "Clear all" empties
   const SECTOR_KEYS = ['food', 'consumer', 'finance', 'tech', 'health', 'property', 'auto', 'logistics', 'energy', 'industrial', 'travel', 'services'];
   const BANDS = { price: ['u20', '20-39', '40-59', '60'], size: ['u50', '50-99', '100-499', '500'] };
   const SORTS = { match: 'sortMatch', recent: 'sortLatest', oldest: 'sortOldest', 'price-asc': 'sortPriceAsc', 'price-desc': 'sortPriceDesc' };
@@ -21,47 +24,54 @@
   const searchForm = document.getElementById('lib-search-form');
   if (!app) return;
 
-  const state = { tab: '', analysis: '', country: '', sector: '', industry: '', size: '', price: '', year: '', q: '', sort: '', page: 1 };
+  const state = { product: '', status: '', analysis: '', country: '', sector: '', industry: '', size: '', price: '', year: '', q: '', sort: '', page: 1 };
+  const full = () => state.product || state.status;   // a full paged list; otherwise the "All" view
   const ui = { expanded: {}, collapsed: {}, find: {} };
   let facets = null, lastTotal = 0;
   const SKELETON = '<div class="sk-row" aria-hidden="true"></div>'.repeat(6);   // placeholders until the first list arrives
 
-  // ── State and address ── (?product=report|market|interview or ?status=soon is the tab)
+  // ── State and address ── (older links: ?product=market is the dataset)
   function ok(group, v) {
     if (group === 'sector') return SECTOR_KEYS.includes(v);
     return BANDS[group] ? BANDS[group].includes(v) : VALID[group].test(v);
   }
   function readUrl() {
     const u = new URLSearchParams(location.search);
-    state.tab = u.get('status') === 'soon' ? 'soon' : TABS.includes(u.get('product')) ? u.get('product') : '';
+    const p = u.get('product') === 'market' ? 'dataset' : u.get('product');
+    state.status = STATUSES.includes(u.get('status')) ? u.get('status') : '';
+    state.product = state.status !== 'soon' && Object.hasOwn(PRODUCTS, p || '') ? p : '';
     FILTERS.forEach(k => { const v = (u.get(k) || '').toLowerCase(); state[k] = v && ok(k, v) ? v : ''; });
     state.q = (u.get('q') || '').slice(0, 80);
     state.sort = SORTS[u.get('sort')] ? u.get('sort') : '';
     state.page = Math.max(1, parseInt(u.get('page'), 10) || 1);
-    if (!state.tab && state.page > 1) state.tab = 'report';   // older links to page 2+ of the mixed list
+    if (!full() && state.page > 1) state.status = 'published';   // older links to page 2+ of the mixed list
     if (searchEl) searchEl.value = state.q;
   }
   function paramsOf(s) {
     const u = new URLSearchParams();
-    if (s.tab === 'soon') u.set('status', 'soon'); else if (s.tab) u.set('product', s.tab);
-    FILTERS.concat('q', 'sort').forEach(k => { if (s[k]) u.set(k, s[k]); });
+    CHOSEN.concat('q', 'sort').forEach(k => { if (s[k]) u.set(k, s[k]); });
     if (s.page > 1) u.set('page', s.page);
     return u.toString();
   }
   const hrefOf = change => { const q = paramsOf(Object.assign({}, state, { page: 1 }, change)); return location.pathname + (q ? '?' + q : ''); };
   function go(change) { Object.assign(state, { page: 1 }, change); history.pushState(null, '', hrefOf({ page: state.page })); return load(); }
   function setFilter(group, value) {
+    // A coming-soon topic is not a product yet: choosing one of the two lets go of the other.
+    if (group === 'product') return go(state.product === value || !Object.hasOwn(PRODUCTS, value) ? { product: '' } : { product: value, status: state.status === 'soon' ? '' : state.status });
+    if (group === 'status') return go(state.status === value || !STATUSES.includes(value) ? { status: '' } : { status: value, product: value === 'soon' ? '' : state.product });
     if (FILTERS.includes(group)) go({ [group]: state[group] === value || !ok(group, value) ? '' : value });
   }
   function clearAll() {
     if (searchEl) searchEl.value = '';
-    go(Object.fromEntries(FILTERS.concat('q', 'sort').map(k => [k, ''])));
+    go(Object.fromEntries(CHOSEN.concat('q', 'sort').map(k => [k, ''])));
   }
-  const anyFilter = () => FILTERS.concat('q').some(k => state[k]);
+  const anyFilter = () => CHOSEN.concat('q').some(k => state[k]);
   readUrl();
 
   // ── Facets ──
   function labelFor(group, value) {
+    if (group === 'product') return value === 'dataset' ? R.datasetLabel() : t('p_' + value);
+    if (group === 'status') return t('st_' + value);
     if (group === 'analysis') return R.analysis(value);
     if (group === 'country') return R.country(value);
     if (group === 'industry') return (facets && facets.industryLabels && facets.industryLabels[value]) || R.sector(value);
@@ -70,8 +80,12 @@
     return String(value);
   }
   const FACET = { analysis: 'analyses', country: 'countries', sector: 'sectors', size: 'sizes', price: 'prices', year: 'years' };
+  const sumOf = kinds => kinds.reduce((s, k) => s + (((facets && facets.products) || {})[k] || 0), 0);
+  const nOf = { product: v => sumOf(PRODUCTS[v]), status: v => (v === 'soon' ? (facets && facets.totalSoon) || 0 : sumOf(PRODUCTS[state.product] || ['report', 'market', 'interview'])) };
+  const seen = new Set();   // choices that had at least one item since the page was opened: they stay in the list when a filter empties them
   function options(group) {
     if (!facets) return [];   // no counts yet: show no options rather than zeros
+    if (nOf[group]) return (group === 'product' ? Object.keys(PRODUCTS) : STATUSES).filter(v => nOf[group](v) || seen.has(v) || state[group] === v).map(v => ({ value: v, n: nOf[group](v), label: labelFor(group, v) }));
     const f = facets[FACET[group]] || {};
     let list = BANDS[group] ? BANDS[group].filter(k => f[k]).map(k => [k, f[k]]) : Object.entries(f);
     if (group === 'year') list.sort((a, b) => b[0].localeCompare(a[0]));
@@ -80,7 +94,7 @@
     if (state[group] && !list.some(o => o.value === state[group])) list.unshift({ value: state[group], n: 0, label: labelFor(group, state[group]) });
     return list;
   }
-  const GROUP_LABEL = { analysis: 'type', country: 'market', sector: 'sector', size: 'size', price: 'price', year: 'year' };
+  const GROUP_LABEL = { product: 'productType', status: 'availability', analysis: 'analysis', country: 'market', sector: 'sector', size: 'size', price: 'price', year: 'year' };
   function groupHtml(group, where) {
     const all = options(group);
     if (!all.length) return '';
@@ -113,7 +127,6 @@
         '<div class="lib2-filters" data-where="side"></div>' +
       '</aside>' +
       '<section class="lib2-main" aria-live="polite">' +
-        '<nav class="lib2-tabs" aria-label="' + esc(t('productType')) + '"></nav>' +
         '<div class="lib2-mobilebar">' +
           '<button type="button" class="r-btn r-btn-outline" data-open="filters">' + ic('filter') + esc(t('filters')) + '<span class="fcount"></span></button>' +
           '<button type="button" class="r-btn r-btn-outline" data-open="sort">' + esc(t('sort')) + ic('down') + '</button>' +
@@ -123,6 +136,7 @@
         '<div class="lib2-bar"><div class="lib2-count"></div>' +
           '<label class="lib2-sort">' + esc(t('sort')) + ' <select class="r-select" data-sort></select></label></div>' +
         '<p class="lib2-fixed" hidden></p>' +
+        '<p class="lib2-wait" role="status" hidden></p>' +
         '<div class="lib2-rows">' + SKELETON + '</div>' +
         '<nav class="pager" aria-label="Pages"></nav>' +
       '</section>' +
@@ -147,6 +161,7 @@
   const rowsEl = $('.lib2-rows'), pagerEl = $('.pager');
 
   function renderFilters() {
+    if (facets) { Object.keys(PRODUCTS).forEach(v => { if (nOf.product(v)) seen.add(v); }); STATUSES.forEach(v => { if (nOf.status(v)) seen.add(v); }); }
     app.querySelectorAll('.lib2-filters').forEach(box => {
       const active = document.activeElement && box.contains(document.activeElement) && document.activeElement.dataset.find;
       box.innerHTML = filtersHtml(box.dataset.where);
@@ -157,22 +172,16 @@
     });
     const on = anyFilter();
     app.querySelectorAll('[data-clear]').forEach(b => { b.hidden = !on; });
-    const nSel = FILTERS.filter(g => state[g]).length;
+    const nSel = CHOSEN.filter(g => state[g]).length;
     $('.fcount').textContent = nSel ? ' (' + nSel + ')' : '';
-    $('.lib2-active').innerHTML = FILTERS.filter(g => state[g]).map(g =>
+    $('.lib2-active').innerHTML = CHOSEN.filter(g => state[g]).map(g =>
       '<button type="button" data-filter="' + g + '" value="' + esc(state[g]) + '">' + esc(labelFor(g, state[g])) + ic('x') + '</button>').join('');
-    // Tabs with their counts under the current search and filters; a kind the library does not hold yet has no tab.
-    const p = (facets && facets.products) || {}, n = { report: p.report, market: p.market, interview: p.interview, soon: facets && facets.totalSoon };
-    TABS.forEach(k => { if (n[k]) seen.add(k); });
-    const tab = (k, c) => '<a href="' + esc(hrefOf({ tab: k, size: '' })) + '" data-tab="' + k + '"' + (state.tab === k ? ' aria-current="page"' : '') + '>' + esc(t('tab_' + (k || 'all'))) + (c == null ? '' : '<span>' + num(c) + '</span>') + '</a>';
-    $('.lib2-tabs').innerHTML = tab('') + TABS.filter(k => seen.has(k) || state.tab === k).map(k => tab(k, n[k] || 0)).join('');
-    // Sorting applies to a full list; the "All" tab has its own order.
-    const sorts = Object.keys(SORTS).filter(k => (k !== 'match' || state.q) && (k !== 'oldest' || state.tab !== 'soon')), cur = state.sort || (state.q ? 'match' : 'recent');
-    app.classList.toggle('lib2-all', !state.tab);
+    // Sorting applies to a full list; the "All" view has its own order.
+    const sorts = Object.keys(SORTS).filter(k => (k !== 'match' || state.q) && (k !== 'oldest' || state.status !== 'soon')), cur = state.sort || (state.q ? 'match' : 'recent');
+    app.classList.toggle('lib2-all', !full());
     $('[data-sort]').innerHTML = sorts.map(k => '<option value="' + k + '"' + (k === cur ? ' selected' : '') + '>' + esc(t(SORTS[k])) + '</option>').join('');
     $('[data-sortopts]').innerHTML = sorts.map(k => '<label class="sortopt"><input type="radio" name="msort" value="' + k + '"' + (k === cur ? ' checked' : '') + '>' + esc(t(SORTS[k])) + '</label>').join('');
   }
-  const seen = new Set();   // kinds that had at least one item since the page was opened: their tab stays when a filter empties them
 
   function coverHtml(it, isNew) {
     const c = it.cover;
@@ -187,7 +196,7 @@
   function rowHtml(it) {
     const isNew = it.published_at && (Date.now() - new Date(it.published_at).getTime()) < 30 * 864e5;
     const title = it.title || String(it.slug || '').replace(/-/g, ' ');
-    const chips = [it.industry ? it.industryLabel || R.sector(it.industry) : '', it.analysis ? R.analysis(it.analysis) : ''].filter(Boolean);
+    const chips = [it.industry ? it.industryLabel || R.sector(it.industry) : '', it.analysis ? R.analysis(it.analysis) : ''].concat(it.type === 'M' ? [t('p_report'), R.datasetTag()] : []).filter(Boolean);
     const pages = it.pages ? '<span>' + ic('pages') + esc(t('nPages', it.pages)) + '</span>' : '';
     return '<a class="lrow' + (it.cover && it.cover.slide ? ' lrow-slide' : '') + '" href="/' + locale + '/reports/' + encodeURIComponent(it.slug) + '">' +
       coverHtml(it, isNew) +
@@ -209,7 +218,7 @@
   }
   // An expert transcript: the same row with its picture and a link to the transcript page.
   function interviewRowHtml(it) {
-    const chips = [t('prod_interview'), it.industryLabel || it.industry || ''].filter(Boolean);
+    const chips = [t('p_interview'), it.industryLabel || it.industry || ''].filter(Boolean);
     return '<a class="lrow" href="/' + locale + '/experts/transcripts/' + encodeURIComponent(it.slug) + '">' +
       '<div class="cover-thumb xt-img">' + (it.thumb
         ? '<img src="' + esc(it.thumb) + '" alt="" loading="lazy" decoding="async" width="228" height="304">'
@@ -233,22 +242,23 @@
         '<div class="lrow-chips">' + chips.map(c => '<span class="chip">' + esc(c) + '</span>').join('') + '</div>' +
         '<h3>' + esc(it.title) + '</h3>' +
         (it.hook ? '<p class="lrow-hook">' + esc(it.hook) + '</p>' : '') +
-        '<div class="meta">' + (it.country ? '<span>' + ic('globe') + esc(R.country(it.country)) + '</span>' : '') +
-          (it.year ? '<span>' + ic('cal') + esc(it.year) + '</span>' : '') + '</div>' +
+        '<div class="meta">' + (it.country ? '<span>' + ic('globe') + esc(R.country(it.country)) + '</span>' : '') + '</div>' +
       '</div>' +
       '<div class="go"><span class="r-btn r-btn-outline">' + esc(t('getNotified')) + ic('arrow') + '</span><span class="ic-chev">' + ic('chev') + '</span></div>' +
     '</a>';
   }
   const anyRow = it => (it.soon ? soonRowHtml(it) : it.interview ? interviewRowHtml(it) : rowHtml(it));
-  // The "All" tab: the best few of each kind under a heading with the way to the full list. A search puts the kind holding the exact product first.
+  // The "All" view: the best few reports, interviews and coming-soon topics, each under a heading with the way to the full list.
+  // A search puts the section holding the exact product first. Industry and market reports share a section and take turns in it.
   function sectionsHtml(items) {
     const of = {};
-    items.forEach(it => (of[it.kind] = of[it.kind] || []).push(it));
+    items.forEach(it => { const k = it.kind === 'market' ? 'report' : it.kind; (of[k] = of[k] || []).push(it); });
+    const place = {}, turn = new Map((of.report || []).map(it => [it, place[it.kind] = (place[it.kind] || 0) + 1]));
+    if (of.report) of.report.sort((a, b) => (state.q ? (b.score || 0) - (a.score || 0) : 0) || turn.get(a) - turn.get(b));
     const rank = k => (state.q ? -Math.floor(((of[k][0] || {}).score || 0) / 200) : 0);
-    const n = Object.assign({}, facets.products, { soon: facets.totalSoon });
-    return TABS.filter(k => of[k]).sort((a, b) => rank(a) - rank(b)).map(k =>
-      '<section class="lib2-sec" data-kind="' + k + '"><div class="lib2-sec-head"><h2>' + esc(t('tab_' + k)) + '</h2>' +
-        '<a class="r-link" href="' + esc(hrefOf({ tab: k })) + '" data-tab="' + k + '">' + esc(count('seeAll', n[k])) + ic('arrow') + '</a></div>' +
+    return ['report', 'interview', 'soon'].filter(k => of[k]).sort((a, b) => rank(a) - rank(b)).map(k =>
+      '<section class="lib2-sec" data-kind="' + k + '"><div class="lib2-sec-head"><h2>' + esc(t('sec_' + k)) + '</h2>' +
+        '<a class="r-link" href="' + esc(hrefOf(k === 'soon' ? { status: k } : { product: k })) + '" data-all="' + k + '">' + esc(count('seeAll', k === 'soon' ? nOf.status(k) : nOf.product(k))) + ic('arrow') + '</a></div>' +
         of[k].slice(0, TOP_OF[k] || TOP).map(anyRow).join('') + '</section>').join('');
   }
   const nearHtml = items => (items && items.length ? '<section class="lib2-sec lib2-near"><div class="lib2-sec-head"><h2>' + esc(t('nearest')) + '</h2></div>' + items.map(anyRow).join('') + '</section>' : '');
@@ -286,40 +296,66 @@
     } catch (_e) { /* storage blocked: count it */ }
     return true;
   }
+  const soonSeen = new Map();   // query → topics, so that going back to a search does not ask again
   async function addSoon(my, empty) {
-    const cs = window.kiraComingSoon;
-    if (!cs || state.q.length < 3 || state.page > 1) return;
-    let items = [];
-    try {
+    const cs = window.kiraComingSoon, q = state.q;
+    if (!cs || q.length < 3 || state.page > 1) return;
+    let items = soonSeen.get(q) || [];
+    if (!soonSeen.has(q)) try {
       const r = await fetch('/api/topic-search', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ q: state.q, unmet: empty && firstTime(state.q.toLowerCase()), locale })
       });
-      if (r.ok) items = (await r.json()).items || [];
+      if (r.ok) { items = (await r.json()).items || []; soonSeen.set(q, items); }
     } catch (_e) { /* the library list stays usable without it */ }
     if (my !== seq) return;
     const html = items.length ? cs.strip(items) : (empty ? cs.requestBox(state.q) : '');
     if (html) rowsEl.insertAdjacentHTML('beforeend', html);
   }
 
-  let seq = 0;
+  // Answers are kept in memory: back, forward and choosing a product do not call again. The site allows a limited number of calls a
+  // minute per visitor; when that is used up (429) nothing is asked until `pausedUntil`, and the list then tries again by itself.
+  const KEEP = 40, KEEP_MS = 600000, WAITS = [20, 45];   // answers kept, for how long; seconds to wait when the server does not say (together longer than the 60 s window of the limit)
+  const lists = new Map();
+  let pausedUntil = 0;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function keep(map, key, d) { map.delete(key); map.set(key, { d, at: Date.now() }); if (map.size > KEEP) map.delete(map.keys().next().value); return d; }
+  function kept(map, key) { const e = map.get(key); return e && Date.now() - e.at < KEEP_MS ? e.d : null; }
+  function pause(r, wait) { pausedUntil = Date.now() + Math.min(Math.max(parseInt(r.headers.get('retry-after'), 10) || wait, 1), 60) * 1000; }
+  function waiting(text) { const w = $('.lib2-wait'); w.hidden = !text; w.textContent = text || ''; }
+  // The list for these parameters, or null when a newer load has started meanwhile.
+  async function getList(key, my) {
+    const have = kept(lists, key);
+    if (have) return have;
+    for (let n = 0; ; n++) {
+      if (Date.now() < pausedUntil) { waiting(t('wait')); await sleep(pausedUntil - Date.now()); }
+      if (my !== seq) return null;
+      const r = await fetch('/api/library-list?' + key);
+      if (r.ok) return keep(lists, key, await r.json());
+      if (r.status !== 429 || n >= WAITS.length) throw new Error('http ' + r.status);
+      pause(r, WAITS[n]);
+    }
+  }
+
+  let seq = 0, shown = false;   // shown: a list is on screen
   async function load() {
     const my = ++seq;
+    waiting('');
     renderFilters();
     rowsEl.style.opacity = '.55';
-    const qs = new URLSearchParams({ locale, with: 'interviews', status: state.tab === 'soon' ? 'soon' : 'all' });
-    if (state.tab) { qs.set('limit', PAGE); qs.set('offset', (state.page - 1) * PAGE); if (state.tab !== 'soon') { qs.set('product', state.tab); qs.set('status', 'published'); } } else qs.set('sections', TOP);
+    const qs = new URLSearchParams({ locale, with: 'interviews', status: state.status || (state.product ? 'published' : 'all') });
+    if (full()) { qs.set('limit', PAGE); qs.set('offset', (state.page - 1) * PAGE); } else qs.set('sections', TOP);
+    if (state.product) qs.set('product', { report: 'any', dataset: 'market', interview: 'interview' }[state.product]);
     FILTERS.concat('q').forEach(k => { if (state[k]) qs.set(k, state[k]); });
-    if (state.sort && state.tab) qs.set('sort', state.sort);
+    if (state.sort && full()) qs.set('sort', state.sort);
     try {
-      const r = await fetch('/api/library-list?' + qs);
-      if (!r.ok) throw new Error('http ' + r.status);
-      const d = await r.json();
+      const d = await getList(qs.toString(), my);
       if (my !== seq) return;
+      waiting(''); shown = true;
       facets = d.facets || facets;
       lastTotal = d.total || 0;
-      const items = d.items || [], countKey = state.tab === 'report' || state.tab === 'market' ? 'reports' : 'results';
-      const pages = state.tab ? Math.max(1, Math.ceil(lastTotal / PAGE)) : 1;
+      const items = d.items || [], countKey = state.product === 'report' ? 'reports' : 'results';
+      const pages = full() ? Math.max(1, Math.ceil(lastTotal / PAGE)) : 1;
       if (state.page > pages) { state.page = pages; return load(); }
       renderFilters();
       $('.lib2-count').innerHTML = '<strong>' + esc(count(countKey, lastTotal)) + '</strong>' + (pages > 1 ? '<span class="pg">(' + esc(t('page', num(state.page), num(pages))) + ')</span>' : '');
@@ -328,15 +364,15 @@
       const fixed = Object.entries(d.fixed || {}), fx = $('.lib2-fixed');   // a typing mistake was corrected: say so
       fx.hidden = !fixed.length;
       if (fixed.length) fx.textContent = t('showingFor', fixed.reduce((q, [a, b]) => q.replace(new RegExp(a.replace(/[^\p{L}\p{N}]/gu, '.'), 'iu'), b), state.q));
-      rowsEl.innerHTML = (!items.length ? (d.nearest && d.nearest.length ? '' : emptyHtml()) : state.tab ? items.map(anyRow).join('') : sectionsHtml(items)) + nearHtml(d.nearest);
+      rowsEl.innerHTML = (!items.length ? (d.nearest && d.nearest.length ? '' : emptyHtml()) : full() ? items.map(anyRow).join('') : sectionsHtml(items)) + nearHtml(d.nearest);
       pagerEl.innerHTML = pagerHtml(pages);
       if (state.q && !items.length) addSoon(my, true);   // request form, or planned topics the list does not know
     } catch (_e) {
       if (my !== seq) return;
+      if (shown) return waiting(t('loadError'));   // the rows that were there stay, greyed: they are the previous list
       rowsEl.innerHTML = '<div class="r-empty"><p>' + esc(t('loadError')) + '</p></div>';
-    } finally {
-      if (my === seq) rowsEl.style.opacity = '';
     }
+    rowsEl.style.opacity = '';
   }
 
   // ── Events (delegated; filter markup is re-rendered on every load) ──
@@ -355,12 +391,12 @@
     if (g && GROUPS.includes(g)) { ui.find[g] = e.target.value.slice(0, 40); renderFilters(); }
   });
   app.addEventListener('click', e => {
-    const a = e.target.closest('a[data-page], a[data-tab]');
+    const a = e.target.closest('a[data-page], a[data-all]');
     if (a) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;   // let "open in new tab" work
       e.preventDefault();
-      if (a.dataset.tab != null) go({ tab: a.dataset.tab, size: a.dataset.tab === 'market' ? state.size : '' }); else go({ page: parseInt(a.dataset.page, 10) || 1 });
-      if (!a.closest('.lib2-tabs')) app.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (a.dataset.all) setFilter(a.dataset.all === 'soon' ? 'status' : 'product', a.dataset.all); else go({ page: parseInt(a.dataset.page, 10) || 1 });
+      app.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
     const b = e.target.closest('button, [data-close]');
@@ -394,13 +430,33 @@
 
   // ── Search box ── Typing opens suggestions (products, brands, markets, with their number of reports); a suggestion sets exact
   // filters, Enter or the button searches the words as typed.
-  let box = null, opts = [], at = -1, timer = null, asked = 0;
+  const SUG_MAX = 40, SUG_SHOW = 8, SUG_WAIT = 300;   // most suggestions the server sends, and the box shows; pause in the typing before it is asked
+  const sugs = new Map();
+  let box = null, opts = [], at = -1, timer = null, asked = 0, call = null;
+  const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').toLowerCase();
+  // While one word is being typed on, a shorter answer that was complete (fewer than SUG_MAX) already holds the longer one.
+  // null = ask the server (nothing fits here: it also knows other languages and typing mistakes).
+  function fromShorter(q) {
+    for (let i = q.length - 1; i > 0 && !/\s/.test(q[i]); i--) {
+      const have = kept(sugs, q.slice(0, i));
+      if (!have) continue;
+      if (have.length >= SUG_MAX) return null;
+      const words = q.split(/\s+/);
+      const fit = have.filter(o => {
+        const name = ' ' + fold([o.label, o.key, o.t === 'country' ? R.country(o.key) : '', o.country, o.country && R.country(o.country)].join(' '));
+        return words.every(w => name.includes(/^[\x00-\u024f]*$/.test(w) ? ' ' + w : w));
+      });
+      return fit.length ? fit : null;
+    }
+    return null;
+  }
   function closeBox() { at = -1; opts = []; if (box) { box.hidden = true; box.innerHTML = ''; } searchEl.setAttribute('aria-expanded', 'false'); searchEl.removeAttribute('aria-activedescendant'); }
   function runSearch() { clearTimeout(timer); asked++; closeBox(); go({ q: (searchEl.value || '').trim().slice(0, 80), sort: '' }); }
   function choose(o) {
     clearTimeout(timer); asked++; closeBox();
     searchEl.value = '';
-    go(o.t === 'country' ? { q: '', country: o.key, industry: '' } : { q: '', industry: o.key, country: o.country || '' });
+    // From an unfiltered "All" view, so that the list has as many results as the suggestion said.
+    go(Object.assign(Object.fromEntries(CHOSEN.concat('q').map(k => [k, ''])), o.t === 'country' ? { country: o.key } : { industry: o.key, country: o.country || '' }));
   }
   function mark(i) {
     at = i;
@@ -408,18 +464,25 @@
     if (at >= 0) searchEl.setAttribute('aria-activedescendant', 'lib-sug-' + at); else searchEl.removeAttribute('aria-activedescendant');
   }
   async function suggest() {
-    const q = searchEl.value.trim(), my = ++asked;
+    const q = fold(searchEl.value.trim()), my = ++asked;
+    if (call) call.abort();
     if (q.length < (/^[\x00-\u024f]*$/.test(q) ? 2 : 1)) return closeBox();
     try {
-      const r = await fetch('/api/library-suggest?' + new URLSearchParams({ locale, q }));
-      const items = r.ok ? (await r.json()).items || [] : [];
+      let items = kept(sugs, q) || fromShorter(q);
+      if (!items) {
+        if (Date.now() < pausedUntil) return closeBox();
+        call = new AbortController();
+        const r = await fetch('/api/library-suggest?' + new URLSearchParams({ locale, q }), { signal: call.signal });
+        if (r.status === 429) pause(r, WAITS[0]);
+        items = r.ok ? keep(sugs, q, (await r.json()).items || []) : [];
+      }
       if (my !== asked) return;
       if (!items.length) return closeBox();
-      opts = items; at = -1;
+      items = opts = items.slice(0, SUG_SHOW); at = -1;
       box.innerHTML = items.map((o, i) => '<div role="option" id="lib-sug-' + i + '" data-i="' + i + '" aria-selected="false"><span class="k">' + esc(t('sug_' + o.t)) + '</span><b>' +
         esc(o.t === 'country' ? R.country(o.key) : o.label || R.label(o.key)) + (o.country ? ' <i>· ' + esc(R.country(o.country)) + '</i>' : '') + '</b><span class="n">' + esc(count('results', o.n)) + '</span></div>').join('');
       box.hidden = false; searchEl.setAttribute('aria-expanded', 'true');
-    } catch (_e) { closeBox(); }
+    } catch (_e) { if (my === asked) closeBox(); }
   }
   if (searchEl && searchForm) {
     box = document.createElement('div');
@@ -427,7 +490,7 @@
     box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', t('suggestions'));
     searchForm.appendChild(box);
     Object.entries({ role: 'combobox', autocomplete: 'off', 'aria-autocomplete': 'list', 'aria-controls': 'lib-suggest', 'aria-expanded': 'false' }).forEach(([k, v]) => searchEl.setAttribute(k, v));
-    searchEl.addEventListener('input', () => { clearTimeout(timer); if (!searchEl.value && state.q) return runSearch(); timer = setTimeout(suggest, 150); });
+    searchEl.addEventListener('input', () => { clearTimeout(timer); if (!searchEl.value && state.q) return runSearch(); timer = setTimeout(suggest, SUG_WAIT); });
     searchEl.addEventListener('keydown', e => {
       if (e.isComposing || box.hidden) return;   // Enter while choosing Japanese / Chinese characters is not ours
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = opts.length + 1; mark((at + 1 + (e.key === 'ArrowDown' ? 1 : n - 1)) % n - 1); }

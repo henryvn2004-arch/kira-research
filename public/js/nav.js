@@ -30,8 +30,8 @@
   // an empty subPath so locale-switcher links route to the main-domain
   // locale ROOT, not to a non-existent /{locale}/jobs path.
   const SUPPORTED_LOCALES = ['en', 'ja', 'ko', 'zh', 'tw'];
-  // Switcher labels (each locale named in its own script).
-  const LOCALE_LABELS = { en: 'EN', ja: '日本語', ko: '한국어', zh: '简体中文', tw: '繁體中文' };
+  // Names in the language menu (each locale named in its own script).
+  const LOCALE_LABELS = { en: 'English', ja: '日本語', ko: '한국어', zh: '简体中文', tw: '繁體中文' };
   // BCP-47 tags for hreflang. Chinese is Simplified-only → 'zh-Hans'.
   const HREFLANG = { en: 'en', ja: 'ja', ko: 'ko', zh: 'zh-Hans', tw: 'zh-Hant' };
   const pathParts = window.location.pathname.split('/').filter(Boolean);
@@ -62,12 +62,20 @@
     return HOST_PREFIX + '/' + locale + (p.startsWith('/') ? p : '/' + p);
   }
 
-  // ── Locale switcher links ──────────────────────────────────
-  const localeLinks = SUPPORTED_LOCALES.map(loc => {
-    const labels = LOCALE_LABELS;
-    const cls = 'lang-' + loc + (loc === locale ? ' active' : '');
-    return `<a href="${localeHref(loc)}" class="${cls}" data-locale="${loc}">${labels[loc]}</a>`;
-  }).join('');
+  // ── Language menu ──────────────────────────────────────────
+  // One button (globe + current language) and a list of plain links, always in the HTML so that search engines can follow them.
+  const LANG_HTML = `
+        <div class="nav-lang" id="kira-lang">
+          <button type="button" class="nav-lang-btn" aria-expanded="false" aria-controls="kira-lang-list">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></svg>
+            <span class="nav-lang-sr" data-i18n="nav.language">Language</span>
+            <span class="nav-lang-name lang-${locale}">${LOCALE_LABELS[locale]}</span>
+            <svg class="nav-lang-down" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="nav-lang-list" id="kira-lang-list">
+            ${SUPPORTED_LOCALES.map(loc => `<a href="${localeHref(loc)}" class="lang-${loc}" lang="${HREFLANG[loc]}" hreflang="${HREFLANG[loc]}" data-locale="${loc}"${loc === locale ? ' aria-current="true"' : ''}>${LOCALE_LABELS[loc]}</a>`).join('')}
+          </div>
+        </div>`;
 
   // Sign-in page in the current language; it returns the reader to this page afterwards.
   const SIGNIN_HREF = HOST_PREFIX + '/auth.html?lang=' + locale + '&next=' + encodeURIComponent(window.location.pathname);
@@ -84,9 +92,7 @@
         <span class="logo-mark"><img class="logo-img" src="/logo-nav.webp" alt="KIRA Research" width="176" height="22"></span>
       </a>
       <div class="nav-right">
-        <div class="locale-switcher" aria-label="Language">
-          ${localeLinks}
-        </div>
+        ${LANG_HTML.trim()}
         <div class="nav-links" id="kira-nav-links">
           <a href="${localPath('/library')}" class="${('library' + activeIf('library')).trim()}" data-i18n="nav.library">Library</a>
           <a href="${localPath('/experts/')}" class="${('experts' + activeIf('experts')).trim()}" data-i18n="nav.experts">Transcripts</a>
@@ -106,13 +112,6 @@
 
 <div class="mobile-nav" id="kira-mobile-nav">
   <div class="mobile-nav-inner">
-    <div class="mobile-locales">
-      ${SUPPORTED_LOCALES.map(loc => {
-        const labels = LOCALE_LABELS;
-        const cls = 'lang-' + loc + (loc === locale ? ' active' : '');
-        return `<a href="${localeHref(loc)}" class="${cls}">${labels[loc]}</a>`;
-      }).join('')}
-    </div>
     <a href="${localPath('/library')}" data-i18n="nav.library">Library</a>
     <a href="${localPath('/experts/')}" data-i18n="nav.experts">Transcripts</a>
     <a href="${localPath('/insights')}" data-i18n="nav.insights">Insights</a>
@@ -343,6 +342,8 @@
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && mnav.classList.contains('open')) setOpen(false); });
     }
 
+    wireLangMenu();
+
     // Mark the profile icon when a session marker is present (cheap heuristic, no Supabase SDK).
     // The icon always links to /profile; a signed-out visitor gets the sign-in prompt there.
     if (isLikelyAuthenticated()) {
@@ -354,6 +355,31 @@
 
     // Notify i18n.js (if loaded) that nav DOM is ready
     document.dispatchEvent(new CustomEvent('kira:nav-ready', { detail: { locale } }));
+  }
+
+  function wireLangMenu() {
+    const box = document.getElementById('kira-lang');
+    if (!box) return;
+    const btn = box.querySelector('button'), links = [...box.querySelectorAll('a')];
+    const isOpen = () => box.classList.contains('open');
+    const setOpen = open => { box.classList.toggle('open', open); btn.setAttribute('aria-expanded', String(open)); };
+    const focusAt = i => links[(i + links.length) % links.length].focus();
+    btn.addEventListener('click', () => setOpen(!isOpen()));
+    box.addEventListener('keydown', e => {
+      const at = links.indexOf(document.activeElement);
+      if (e.key === 'Escape' && isOpen()) { e.stopPropagation(); setOpen(false); btn.focus(); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        setOpen(true);
+        if (at < 0) focusAt(e.key === 'ArrowDown' ? 0 : -1); else focusAt(at + (e.key === 'ArrowDown' ? 1 : -1));
+      } else if (at >= 0 && (e.key === 'Home' || e.key === 'End')) { e.preventDefault(); focusAt(e.key === 'Home' ? 0 : -1); }
+    });
+    box.addEventListener('focusout', e => { if (e.relatedTarget && !box.contains(e.relatedTarget)) setOpen(false); });
+    document.addEventListener('click', e => { if (!box.contains(e.target)) setOpen(false); });
+    // Only a real choice is remembered (read by middleware.js at the bare address "/"); opening a page writes nothing.
+    links.forEach(a => a.addEventListener('click', () => {
+      document.cookie = 'kira_locale=' + a.dataset.locale + '; path=/; max-age=31536000; samesite=lax' + (location.protocol === 'https:' ? '; secure' : '');
+    }));
   }
 
   function isLikelyAuthenticated() {

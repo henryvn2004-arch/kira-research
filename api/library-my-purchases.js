@@ -13,6 +13,7 @@
 // keeps the signed-URL TTL fresh and the signing logic in one place.
 // ============================================================
 
+import { publishedYear } from './_lib/report-kind.js';
 import { industryLabel } from './_lib/industry-i18n.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
@@ -98,7 +99,7 @@ export default async function handler(req, res) {
     if (reportIds.length) {
       const baseRows = await sb(
         `living_reports?id=in.(${reportIds.join(',')})` +
-        `&select=id,slug,country,industry,year`
+        `&select=id,slug,country,industry,published_at,created_at`
       );
       basesById = Object.fromEntries((baseRows || []).map(b => [b.id, b]));
     }
@@ -132,7 +133,7 @@ export default async function handler(req, res) {
         country:     base.country  || null,
         industry:    base.industry || null,
         industryLabel: industryLabel(base.industry, uiLocale),
-        year:        base.year     || null,
+        year:        publishedYear(base),
         amount:      p.amount,
         currency:    p.currency || 'USD',
         purchasedAt: p.captured_at || p.created_at,

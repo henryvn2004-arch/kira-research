@@ -78,9 +78,9 @@
         return;
       }
 
-      // 2) Honor a previously stored choice.
-      var stored = null;
-      try { stored = localStorage.getItem('kira:locale'); } catch (e) {}
+      // Readers normally never see this page: middleware.js redirects "/" (same order, plus the country).
+      // 2) The language picked in the header before (cookie set by /js/nav.js).
+      var stored = (/(?:^|;\s*)kira_locale=([a-z]{2})/.exec(document.cookie) || [])[1];
       if (stored && SUPPORTED.indexOf(stored) !== -1) {
         window.location.replace('/' + stored + '/');
         return;

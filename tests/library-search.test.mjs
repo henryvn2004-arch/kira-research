@@ -1,5 +1,6 @@
-// Library search in the database (supabase/migrations/093_library_search.sql), run for real in an in-process Postgres on a small made-up library.
+// Library search in the database (supabase/migrations/093 to 096), run for real in an in-process Postgres on a small made-up library.
 // Run: npm run test:unit
+import { topicOf } from '../api/_lib/report-kind.js';
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -62,6 +63,8 @@ before(async () => {
   db = new PGlite({ extensions: { pg_trgm, unaccent, fuzzystrmatch } });
   await db.exec(read('./fixtures/library-schema.sql'));
   await db.exec(read('../supabase/migrations/093_library_search.sql'));   // on an empty library: everything below arrives through the triggers
+  await db.exec(read('../supabase/migrations/094_library_search_type_only.sql'));
+  await db.exec(read('../supabase/migrations/095_library_suggest_counts.sql'));
   for (const [key, [names, code, where]] of Object.entries(P)) for (const c of where.split(' ')) await market(key, names, code, c, 'market-structure', { rows: 30 + key.length * 10 });
   await market('coffee', P.coffee[0], 'FNB', 'vietnam', 'distributor-selection-kit', { rows: 600, price: 25 });
   await market('cosmetics', P.cosmetics[0], 'CPG', 'thailand', 'distributor-selection-kit');
@@ -77,6 +80,7 @@ before(async () => {
   await db.query(`insert into tax_competencies values ('market_assessment','XPL')`);
   const { rows: [i] } = await db.query(`insert into tax_industries (name,sector) values ('Pet care','Consumer & retail') returning id`);
   await db.query(`insert into topics (slug,title,year,country_code,industry_id,competency_key,priority_score,status) values ('thailand-pet-food-2027','Thailand pet food market overview',2027,'TH',$1,'market_assessment',80,'queued')`, [i.id]);
+  await db.exec(read('../supabase/migrations/096_library_published_year.sql'));   // last: it has to put right the rows that are there
 });
 after(() => db.close());
 
@@ -109,6 +113,30 @@ test(`${QUERIES.length} searches readers make, in five languages`, async (t) => 
     if (near) assert.ok(r.nearest[0]?.slug.startsWith(near), `nearest: ${r.nearest.map((x) => x.slug)}`);
   });
 });
+// Only a report type and a country, and no such report is published: the library's items on that country are offered.
+const TYPE_ONLY = [
+  'distributors vietnam', 'market structure vietnam', 'route to market vietnam', 'country of origin vietnam', 'brand distribution vietnam',
+  'ベトナム 代理店', 'ベトナムの市場構造', 'ベトナムの流通ルート', 'ベトナム 原産国', 'ベトナムのブランド流通',
+  '베트남 유통사', '베트남 시장 구조', '베트남 유통 경로', '베트남 원산지', '베트남 브랜드 유통',
+  '越南经销商', '越南市场结构', '越南 渠道', '越南原产地', '越南品牌分销', '越南經銷商', '越南市場結構', '越南通路', '越南原產地', '越南品牌經銷',
+];
+test(`${TYPE_ONLY.length} searches for a report type only, before any market report is published`, async (t) => {
+  await db.exec("begin; update living_reports set status = 'draft' where report_type = 'M'");
+  try {
+    for (const q of TYPE_ONLY) await t.test(q, async () => {
+      const r = await search({ q });
+      assert.equal(r.total, 0, `got ${slugs(r)}`);
+      assert.ok(r.nearest.length > 0, 'nothing offered');
+      assert.ok(r.nearest.every((i) => i.country.toLowerCase() === 'vietnam'), `nearest: ${r.nearest.map((i) => i.slug)}`);
+    });
+    for (const q of ['distributors', '代理店', '유통사', '经销商', '經銷商', 'distributors australia']) await t.test(`${q}: no country, or nothing there`, async () => assert.ok((await search({ q })).nearest.length > 0));
+  } finally { await db.exec('rollback'); }
+});
+test('a search for a report type only that finds one report offers the country\'s other items, never the same one twice', async () => {
+  const r = await search({ q: 'distributors thailand' });
+  assert.deepEqual(slugs(r), ['thailand-cosmetics-distributor-selection-kit-2027']);
+  assert.ok(r.nearest.length > 0 && r.nearest.every((i) => i.country.toLowerCase() === 'thailand' && i.slug !== slugs(r)[0]));
+});
 test('a corrected typing mistake is reported', async () => {
   assert.deepEqual((await search({ q: 'vietnam cofee' })).fixed, { cofee: 'coffee' });
   assert.deepEqual((await search({ q: 'vietnam coffee' })).fixed, {});
@@ -140,6 +168,50 @@ test('suggestions: products, brands and markets with counts', async () => {
   assert.equal((await s('toyo', 'en')).find((x) => x.label === 'Toyota').t, 'brand');
   assert.equal((await s('viet', 'en'))[0].t, 'country');
   assert.deepEqual(await s('drone', 'en'), []);
+});
+test('the number beside a suggestion is what a click on it shows, in every language', async () => {
+  const seen = { country: 0, product: 0, brand: 0, more: 0 };
+  for (const loc of ['en', 'ja', 'ko', 'zh', 'tw']) for (const q of ['viet', 'japan', 'タイ', 'ベトナム', '베트남', '越南', 'cof', 'coffee vietnam', 'コーヒー', '咖啡', '커피', 'toyo', 'ca', 's']) {
+    for (const o of (await db.query('select library_suggest($1,$2,40) r', [q, loc])).rows[0].r) {
+      const r = await search({ kinds: ['report', 'market', 'interview', 'soon'], sections: 6, locale: loc, ...(o.t === 'country' ? { country: o.key } : { industry: o.key, country: o.country || '' }) });
+      assert.equal(o.n, r.total, `${loc} "${q}": ${JSON.stringify(o)}`);
+      seen[o.t]++; if ((r.facets.kinds.interview || 0) + (r.facets.kinds.soon || 0)) seen.more++;
+    }
+  }
+  assert.ok(seen.country && seen.product && seen.brand && seen.more, JSON.stringify(seen));
+});
+test('the year filter is the year of publication, also for rows indexed before; coming soon has none', async () => {
+  const years = async (p = {}) => (await search(p)).facets.years;
+  const all = (await search({})).facets.kinds, y = await years();
+  assert.equal(y['2026'], 1);                                     // the interview of December 2026
+  assert.equal(y['2027'], all.report + all.market);               // "... 2026" reports published on 1 January 2027 count as 2027
+  assert.ok(slugs(await search({ year: '2027', kinds: ['report'] })).includes('vietnam-banking-2026'));
+  assert.equal((await search({ year: '2027', kinds: ['soon'] })).total, 0);
+  // titled 2027, published in 2026; and without a publication date: the day it was created
+  const a = await report({ slug: 'japan-robots-2027', country: 'japan', industry: 'Robots', code: 'MFG', type: 'D', analysis: 'market_entry', titles: L.map(() => 'Japan robots 2027'), published: '2026-11-05' });
+  const b = await report({ slug: 'japan-drums-2027', country: 'japan', industry: 'Drums', code: 'MFG', type: 'D', titles: L.map(() => 'Japan drums 2027'), published: null });
+  await db.query(`update living_reports set created_at = '2025-05-13', status = 'published' where id = $1`, [b]); await db.query(`select library_index_put('report', $1)`, [b]);
+  assert.deepEqual(slugs(await search({ year: '2026', kinds: ['report'] })), ['japan-robots-2027']);
+  assert.deepEqual(slugs(await search({ year: '2025' })), ['japan-drums-2027']);
+  await db.query(`update living_reports set published_at = '2027-01-02' where id = $1`, [a]);
+  assert.deepEqual(slugs(await search({ year: '2026', kinds: ['report'] })), []);
+  await db.query(`update topics set title = title || ' (new)' where slug = 'thailand-pet-food-2027'`);
+  assert.equal(await years({ kinds: ['soon'] }), undefined);
+  await db.query(`delete from living_reports where id = any($1)`, [[a, b]]);
+});
+test('a market report is filed under its own topic, whatever its analysis column holds', async () => {
+  const want = { 'market-structure': ['market_structure', 'value_chain'], 'distributor-selection-kit': ['distributor_selection', 'partner_search'], 'route-to-market': ['route_to_market', 'distribution_channel'], 'country-of-origin': ['country_of_origin', null], 'brand-distribution': ['brand_distribution', null] };
+  for (const [end, [topic, analysis]] of Object.entries(want)) {
+    const r = { slug: `japan-lamps-${end}-2027`, report_type: 'M', analysis };
+    await report({ slug: r.slug, country: 'japan', industry: 'Lamps', code: 'MFG', analysis, titles: L.map(() => 'Japan lamps'), labels: L.map(() => 'Lamps') });
+    const found = await search({ country: 'japan', industry: 'lamps', rtype: topic });
+    assert.deepEqual(slugs(found), [r.slug]);
+    assert.equal(found.items[0].rtype, topic);
+    assert.equal(topicOf(r), topic);                              // the report page says the same
+  }
+  assert.deepEqual((await search({ industry: 'lamps' })).facets.analyses, Object.fromEntries(Object.values(want).map(([t]) => [t, 1])));
+  assert.equal(topicOf({ slug: 'japan-lamps-market-structure-2027', report_type: 'D', analysis: 'market_entry' }), 'market_entry');
+  await db.query(`delete from living_reports where slug like 'japan-lamps-%'`);
 });
 test('drafts never show; publishing, editing and taking down show at once', async () => {
   assert.equal((await search({ q: 'drones' })).total, 0);

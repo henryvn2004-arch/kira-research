@@ -106,3 +106,5 @@ export const industryLabel = (name, loc) => {
 
 // For free-text names that grow every day (expert transcripts): the exact name, else its translated sector.
 export const industryTextLabel = (name, loc) => industryLabel(name, loc) || sectorKeyLabel(sectorOfText(name), loc);
+// Insights write the name as a slug at times ("food-and-beverage", "anime-ip").
+export const insightIndustryLabel = (name, loc) => industryLabel(name, loc) || industryTextLabel(String(name || '').replace(/-and-/g, ' & ').replace(/-/g, ' '), loc) || undefined;

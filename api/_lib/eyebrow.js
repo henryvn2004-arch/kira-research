@@ -10,7 +10,9 @@ const ANALYSIS_EN = {
   operating_model: 'Operating model', case_studies: 'Case studies', trends_outlook: 'Trends & outlook', ai_impact: 'AI impact',
 };
 const MATCHES = { market_entry: 'MARKET ENTRY BRIEF' };   // the stage label that already describes this analysis
+// Some stored eyebrows end in the year of the title ("INDONESIA · COFFEE · 2026"); it reads as the publication year, so it is left out.
 export function fixEyebrow(eyebrow, analysis) {
+  if (eyebrow) eyebrow = String(eyebrow).split(' · ').filter((p) => !/^20\d\d年?$/.test(p.trim())).join(' · ');
   if (!eyebrow || !analysis || analysis === 'market_assessment' || !ANALYSIS_EN[analysis]) return eyebrow || null;
   const parts = String(eyebrow).split(' · ');
   const last = parts[parts.length - 1].trim().toUpperCase();

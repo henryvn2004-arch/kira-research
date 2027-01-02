@@ -7,6 +7,10 @@ test('eyebrow: a generic stage label gives way to the report analysis', () => {
   assert.equal(fixEyebrow('TAIWAN · DATA CENTERS & CLOUD · MARKET SCAN', 'trends_outlook'), 'TAIWAN · DATA CENTERS & CLOUD · TRENDS & OUTLOOK');
   assert.equal(fixEyebrow('THAILAND · X · EXPANSION BRIEF', 'ai_impact'), 'THAILAND · X · AI IMPACT');
 });
+test('eyebrow: the year of the title is left out', () => {
+  assert.equal(fixEyebrow('MALAYSIA · DATA CENTRE INFRASTRUCTURE · 2026', 'market_assessment'), 'MALAYSIA · DATA CENTRE INFRASTRUCTURE');
+  assert.equal(fixEyebrow('菲律宾 · 能源 · 2027', null), '菲律宾 · 能源');
+});
 test('eyebrow: market overviews, matching, custom and translated eyebrows stay as stored', () => {
   assert.equal(fixEyebrow('A · B · MARKET SCAN', 'market_assessment'), 'A · B · MARKET SCAN');
   assert.equal(fixEyebrow('A · B · MARKET ENTRY BRIEF', 'market_entry'), 'A · B · MARKET ENTRY BRIEF');
