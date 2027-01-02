@@ -208,6 +208,8 @@ html:lang(zh-Hant) h4, html:lang(zh-Hant) h5, html:lang(zh-Hant) h6 {
 .kh-btn.active, .kh-item.open .kh-btn { border-bottom-color: var(--primary); color: var(--primary); }
 .kh-down { flex-shrink: 0; opacity: .6; }
 .kh-item.open .kh-down { transform: rotate(180deg); }
+.kh-link { display: flex; align-items: center; }
+.kh-n { margin-left: 8px; font-size: 12px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
 .nav-cta { background: var(--primary); color: #fff; padding: 11px 22px; border-radius: 999px; font-size: 14px; font-weight: 600; white-space: nowrap; transition: background 0.2s; }
 .nav-cta:hover { background: var(--primary-dim); color: #fff; }
 .kh-search-btn { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-strong); background: #fff; color: var(--text); flex-shrink: 0; }
@@ -682,6 +684,7 @@ footer.kira-footer { margin-top: 120px; background: #0B1A33; color: #fff; border
 }
 
 /* ── Mobile nav drawer ───────────────────────────────────── */
+@media (min-width: 641px) { .mobile-nav-inner > a.kh-narrow { display: none; } }
 .mobile-nav { display: none; position: fixed; top: 100px; left: 0; right: 0; bottom: 0; background: var(--bg); z-index: 99; overflow-y: auto; overscroll-behavior: contain; }
 .mobile-nav.open { display: block; }
 .mobile-nav-inner { padding: 8px 20px 48px; }

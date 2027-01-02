@@ -1392,7 +1392,8 @@ test.describe('GEO hub v2 (raw HTML, bot user agent)', () => {
 test('top nav has five menus and Contact us; footer has five columns', async ({ page }) => {
   await page.goto('/en/');
   await expect(page.locator('.nav-wrap .kh-btn')).toHaveText(['Reports', 'Industries', 'Markets', 'Insights', 'Who we are']);
-  await expect(page.locator('.nav-wrap .nav-cta')).toHaveAttribute('href', '/en/contact');
+  await expect(page.locator('.nav-wrap .nav-cta')).toHaveAttribute('href', '/en/library');
+  await expect(page.locator('.kh-top a.kh-top-link')).toHaveText(['Pricing', 'Contact']);
   await expect(page.locator('.kira-footer .footer-col h2')).toHaveCount(5);
   await expect(page.locator('a[href="/en/market-maps"]')).toHaveCount(0);   // market maps removed 2026-12-17
   await expect(page.locator('a[href="/en/data/moves"]')).toHaveCount(0);   // company moves removed 2026-12-17
@@ -1421,6 +1422,19 @@ test('header menu: opens by keyboard, one at a time, Escape closes; search sugge
   await expect(page.locator('#kira-search-sug a').first()).toBeVisible();
   await page.locator('#kira-search-input').press('Enter');
   await expect(page).toHaveURL(/\/en\/library\?q=coffee/);
+});
+
+test('menu filter links show only what the library has today', async ({ page }) => {
+  const facets = { products: { report: 3, market: 2, interview: 0 }, totalSoon: 0, analyses: { route_to_market: 1 }, sectors: { food: 3 }, countries: { vietnam: 3 } };
+  await page.route('**/api/library-list?*', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ items: [], total: 0, facets }) }));
+  await page.goto('/en/about');
+  const dataset = page.locator('.nav-wrap a[href="/en/library?product=dataset"]');
+  await expect(dataset).toBeHidden();
+  await page.locator('[aria-controls="kh-panel-reports"]').click();
+  await expect(dataset).toHaveText('Datasets2');
+  await expect(page.locator('.nav-wrap a[href="/en/library?analysis=route_to_market"]')).toBeVisible();
+  await expect(page.locator('.nav-wrap a[href="/en/library?product=interview"]')).toBeHidden();
+  await expect(page.locator('.kira-footer a[href="/en/library?product=dataset"]')).toHaveText('Datasets');
 });
 
 // Every link the header and footer print must answer 200, in each language.

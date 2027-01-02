@@ -83,6 +83,7 @@
   // ── Menu data ──────────────────────────────────────────────
   // Filter values are the ones the library reads from its address (js/library.js).
   const TOPICS = { market_assessment: 'Market overview', competitive_intelligence: 'Competitive landscape', trends_outlook: 'Trends & outlook', ai_impact: 'AI impact', market_entry: 'Market entry strategy', investment_case: 'Investment analysis', regulatory_climate: 'Regulatory landscape' };
+  const NEW_TOPICS = { market_structure: 'Market structure', distributor_selection: 'Distributor selection kit', route_to_market: 'Route to market', country_of_origin: 'Country of origin', brand_distribution: 'Brand distribution map' };
   const SECTORS = { food: 'Food & agriculture', consumer: 'Consumer & retail', finance: 'Financial services', tech: 'Technology & media', health: 'Healthcare', property: 'Real estate & construction', auto: 'Automotive & mobility', logistics: 'Transport & logistics', energy: 'Energy & resources', industrial: 'Industrials', travel: 'Tourism & hospitality', services: 'Education & services' };
   const REGIONS = [
     ['sea', 'Southeast Asia', { vietnam: 'Vietnam', thailand: 'Thailand', indonesia: 'Indonesia', malaysia: 'Malaysia', singapore: 'Singapore', philippines: 'Philippines', cambodia: 'Cambodia', laos: 'Laos', myanmar: 'Myanmar', brunei: 'Brunei' }],
@@ -97,44 +98,41 @@
   // Economic statistics and market facts have no Traditional Chinese edition (vercel.json sends /tw/ to /en/).
   const dataPath = p => HOST_PREFIX + '/' + (locale === 'tw' ? 'en' : locale) + p;
 
-  const col = (key, en, links, cls = '') => `<div class="kh-col ${cls}">${tx(key, en, 'p', 'kh-col-head')}<ul>${links.map(l => `<li>${l}</li>`).join('')}</ul></div>`;
-  const card = (key, en, bodyKey, bodyEn, button, extra = '') => `<div class="kh-card">${tx(key, en, 'p', 'kh-card-head')}${tx(bodyKey, bodyEn, 'p')}${button}${extra}</div>`;
+  // A filter link carries data-count: it is hidden when the library has nothing for it (see wireCounts). `later` starts hidden.
+  const filterLink = (href, key, en, count, later) => link(href, key, en, ` data-count="${count}"${later ? ' data-later' : ''}`);
+  const items = links => links.map(l => `<li${l.includes(' data-later') ? ' hidden' : ''}>${l}</li>`).join('');
+  const col = (key, en, links, cls = '') => `<div class="kh-col ${cls}">${tx(key, en, 'p', 'kh-col-head')}<ul>${items(links)}</ul></div>`;
+  const card = (key, en, bodyKey, bodyEn, button = '', extra = '') => `<div class="kh-card">${tx(key, en, 'p', 'kh-card-head')}${tx(bodyKey, bodyEn, 'p')}${button}${extra}</div>`;
   const described = (href, key, en, descKey, descEn) => `<a class="kh-desc" href="${href}">${tx(key, en, 'b')}${tx(descKey, descEn)}</a>`;
 
   const MENUS = [
     {
-      id: 'reports', en: 'Reports', pages: ['library', 'reports'],
-      html: col('nav.byTopic', 'By topic', Object.entries(TOPICS).map(([k, v]) => link(libHref('analysis=' + k), 'nav.topic.' + k, v))) +
+      id: 'reports', en: 'Reports', pages: ['library', 'reports', 'experts'],
+      html: col('nav.byTopic', 'By topic', [[TOPICS, false], [NEW_TOPICS, true]].flatMap(([list, later]) =>
+          Object.entries(list).map(([k, v]) => filterLink(libHref('analysis=' + k), 'nav.topic.' + k, v, 'analyses.' + k, later)))) +
         col('nav.byProduct', 'By product type', [
-          link(libHref('product=report'), 'nav.industryReports', 'Industry reports'),
-          link(libHref('product=interview'), 'nav.transcripts', 'Interview transcripts'),
-          link(libHref('status=soon'), 'nav.comingSoon', 'Coming soon'),
-          link(localPath('/pricing'), 'nav.pricing', 'Pricing')
+          filterLink(libHref('product=report'), 'nav.industryReports', 'Industry reports', 'products.report'),
+          filterLink(libHref('product=dataset'), 'nav.datasets', 'Datasets', 'products.market', true),
+          filterLink(libHref('product=interview'), 'nav.transcripts', 'Interview transcripts', 'products.interview'),
+          filterLink(libHref('status=soon'), 'nav.comingSoon', 'Coming soon', 'totalSoon')
         ]) +
-        card('nav.libraryHead', 'Report library', 'nav.libraryBody', 'Executive summaries are free to read. Each report is sold on its own.',
-          link(localPath('/library'), 'nav.allReports', 'Browse all reports', ' class="kh-card-btn"'))
+        card('nav.libraryHead', 'Report library', 'nav.libraryBody', 'Executive summaries are free to read. Each report is sold on its own.')
     },
     {
       id: 'industries', en: 'Industries', pages: ['industries'],
-      html: col('nav.sectors', 'Sectors', Object.entries(SECTORS).map(([k, v]) => link(libHref('sector=' + k), 'nav.sector.' + k, v)), 'kh-col-wide') +
+      html: col('nav.sectors', 'Sectors', Object.entries(SECTORS).map(([k, v]) => filterLink(libHref('sector=' + k), 'nav.sector.' + k, v, 'sectors.' + k)), 'kh-col-wide') +
         card('nav.industriesHead', 'Industry overview', 'nav.industriesBody', 'What is published today in each sector, and what is in preparation.',
           link(localPath('/industries'), 'nav.allIndustries', 'All industries', ' class="kh-card-btn"'))
     },
     {
-      id: 'markets', en: 'Markets', pages: ['markets'],
-      html: REGIONS.map(([key, en, list]) => col('nav.' + key, en, Object.entries(list).map(([k, v]) => link(libHref('country=' + encodeURIComponent(k)), 'nav.country.' + k.replace(' ', '_'), v)), key === 'sea' ? 'kh-col-split' : '')).join('') +
+      id: 'markets', en: 'Markets', pages: ['markets', 'data'],
+      html: REGIONS.map(([key, en, list]) => col('nav.' + key, en, Object.entries(list).map(([k, v]) => filterLink(libHref('country=' + encodeURIComponent(k)), 'nav.country.' + k.replace(' ', '_'), v, 'countries.' + k)), key === 'sea' ? 'kh-col-split' : '')).join('') +
         card('nav.marketHead', 'Market background', 'nav.marketBody', 'Facts by industry and national statistics for each market.',
           link(dataPath('/data/'), 'nav.statistics', 'Economic statistics', ' class="kh-card-btn"'),
           link(dataPath('/markets'), 'nav.marketFacts', 'Market facts', ' class="kh-card-link"'))
     },
     {
-      id: 'insights', en: 'Insights', pages: ['insights', 'experts', 'data'],
-      html: `<div class="kh-descs">` +
-        described(localPath('/insights'), 'nav.insights', 'Insights', 'nav.insightsDesc', 'Short analysis of the forces moving our markets.') +
-        described(localPath('/experts/'), 'nav.transcripts', 'Interview transcripts', 'nav.transcriptsDesc', 'Modelled interviews on how each trade works.') +
-        described(dataPath('/data/'), 'nav.statistics', 'Economic statistics', 'nav.statisticsDesc', 'Trade, investment and visitor figures by market.') +
-        described(dataPath('/markets'), 'nav.marketFacts', 'Market facts', 'nav.marketFactsDesc', 'Sourced answers by country and industry.') +
-        `</div>`
+      id: 'insights', en: 'Insights', pages: ['insights'], href: localPath('/insights')
     },
     {
       id: 'who', en: 'Who we are', pages: ['about', 'methodology', 'contact'],
@@ -155,8 +153,8 @@
   const NAV_HTML = `
 <div class="kh-top">
   <div class="container kh-top-row">
-    ${link(localPath('/about'), 'nav.about', 'About', ' class="kh-top-link"')}
-    ${link(localPath('/methodology'), 'nav.methodology', 'Methodology', ' class="kh-top-link"')}
+    ${link(localPath('/pricing'), 'nav.pricing', 'Pricing', ' class="kh-top-link"')}
+    ${link(localPath('/contact'), 'nav.contact', 'Contact', ' class="kh-top-link"')}
     ${LANG_HTML.trim()}
     <a href="${SIGNIN_HREF}" class="nav-signin" hidden data-i18n="nav.signIn">Sign in</a>
     <a href="${localPath('/profile')}" class="${('nav-profile' + (pageKey === 'profile' ? ' active' : ''))}" aria-label="Profile" title="Profile" data-i18n-attr="aria-label:nav.profile;title:nav.profile">
@@ -168,13 +166,13 @@
   <nav class="container nav" aria-label="Main">
     ${logo('/logo-nav.webp', 176, 22)}
     <ul class="nav-links">
-      ${MENUS.map(m => `<li class="kh-item">
+      ${MENUS.map(m => m.href ? `<li class="kh-link"><a class="kh-btn${m.pages.includes(pageKey) ? ' active' : ''}" href="${m.href}">${tx(MENU_KEY[m.id], m.en)}</a></li>` : `<li class="kh-item">
         <button type="button" class="kh-btn${m.pages.includes(pageKey) ? ' active' : ''}" aria-expanded="false" aria-controls="kh-panel-${m.id}">${tx(MENU_KEY[m.id], m.en)}${CHEVRON}</button>
         <div class="kh-panel" id="kh-panel-${m.id}"><div class="kh-panel-in">${m.html}</div></div>
       </li>`).join('')}
     </ul>
     <div class="nav-right">
-      ${link(localPath('/contact'), 'nav.contactUs', 'Contact us', ' class="nav-cta"')}
+      ${link(localPath('/library'), 'nav.exploreLibrary', 'Explore the library', ' class="nav-cta"')}
       <button type="button" class="kh-search-btn" id="kira-search-btn" aria-expanded="false" aria-controls="kira-search" aria-label="Search the library" data-i18n-attr="aria-label:nav.search;title:nav.search" title="Search the library">${SEARCH_ICON}</button>
       <button type="button" class="nav-burger" id="kira-nav-burger" aria-label="Menu" data-i18n-attr="aria-label:nav.menu" aria-expanded="false" aria-controls="kira-mobile-nav"><span></span><span></span><span></span></button>
     </div>
@@ -192,24 +190,27 @@
 </div>
 <div class="mobile-nav" id="kira-mobile-nav">
   <nav class="mobile-nav-inner" aria-label="Main">
-    ${MENUS.map(m => `<div class="kh-acc">
+    ${MENUS.map(m => m.href ? `<a href="${m.href}" data-i18n="${MENU_KEY[m.id]}">${m.en}</a>` : `<div class="kh-acc">
       <button type="button" class="kh-acc-btn" aria-expanded="false" aria-controls="kh-acc-${m.id}">${tx(MENU_KEY[m.id], m.en)}${CHEVRON}</button>
       <div class="kh-acc-body" id="kh-acc-${m.id}">${m.html}</div>
     </div>`).join('')}
     <a href="${SIGNIN_HREF}" class="mobile-signin" hidden data-i18n="nav.signIn">Sign in</a>
     <a href="${localPath('/profile')}" data-i18n="nav.profile">Profile</a>
-    <a href="${localPath('/contact')}" class="mobile-cta" data-i18n="nav.contactUs">Contact us</a>
+    ${link(localPath('/pricing'), 'nav.pricing', 'Pricing', ' class="kh-narrow"')}
+    ${link(localPath('/contact'), 'nav.contact', 'Contact', ' class="kh-narrow"')}
+    ${link(localPath('/library'), 'nav.exploreLibrary', 'Explore the library', ' class="mobile-cta"')}
   </nav>
 </div>`;
 
   // ── Footer HTML ────────────────────────────────────────────
-  const fcol = (key, en, links, extra = '') => `<div class="footer-col">${tx(key, en, 'h2')}<ul>${links.map(l => `<li>${l}</li>`).join('')}</ul>${extra}</div>`;
+  const fcol = (key, en, links, extra = '') => `<div class="footer-col">${tx(key, en, 'h2')}<ul>${items(links)}</ul>${extra}</div>`;
   const FOOTER_HTML = `
 <footer class="kira-footer">
   <div class="container">
     <div class="footer-grid">
       ${fcol('footer.offerCol', 'What we offer', [
         link(localPath('/library'), 'footer.reportLibrary', 'Report library'),
+        filterLink(libHref('product=dataset'), 'footer.datasets', 'Datasets', 'products.market', true),
         link(localPath('/experts/'), 'footer.transcripts', 'Interview transcripts'),
         link(libHref('status=soon'), 'footer.comingSoon', 'Reports in preparation'),
         link(localPath('/pricing'), 'footer.pricing', 'Pricing')
@@ -241,6 +242,7 @@
   <div class="footer-strip">
     <div class="container footer-bottom">
       <span>© ${new Date().getFullYear()} KIRA Research</span>
+      ${tx('footer.cities', 'HO CHI MINH CITY · SINGAPORE · BANGKOK · SEOUL · TOKYO', 'span', 'footer-cities')}
       <span>Kira Tech Company Limited</span>
       <span>${tx('footer.taxCode', 'Tax code')}: 0319685414</span>
     </div>
@@ -413,6 +415,7 @@
     wireMenus();
     wireMobileNav();
     wireSearch();
+    wireCounts();
     wireLangMenu();
 
     // Mark the profile icon when a session marker is present (cheap heuristic, no Supabase SDK).
@@ -426,6 +429,50 @@
 
     // Notify i18n.js (if loaded) that nav DOM is ready
     document.dispatchEvent(new CustomEvent('kira:nav-ready', { detail: { locale } }));
+  }
+
+  // Menu filter links show only what the library has today, with the number. Read once and kept six hours in this browser,
+  // and only when the reader reaches a menu or the footer. Without the numbers the plain list stays.
+  function wireCounts() {
+    const KEY = 'kira_nav_counts', TTL = 6 * 3600 * 1000;
+    const apply = facets => document.querySelectorAll('a[data-count]').forEach(a => {
+      const [group, key] = a.dataset.count.split('.');
+      const n = Number(key ? facets[group] && facets[group][key] : facets[group]) || 0;
+      a.parentElement.hidden = !n;
+      let badge = a.querySelector('.kh-n');
+      if (a.closest('.kira-footer')) return;
+      if (!badge) {
+        // i18n.js replaces a link's text, so the words move into a span of their own before the number is added.
+        const words = document.createElement('span');
+        words.setAttribute('data-i18n', a.getAttribute('data-i18n'));
+        words.textContent = a.textContent;
+        a.removeAttribute('data-i18n');
+        badge = document.createElement('span');
+        badge.className = 'kh-n';
+        a.replaceChildren(words, badge);
+        if (window.kira && window.kira.i18n) window.kira.i18n.lookup(words.getAttribute('data-i18n')).then(v => { if (v) words.textContent = v; });
+      }
+      badge.textContent = n.toLocaleString('en-US');
+    });
+    let kept = null;
+    try { kept = JSON.parse(localStorage.getItem(KEY)); } catch (_e) { /* no storage */ }
+    if (kept && kept.facets) apply(kept.facets);
+    let asked = !!(kept && Date.now() - kept.at < TTL);
+    const read = () => {
+      if (asked) return;
+      asked = true;
+      fetch('/api/library-list?limit=1&product=any&status=published&locale=' + locale)
+        .then(r => (r.ok ? r.json() : Promise.reject(new Error('counts ' + r.status))))
+        .then(d => {
+          if (!d.facets || !d.facets.products) return;
+          apply(d.facets);
+          try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), facets: d.facets })); } catch (_e) { /* no storage */ }
+        })
+        .catch(() => { /* the plain list stays */ });
+    };
+    document.querySelectorAll('.nav-links, #kira-nav-burger').forEach(el => ['pointerenter', 'focusin', 'click'].forEach(type => el.addEventListener(type, read)));
+    const footer = document.querySelector('.kira-footer');
+    if ('IntersectionObserver' in window) new IntersectionObserver((seen, o) => { if (seen.some(e => e.isIntersecting)) { o.disconnect(); read(); } }).observe(footer);
   }
 
   // Desktop drop-downs: a button and a panel of plain links. Opens on click or mouse hover; Escape and leaving it close it.
