@@ -6,7 +6,9 @@
 // (<slug>-og-<locale>.jpg), both written by upload-cover-slide.mjs; they may be
 // missing, so callers fall back (list: wide, link preview: full). Returns null when
 // there is no cover.
-export function coverUrls(row, locale) {
+// page = the language of the page when it can differ from locale (the language of the text). A /tw/ page converts the
+// Simplified title, and no picture has that title: it gets the art without text instead of the Simplified slide.
+export function coverUrls(row, locale, page) {
   if (!row || !row.cover_url) return null;
   const urls = {
     full:  row.cover_url,
@@ -17,6 +19,7 @@ export function coverUrls(row, locale) {
   if (locale) {
     urls.slide = row.cover_url.replace(/\.jpg(\?|$)/, `-slide-${locale}.jpg$1`);
     urls.og    = row.cover_url.replace(/\.jpg(\?|$)/, `-og-${locale}.jpg$1`);
+    if (page === 'tw' && locale === 'zh') { urls.slide = urls.wide; urls.og = urls.full; }
   }
   return urls;
 }

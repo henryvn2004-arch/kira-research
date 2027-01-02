@@ -398,4 +398,23 @@ Virtual banks|バーチャル銀行|인터넷전문은행|虚拟银行
 Warehousing and cold storage|倉庫・冷蔵倉庫|창고·냉장창고|仓储与冷库
 Waste management (collection fleets)|廃棄物管理（収集車両）|폐기물 관리(수거 차량)|废弃物管理（收运车队）
 Waterway infrastructure|水路インフラ|수로 인프라|水运航道基础设施
+Construction & materials|建設・建材|건설·건자재|建筑与建材
+Eldercare & childcare|高齢者介護・保育|노인 돌봄·보육|养老与托育
+ICT|情報通信技術（ICT）|정보통신기술(ICT)|信息通信技术（ICT）
+IT hardware|ITハードウェア|IT 하드웨어|IT 硬件
+Luxury resort villas and second homes|高級リゾートヴィラ・別荘|고급 리조트 빌라·별장|高端度假别墅与第二居所
+Optical and eyewear|眼鏡・光学製品|안경·광학 제품|眼镜与光学产品
+Specialty paper|特殊紙|특수지|特种纸
+Surveying instruments|測量機器|측량 기기|测绘仪器
+Battery storage|蓄電池|배터리 저장장치|电池储能
+Commodities|コモディティ|원자재|大宗商品
+Commodity trading|コモディティ取引|원자재 거래|大宗商品贸易
+Electric motorbikes|電動バイク|전기 오토바이|电动摩托车
+Importers|輸入業者|수입업체|进口商
+M-and-A|M&A|M&A|并购
+Outbound investment|対外投資|해외투자|对外投资
+PC assembly|PC組立|PC 조립|电脑组装
+Pulp and paper|紙・パルプ|펄프·제지|造纸与纸浆
+Smartphones|スマートフォン|스마트폰|智能手机
+State enterprises|国有企業|국유기업|国有企业
 `;

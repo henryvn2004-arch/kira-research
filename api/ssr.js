@@ -365,7 +365,7 @@ async function renderSoon(req, res, loc, slug, query) {
   const planned = plannedOf(sig);
   const questions = Array.isArray(tp.questions) ? tp.questions : [];
   const indexable = sig.seo_test === true && loc === 'en';
-  const chips = [tp.country && tp.country.name, tp.industry && (industryLabel(tp.industry.name, loc) || tp.industry.name), tp.competency && tp.competency.label, tp.year].filter(Boolean);
+  const chips = [tp.country && tp.country.name, tp.industry && (industryLabel(tp.industry.name, loc) || tp.industry.name), tp.competency && tp.competency.label].filter(Boolean);
   const url = `${BASE}/${loc}/reports/${tp.slug}`;
   const desc = indexable ? [hook, tp.buyer_question].filter(Boolean).join(' ').slice(0, 300) || cut(tp.title, 200) : (hook || tp.buyer_question || tp.title).slice(0, 300);
 

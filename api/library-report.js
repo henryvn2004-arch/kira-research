@@ -20,7 +20,7 @@ import { getConfig } from './_lib/config.js';
 import { REPORT_PRICE_DEFAULT, SUBSCRIPTION_MONTH_PRICE } from './_lib/pricing.js';
 import { packOpen, packFor } from './_lib/pack.js';
 import { kindOf, NOT_MARKET } from './_lib/report-kind.js';
-import { industryLabel } from './_lib/industry-i18n.js';
+import { industryLabel, insightIndustryLabel } from './_lib/industry-i18n.js';
 
 const SUPABASE_URL         = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_KEY = process.env.SUPABASE_SERVICE_KEY;
@@ -171,7 +171,7 @@ export default async function handler(req, res) {
           return {
             slug:      i.slug,
             country:   i.country,
-            industry:  industryLabel(i.industry, locale) || i.industry,
+            industry:  insightIndustryLabel(i.industry, locale) || i.industry,
             title:     t.title,
             excerpt:   cardText(t.excerpt, 300),
             read_time: t.read_time,

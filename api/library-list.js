@@ -64,7 +64,7 @@ function toItem(r, locale) {
     stage: r.stage || null, analysis: r.rtype || null,
     type: r.kind === 'soon' ? 'D' : r.kind === 'interview' ? null : kindOf(r.pages, r.report_type),
     superseded_by: r.superseded_by || null, published_at: r.published_at || null,
-    cover: coverUrls(r, r.locale || 'en'), thumb: r.thumb || undefined,
+    cover: coverUrls(r, r.locale || 'en', locale), thumb: r.thumb || undefined,
     title: text(r.title) || null,
     hook: typeof hook === 'string' && hook ? text(hook).slice(0, 160) : null,
     excerpt: r.kind === 'interview' ? text(r.blurb) || null : text(cardText(r.lede, 240)),

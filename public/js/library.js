@@ -234,8 +234,7 @@
         '<div class="lrow-chips">' + chips.map(c => '<span class="chip">' + esc(c) + '</span>').join('') + '</div>' +
         '<h3>' + esc(it.title) + '</h3>' +
         (it.hook ? '<p class="lrow-hook">' + esc(it.hook) + '</p>' : '') +
-        '<div class="meta">' + (it.country ? '<span>' + ic('globe') + esc(R.country(it.country)) + '</span>' : '') +
-          (it.year ? '<span>' + ic('cal') + esc(it.year) + '</span>' : '') + '</div>' +
+        '<div class="meta">' + (it.country ? '<span>' + ic('globe') + esc(R.country(it.country)) + '</span>' : '') + '</div>' +
       '</div>' +
       '<div class="go"><span class="r-btn r-btn-outline">' + esc(t('getNotified')) + ic('arrow') + '</span><span class="ic-chev">' + ic('chev') + '</span></div>' +
     '</a>';
@@ -446,7 +445,8 @@
   function choose(o) {
     clearTimeout(timer); asked++; closeBox();
     searchEl.value = '';
-    go(o.t === 'country' ? { q: '', country: o.key, industry: '' } : { q: '', industry: o.key, country: o.country || '' });
+    // From an unfiltered "All" view, so that the list has as many results as the suggestion said.
+    go(Object.assign(Object.fromEntries(FILTERS.concat('q', 'tab').map(k => [k, ''])), o.t === 'country' ? { country: o.key } : { industry: o.key, country: o.country || '' }));
   }
   function mark(i) {
     at = i;

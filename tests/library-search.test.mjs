@@ -1,4 +1,4 @@
-// Library search in the database (supabase/migrations/093 and 094), run for real in an in-process Postgres on a small made-up library.
+// Library search in the database (supabase/migrations/093 to 095), run for real in an in-process Postgres on a small made-up library.
 // Run: npm run test:unit
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -63,6 +63,7 @@ before(async () => {
   await db.exec(read('./fixtures/library-schema.sql'));
   await db.exec(read('../supabase/migrations/093_library_search.sql'));   // on an empty library: everything below arrives through the triggers
   await db.exec(read('../supabase/migrations/094_library_search_type_only.sql'));
+  await db.exec(read('../supabase/migrations/095_library_suggest_counts.sql'));
   for (const [key, [names, code, where]] of Object.entries(P)) for (const c of where.split(' ')) await market(key, names, code, c, 'market-structure', { rows: 30 + key.length * 10 });
   await market('coffee', P.coffee[0], 'FNB', 'vietnam', 'distributor-selection-kit', { rows: 600, price: 25 });
   await market('cosmetics', P.cosmetics[0], 'CPG', 'thailand', 'distributor-selection-kit');
@@ -165,6 +166,17 @@ test('suggestions: products, brands and markets with counts', async () => {
   assert.equal((await s('toyo', 'en')).find((x) => x.label === 'Toyota').t, 'brand');
   assert.equal((await s('viet', 'en'))[0].t, 'country');
   assert.deepEqual(await s('drone', 'en'), []);
+});
+test('the number beside a suggestion is what a click on it shows, in every language', async () => {
+  const seen = { country: 0, product: 0, brand: 0, more: 0 };
+  for (const loc of ['en', 'ja', 'ko', 'zh', 'tw']) for (const q of ['viet', 'japan', 'タイ', 'ベトナム', '베트남', '越南', 'cof', 'coffee vietnam', 'コーヒー', '咖啡', '커피', 'toyo', 'ca', 's']) {
+    for (const o of (await db.query('select library_suggest($1,$2,40) r', [q, loc])).rows[0].r) {
+      const r = await search({ kinds: ['report', 'market', 'interview', 'soon'], sections: 6, locale: loc, ...(o.t === 'country' ? { country: o.key } : { industry: o.key, country: o.country || '' }) });
+      assert.equal(o.n, r.total, `${loc} "${q}": ${JSON.stringify(o)}`);
+      seen[o.t]++; if ((r.facets.kinds.interview || 0) + (r.facets.kinds.soon || 0)) seen.more++;
+    }
+  }
+  assert.ok(seen.country && seen.product && seen.brand && seen.more, JSON.stringify(seen));
 });
 test('drafts never show; publishing, editing and taking down show at once', async () => {
   assert.equal((await search({ q: 'drones' })).total, 0);

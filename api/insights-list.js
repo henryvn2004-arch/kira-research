@@ -17,6 +17,7 @@
 // ============================================================
 
 import { insightCoverUrls } from './_lib/cover.js';
+import { insightIndustryLabel } from './_lib/industry-i18n.js';
 import { cardText } from './_lib/lede.js';
 import { SECTORS, sectorOfText } from './_lib/sectors.js';
 
@@ -206,6 +207,7 @@ export default async function handler(req, res) {
           category:     i.category,
           country:      i.country,
           industry:     i.industry,
+          industryLabel: insightIndustryLabel(i.industry, locale),
           published_at: i.published_at,
           featured:     !!i.featured,
           cover:        insightCoverUrls(i, t.locale),
