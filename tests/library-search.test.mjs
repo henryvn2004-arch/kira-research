@@ -155,11 +155,42 @@ test('drafts never show; publishing, editing and taking down show at once', asyn
   await db.query(`delete from living_reports where slug like 'japan-drones%'`);
   assert.equal((await search({ q: 'drones' })).total, 0);
 });
+test('an index error never stops a publish, and the repair job puts it right', async () => {
+  const one = async (q) => (await db.query(q)).rows[0];
+  const repair = async () => (await one('select library_index_repair() r')).r;
+  assert.deepEqual(await repair(), { repaired: 0, failed: 0 });          // nothing wrong, nothing touched
+  const body = (await one(`select pg_get_functiondef('library_index_put(text,uuid)'::regprocedure) d`)).d;
+  await market('kites', ['Kites', '凧', '연', '风筝', '風箏'], 'CPG', 'japan', 'market-structure', { status: 'draft' });
+  await db.exec(`create or replace function library_index_put(p_kind text, p_ref uuid) returns void language plpgsql as $f$ begin raise exception 'broken on purpose'; end $f$`);
+  try {
+    await db.query(`update living_reports set status = 'published' where slug like 'japan-kites%'`);
+    await db.query(`update living_reports set price = 49 where slug = 'japan-beers-market-structure-2027'`);
+    await db.query(`update living_reports set status = 'retired' where slug = 'japan-knives-market-structure-2027'`);
+    await db.query(`update report_translations set title = title || ' (kites)' where locale = 'en' and report_id = (select id from living_reports where slug like 'japan-kites%')`);
+    assert.equal((await one(`select status from living_reports where slug like 'japan-kites%'`)).status, 'published');
+    assert.equal((await one(`select price from living_reports where slug = 'japan-beers-market-structure-2027'`)).price, 49);
+    assert.equal((await search({ q: 'kites' })).total, 0);
+    assert.deepEqual(await repair(), { repaired: 0, failed: 3 });
+    assert.match((await one('select error from library_index_todo limit 1')).error, /broken on purpose/);
+  } finally { await db.exec(body); }
+  assert.deepEqual(await repair(), { repaired: 3, failed: 0 });
+  assert.equal((await search({ q: 'kites' })).total, 1);
+  assert.equal((await search({ q: 'beers japan', price: '40-59' })).items[0].slug, 'japan-beers-market-structure-2027');
+  assert.ok(!slugs(await search({ q: 'knives' })).includes('japan-knives-market-structure-2027'));
+  // a row lost, or left behind, without any note
+  await db.query(`delete from library_index where slug like 'japan-kites%'`); await db.query(`insert into library_index (kind, ref, slug, vec) values ('market', gen_random_uuid(), 'left-behind', '')`);
+  assert.deepEqual(await repair(), { repaired: 2, failed: 0 }); assert.deepEqual(await repair(), { repaired: 0, failed: 0 });
+  await db.query(`delete from living_reports where slug like 'japan-kites%'`);
+});
+test('a brand report is recognised by its address', async () => {
+  for (const s of ['colorbond-australia-brand-distribution-2027', '3m-hong-kong-brand-distribution-2027']) assert.equal((await db.query('select library_market_type($1) t', [s])).rows[0].t, 'brand_distribution', s);
+  assert.equal((await db.query(`select library_market_type('hong-kong-brandies-and-cognacs-distributor-selection-kit-2027') t`)).rows[0].t, 'distributor_selection');
+});
 test('visitors cannot read the tables or call the functions directly', async () => {
   for (const role of ['anon', 'authenticated']) {
     await db.exec(`set role ${role}`);
     try {
-      for (const q of ['select * from library_index', 'select * from library_names', 'select * from library_words', 'select * from library_synonyms', `select library_search('{}')`, `select library_suggest('a','en')`, `select library_index_rebuild()`, `select library_index_put('report', gen_random_uuid())`])
+      for (const q of ['select * from library_index', 'select * from library_names', 'select * from library_words', 'select * from library_synonyms', 'select * from library_index_todo', 'select library_index_repair()', `select library_search('{}')`, `select library_suggest('a','en')`, `select library_index_rebuild()`, `select library_index_put('report', gen_random_uuid())`])
         await assert.rejects(db.query(q), /permission denied/, `${role}: ${q}`);
     } finally { await db.exec('reset role'); }
   }

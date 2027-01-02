@@ -12,6 +12,7 @@
 --   library_suggest() the suggestion box
 --
 -- Kept up to date by triggers on living_reports, report_translations, expert_transcripts(+translations) and topics.
+-- An error while indexing never stops a publish; the hourly job library-index-repair puts missed items right (library_index_todo lists what still fails).
 -- select library_index_rebuild();  builds everything again (also the last line of this file).
 -- Access: service role only. RLS is on without a policy, and nothing is executable by anon / authenticated.
 -- How words are matched: Latin words by stem, Chinese/Japanese/Korean text by pairs of characters, so it needs no word breaks.
@@ -67,8 +68,10 @@ create table if not exists public.library_synonyms (
   primary key (term, scope, key)
 );
 
+create table if not exists public.library_index_todo (kind text not null, ref uuid not null, error text, at timestamptz not null default now(), primary key (kind, ref));   -- items the trigger could not index
+
 do $$ declare t text; begin
-  foreach t in array array['library_index','library_names','library_words','library_synonyms'] loop
+  foreach t in array array['library_index','library_names','library_words','library_synonyms','library_index_todo'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('revoke all on public.%I from public, anon, authenticated', t);
     execute format('grant select, insert, update, delete on public.%I to service_role', t);
@@ -241,7 +244,7 @@ end $$;
 create or replace function public.library_index_rebuild() returns integer
 language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 begin
-  delete from library_index; delete from library_names; delete from library_words;
+  delete from library_index; delete from library_names; delete from library_words; delete from library_index_todo;
   insert into library_words (word, stem) select distinct w, library_stem(w) from library_synonyms, regexp_split_to_table(term, ' ') w where scope <> 'filler' and w ~ '^[a-z]{4,}$' on conflict do nothing;
   perform library_index_put('report', id) from (select id from living_reports where status = 'published' order by report_type = 'M' desc nulls last) z;   -- market reports first: they bring the product names
   perform library_index_put('interview', id) from expert_transcripts where status = 'published';
@@ -249,25 +252,54 @@ begin
   return (select count(*) from library_index);
 end $$;
 
--- Triggers. A draft costs one comparison and writes nothing.
+-- Triggers. A draft costs one comparison and writes nothing. An error in here never stops the write that fired it (a publish, an edit):
+-- the item is noted in library_index_todo and library_index_repair() puts it right.
 create or replace function public.library_index_trigger() returns trigger
 language plpgsql security definer set search_path = public, extensions, pg_temp as $$
-declare o jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) - 'preview' - 'full_content' - 'signals' end; n jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) - 'preview' - 'full_content' - 'signals' end; rid uuid;
+declare o jsonb; n jsonb; k text; rid uuid; e text;
 begin
-  if tg_table_name = 'living_reports' then
-    if 'published' in (coalesce(o->>'status', ''), coalesce(n->>'status', '')) then perform library_index_put('report', coalesce(n->>'id', o->>'id')::uuid); end if;
-  elsif tg_table_name = 'report_translations' then
-    rid := coalesce(n->>'report_id', o->>'report_id')::uuid;
-    if exists (select 1 from living_reports l where l.id = rid and l.status = 'published') then perform library_index_put('report', rid); end if;
-  elsif tg_table_name = 'expert_transcripts' then
-    if 'published' in (coalesce(o->>'status', ''), coalesce(n->>'status', '')) then perform library_index_put('interview', coalesce(n->>'id', o->>'id')::uuid); end if;
-  elsif tg_table_name = 'expert_transcript_translations' then
-    rid := coalesce(n->>'transcript_id', o->>'transcript_id')::uuid;
-    if exists (select 1 from expert_transcripts e where e.id = rid and e.status = 'published') then perform library_index_put('interview', rid); end if;
-  elsif tg_table_name = 'topics' then
-    if 'queued' in (coalesce(o->>'status', ''), coalesce(n->>'status', '')) then perform library_index_put('soon', coalesce(n->>'id', o->>'id')::uuid); end if;
-  end if;
+  begin
+    if tg_op <> 'INSERT' then o := to_jsonb(old) - 'preview' - 'full_content' - 'signals'; end if;
+    if tg_op <> 'DELETE' then n := to_jsonb(new) - 'preview' - 'full_content' - 'signals'; end if;
+    if tg_table_name in ('living_reports', 'expert_transcripts') then
+      if 'published' in (coalesce(o->>'status', ''), coalesce(n->>'status', '')) then k := case tg_table_name when 'living_reports' then 'report' else 'interview' end; rid := coalesce(n->>'id', o->>'id')::uuid; end if;
+    elsif tg_table_name = 'report_translations' then
+      select 'report', l.id into k, rid from living_reports l where l.id = coalesce(n->>'report_id', o->>'report_id')::uuid and l.status = 'published';
+    elsif tg_table_name = 'expert_transcript_translations' then
+      select 'interview', t.id into k, rid from expert_transcripts t where t.id = coalesce(n->>'transcript_id', o->>'transcript_id')::uuid and t.status = 'published';
+    elsif tg_table_name = 'topics' then
+      if 'queued' in (coalesce(o->>'status', ''), coalesce(n->>'status', '')) then k := 'soon'; rid := coalesce(n->>'id', o->>'id')::uuid; end if;
+    end if;
+    if rid is not null then perform library_index_put(k, rid); end if;
+  exception when others then
+    e := sqlerrm; raise warning 'library index: % % not updated: %', k, rid, e;
+    begin
+      if rid is not null then insert into library_index_todo (kind, ref, error) values (k, rid, e) on conflict (kind, ref) do update set error = excluded.error, at = now(); end if;
+    exception when others then raise warning 'library index: % % not noted for repair: %', k, rid, sqlerrm; end;
+  end;
   return null;
+end $$;
+
+-- Puts right only what is wrong: items noted by the trigger, public items missing from the index, and rows whose item is no longer public. Runs every hour (below).
+-- An item that fails again stays noted, with its error, and does not stop the others.
+create or replace function public.library_index_repair() returns jsonb
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare w record; good integer := 0; bad integer := 0; e text;
+begin
+  for w in
+    with want as (select 'report' k, id from living_reports where status = 'published' union all select 'interview', id from expert_transcripts where status = 'published'
+                  union all select 'soon', t.id from topics t join tax_countries c on c.code = t.country_code join tax_industries i on i.id = t.industry_id where t.status = 'queued' and t.report_id is null),
+         have as (select case kind when 'market' then 'report' else kind end k, ref id from library_index)
+    select kind k, ref id from library_index_todo union (select * from want except select * from have) union (select * from have except select * from want)
+  loop
+    begin
+      perform library_index_put(w.k, w.id); delete from library_index_todo where kind = w.k and ref = w.id; good := good + 1;
+    exception when others then
+      e := sqlerrm; bad := bad + 1; raise warning 'library index: % % still fails: %', w.k, w.id, e;
+      insert into library_index_todo (kind, ref, error) values (w.k, w.id, e) on conflict (kind, ref) do update set error = excluded.error, at = now();
+    end;
+  end loop;
+  return jsonb_build_object('repaired', good, 'failed', bad);
 end $$;
 drop trigger if exists library_index_sync on public.living_reports;
 create trigger library_index_sync after insert or delete or update of status, slug, code, country, industry, industry_code, segment, analysis, stage, year, price, pages, published_at, report_type on public.living_reports for each row execute function public.library_index_trigger();
@@ -476,6 +508,12 @@ do $$ declare f text; begin
     execute format('revoke all on function %s from public, anon, authenticated', f);
     execute format('grant execute on function %s to service_role', f);
   end loop;
+end $$;
+
+-- Every hour: repair what a trigger missed. Scheduling the same name again only replaces the job.
+do $$ begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then perform cron.schedule('library-index-repair', '23 * * * *', 'select public.library_index_repair()');
+  else raise notice 'pg_cron is not installed: library_index_repair() is not scheduled'; end if;
 end $$;
 
 select public.library_index_rebuild();
