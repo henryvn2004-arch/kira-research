@@ -385,8 +385,9 @@
     if (a) {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;   // let "open in new tab" work
       e.preventDefault();
+      const inTabs = a.closest('.lib2-tabs');   // asked now: go() draws the tabs again and `a` is then outside the page
       if (a.dataset.tab != null) go({ tab: a.dataset.tab, size: a.dataset.tab === 'market' ? state.size : '' }); else go({ page: parseInt(a.dataset.page, 10) || 1 });
-      if (!a.closest('.lib2-tabs')) app.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (!inTabs) app.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
     const b = e.target.closest('button, [data-close]');

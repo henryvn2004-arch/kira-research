@@ -545,6 +545,7 @@ test.describe('public APIs', () => {
     await expect(page.locator('.lrow')).toHaveCount(3);
     await expect(page.locator('.lib2-wait')).toBeHidden({ timeout: 5000 });
     expect(calls.list).toBe(3);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);   // a tab does not move the page
   });
 
   test('/api/library-list: word order does not matter and a typing mistake is corrected', async ({ request }) => {
