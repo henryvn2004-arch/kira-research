@@ -7,8 +7,8 @@
 
   const S = {
     en: {
-      tab_all: 'All', tab_report: 'Industry reports', tab_market: 'Market reports', tab_interview: 'Interviews', tab_soon: 'Coming soon', seeAll: n => 'See all ' + n,
-      price: 'Price', priceBand: (a, b) => (!a ? 'Under $' + b : !b ? '$' + a + ' and over' : '$' + a + ' to $' + b), size: 'Companies listed', size_u50: 'Under 50', 'size_50-99': '50 to 99', 'size_100-499': '100 to 499', size_500: '500 and over', nCompanies: n => n + ' companies',
+      p_report: 'Report', p_interview: 'Interview transcript', sec_report: 'Reports', sec_interview: 'Interview transcripts', sec_soon: 'Coming soon', availability: 'Availability', st_published: 'Available now', st_soon: 'Coming soon', dataset: 'Dataset', seeAll: n => 'See all ' + n,
+      price: 'Price', priceBand: (a, b) => (!a ? 'Under $' + b : !b ? '$' + a + ' and over' : '$' + a + ' to $' + b), size: 'Companies covered', size_u50: 'Under 50', 'size_50-99': '50 to 99', 'size_100-499': '100 to 499', size_500: '500 and over', nCompanies: n => n + ' companies',
       sortMatch: 'Best match', sortPriceAsc: 'Price: low to high', sortPriceDesc: 'Price: high to low', nearest: 'Close matches', showingFor: q => 'Showing results for “' + q + '”.', sug_product: 'Product', sug_brand: 'Brand', sug_country: 'Market', suggestions: 'Suggestions', searchFor: q => 'Search for “' + q + '”',
       all: 'All', clearAll: 'Clear all', refineBy: 'Refine by', filters: 'Filters', sort: 'Sort',
       sortLatest: 'Latest', sortOldest: 'Oldest', apply: 'Apply',
@@ -25,7 +25,7 @@
       viewReport: 'View report', newTag: 'New', prev: 'Previous', next: 'Next',
       D: 'Deep report', S: 'Snapshot',
       newerTag: 'Newer report available', newerNote: 'A newer report on this topic is available:', kind: 'Report type',
-      productType: 'Content type', prod_report: 'Industry report', prod_market: 'Market report', prod_interview: 'Industry interview', readInterview: 'Read interview', results: n => n + (n === 1 ? ' result' : ' results'),
+      productType: 'Product type', prod_market: 'Market report', readInterview: 'Read interview', results: n => n + (n === 1 ? ' result' : ' results'),
       // report detail
       library: 'Library', inThisReport: 'In this report', published: 'Published', pages: 'Pages', format: 'Format',
       sections: 'Sections', updated: 'Last updated', analyst: 'Analyst', ourTeam: 'Our research team',
@@ -66,7 +66,7 @@
       nPages: n => n + ' pages', sector_food: 'Food & agriculture', sector_consumer: 'Consumer & retail', sector_finance: 'Financial services', sector_tech: 'Technology & media', sector_health: 'Healthcare', sector_property: 'Real estate & construction', sector_auto: 'Automotive & mobility', sector_logistics: 'Transport & logistics', sector_energy: 'Energy & resources', sector_industrial: 'Industrials', sector_travel: 'Tourism & hospitality', sector_services: 'Education & services'
     },
     ja: {
-      tab_all: 'すべて', tab_report: '業界レポート', tab_market: '市場レポート', tab_interview: 'インタビュー', tab_soon: '近日公開', seeAll: n => 'すべて見る（' + n + '件）',
+      p_report: 'レポート', p_interview: 'インタビュー記録', sec_report: 'レポート', sec_interview: 'インタビュー記録', sec_soon: '近日公開', availability: '提供状況', st_published: '公開中', st_soon: '近日公開', dataset: 'データセット', seeAll: n => 'すべて見る（' + n + '件）',
       price: '価格', priceBand: (a, b) => (!a ? b + 'ドル未満' : !b ? a + 'ドル以上' : a + '〜' + b + 'ドル'), size: '掲載企業数', size_u50: '50社未満', 'size_50-99': '50〜99社', 'size_100-499': '100〜499社', size_500: '500社以上', nCompanies: n => n + '社',
       sortMatch: '関連度順', sortPriceAsc: '価格の安い順', sortPriceDesc: '価格の高い順', nearest: '近い内容のもの', showingFor: q => '「' + q + '」の検索結果を表示しています。', sug_product: '製品', sug_brand: 'ブランド', sug_country: '市場', suggestions: '候補', searchFor: q => '「' + q + '」を検索',
       all: 'すべて', clearAll: 'すべて解除', refineBy: '絞り込み', filters: '絞り込み', sort: '並び替え',
@@ -82,7 +82,7 @@
       viewReport: 'レポートを見る', newTag: '新着', prev: '前へ', next: '次へ',
       D: '詳細レポート', S: '概況レポート',
       newerTag: '新しいレポートあり', newerNote: 'このテーマには、より新しいレポートがあります：', kind: 'レポート種別',
-      productType: 'コンテンツの種類', prod_report: '業界レポート', prod_market: '市場レポート', prod_interview: '業界インタビュー', readInterview: 'インタビューを読む', results: n => n + '件',
+      productType: '製品タイプ', prod_market: '市場レポート', readInterview: 'インタビューを読む', results: n => n + '件',
       library: 'ライブラリ', inThisReport: '目次', published: '発行', pages: 'ページ数', format: '形式',
       sections: 'セクション', updated: '最終更新', analyst: 'アナリスト', ourTeam: '当社リサーチチーム',
       execSummary: 'エグゼクティブサマリー', freeToRead: '無料で閲覧可',
@@ -121,7 +121,7 @@
       nPages: n => n + ' ページ', sector_food: '食品・農業', sector_consumer: '消費財・小売', sector_finance: '金融サービス', sector_tech: 'テクノロジー・メディア', sector_health: 'ヘルスケア', sector_property: '不動産・建設', sector_auto: '自動車・モビリティ', sector_logistics: '運輸・物流', sector_energy: 'エネルギー・資源', sector_industrial: '製造業', sector_travel: '観光・ホスピタリティ', sector_services: '教育・専門サービス'
     },
     ko: {
-      tab_all: '전체', tab_report: '산업 보고서', tab_market: '시장 보고서', tab_interview: '인터뷰', tab_soon: '곧 공개', seeAll: n => '전체 보기 (' + n + '건)',
+      p_report: '보고서', p_interview: '인터뷰 기록', sec_report: '보고서', sec_interview: '인터뷰 기록', sec_soon: '곧 공개', availability: '제공 상태', st_published: '공개 중', st_soon: '곧 공개', dataset: '데이터세트', seeAll: n => '전체 보기 (' + n + '건)',
       price: '가격', priceBand: (a, b) => (!a ? b + '달러 미만' : !b ? a + '달러 이상' : a + '~' + b + '달러'), size: '수록 기업 수', size_u50: '50개 미만', 'size_50-99': '50~99개', 'size_100-499': '100~499개', size_500: '500개 이상', nCompanies: n => n + '개 기업',
       sortMatch: '관련도순', sortPriceAsc: '낮은 가격순', sortPriceDesc: '높은 가격순', nearest: '비슷한 결과', showingFor: q => '‘' + q + '’ 검색 결과를 표시합니다.', sug_product: '제품', sug_brand: '브랜드', sug_country: '시장', suggestions: '추천 검색어', searchFor: q => '‘' + q + '’ 검색',
       all: '전체', clearAll: '모두 해제', refineBy: '필터', filters: '필터', sort: '정렬',
@@ -137,7 +137,7 @@
       viewReport: '보고서 보기', newTag: '신규', prev: '이전', next: '다음',
       D: '심층 보고서', S: '스냅샷',
       newerTag: '최신 보고서 있음', newerNote: '이 주제에 대한 더 최신 보고서가 있습니다:', kind: '보고서 유형',
-      productType: '콘텐츠 유형', prod_report: '산업 보고서', prod_market: '시장 보고서', prod_interview: '산업 인터뷰', readInterview: '인터뷰 보기', results: n => n + '건',
+      productType: '상품 유형', prod_market: '시장 보고서', readInterview: '인터뷰 보기', results: n => n + '건',
       library: '라이브러리', inThisReport: '목차', published: '발행', pages: '페이지', format: '형식',
       sections: '섹션', updated: '최종 업데이트', analyst: '애널리스트', ourTeam: '당사 리서치팀',
       execSummary: '요약', freeToRead: '무료 열람',
@@ -176,7 +176,7 @@
       nPages: n => n + '페이지', sector_food: '식품·농업', sector_consumer: '소비재·유통', sector_finance: '금융 서비스', sector_tech: '기술·미디어', sector_health: '헬스케어', sector_property: '부동산·건설', sector_auto: '자동차·모빌리티', sector_logistics: '운송·물류', sector_energy: '에너지·자원', sector_industrial: '제조업', sector_travel: '관광·숙박', sector_services: '교육·전문 서비스'
     },
     zh: {
-      tab_all: '全部', tab_report: '行业报告', tab_market: '市场报告', tab_interview: '访谈', tab_soon: '即将发布', seeAll: n => '查看全部' + n + '项',
+      p_report: '报告', p_interview: '访谈记录', sec_report: '报告', sec_interview: '访谈记录', sec_soon: '即将发布', availability: '发布状态', st_published: '已发布', st_soon: '即将发布', dataset: '数据集', seeAll: n => '查看全部' + n + '项',
       price: '价格', priceBand: (a, b) => (!a ? b + '美元以下' : !b ? a + '美元及以上' : a + '至' + b + '美元'), size: '收录企业数', size_u50: '50家以下', 'size_50-99': '50至99家', 'size_100-499': '100至499家', size_500: '500家及以上', nCompanies: n => n + '家企业',
       sortMatch: '最相关', sortPriceAsc: '价格从低到高', sortPriceDesc: '价格从高到低', nearest: '相近结果', showingFor: q => '当前显示“' + q + '”的搜索结果。', sug_product: '产品', sug_brand: '品牌', sug_country: '市场', suggestions: '搜索建议', searchFor: q => '搜索“' + q + '”',
       all: '全部', clearAll: '全部清除', refineBy: '筛选', filters: '筛选', sort: '排序',
@@ -192,7 +192,7 @@
       viewReport: '查看报告', newTag: '最新', prev: '上一页', next: '下一页',
       D: '深度报告', S: '简报',
       newerTag: '有更新的报告', newerNote: '该主题已有更新的报告：', kind: '报告类型',
-      productType: '内容类型', prod_report: '行业报告', prod_market: '市场报告', prod_interview: '行业访谈', readInterview: '查看访谈', results: n => n + '项',
+      productType: '产品类型', prod_market: '市场报告', readInterview: '查看访谈', results: n => n + '项',
       library: '报告库', inThisReport: '报告目录', published: '发布', pages: '页数', format: '格式',
       sections: '章节', updated: '最近更新', analyst: '分析师', ourTeam: '我们的研究团队',
       execSummary: '执行摘要', freeToRead: '免费阅读',
@@ -268,6 +268,9 @@
     locale,
     t(key, ...a) { const v = (S[locale] && S[locale][key]) ?? S.en[key]; return typeof v === 'function' ? v(...a) : (v ?? key); },
     country(name) { const k = String(name || '').toLowerCase().replace(/-/g, ' '); return (COUNTRY[locale] || {})[k] || labelCase(k); },
+    // The Excel file sold with a market report. The word itself is the string `dataset` above, once per language.
+    datasetLabel() { return this.t('dataset') + ' (Excel)'; },
+    datasetTag() { return 'Excel ' + this.t('dataset').toLowerCase(); },
     analysis(key) { return (ANALYSIS[locale] || {})[key] || ANALYSIS.en[key] || labelCase(key); },
     sector(name) { return labelCase(name); },
     label(s) { return labelCase(s); },

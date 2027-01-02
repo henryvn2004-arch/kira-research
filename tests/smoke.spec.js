@@ -128,11 +128,38 @@ test.describe('dynamic report page (rewrite)', () => {
 // ── 3) Root redirect respects user language ──
 test('root / redirects to a supported locale', async ({ page }) => {
   await page.goto('/', { waitUntil: 'load' });
-  // After the JS redirect runs, URL must end in /en/, /ja/, /ko/, or /zh/.
+  // middleware.js (or the page script, for crawlers and locally) sends the reader to a language home.
   // Give the redirect a moment to fire.
-  await page.waitForURL(/\/(en|ja|ko|zh)\/?$/, { timeout: 8_000 });
+  await page.waitForURL(/\/(en|ja|ko|zh|tw)\/?$/, { timeout: 8_000 });
   const url = new URL(page.url());
-  expect(url.pathname).toMatch(/^\/(en|ja|ko|zh)\/?$/);
+  expect(url.pathname).toMatch(/^\/(en|ja|ko|zh|tw)\/?$/);
+});
+
+test('language menu: keyboard, outside click, only a choice is remembered', async ({ page }) => {
+  await page.goto('/en/about');
+  const btn = page.locator('.nav-lang-btn'), list = page.locator('.nav-lang-list');
+  const remembered = async () => (await page.context().cookies()).find((c) => c.name === 'kira_locale')?.value;
+  await expect(btn).toContainText('English');
+  await expect(list).toBeHidden();
+  await btn.press('Enter');
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  await expect(list.locator('a')).toHaveCount(5);
+  await expect(list.locator('[aria-current]')).toHaveText('English');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  await expect(list.locator('[data-locale="ja"]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(list).toBeHidden();
+  await expect(btn).toBeFocused();
+  await btn.click();
+  await page.locator('h1').first().click();
+  await expect(list).toBeHidden();
+  expect(await remembered()).toBeUndefined();
+  await btn.click();
+  await list.locator('[data-locale="ja"]').click();
+  await expect(page).toHaveURL(/\/ja\/about/);
+  await expect(page.locator('.nav-lang-btn')).toContainText('日本語');
+  expect(await remembered()).toBe('ja');
 });
 
 // ── 4) Legacy URL redirects ──
@@ -479,7 +506,7 @@ test.describe('public APIs', () => {
     expect(s.items.every((i) => i.soon === true && i.slug && i.title)).toBe(true);
   });
 
-  test('library lists coming-soon topics under their own content type; the All view shows a few of each kind', async ({ page, request }) => {
+  test('library lists coming-soon topics under their own availability; the All view shows a few of each kind', async ({ page, request }) => {
     const a = await (await request.get('/api/library-list?status=all&limit=1')).json();
     test.skip(!a.facets.totalSoon, 'no queued topics');
     await page.goto('/en/library?status=soon');
@@ -488,7 +515,7 @@ test.describe('public APIs', () => {
     await page.goto('/en/library');
     await expect(page.locator('.lrow:not(.soonrow)').first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator('.lib2-sec[data-kind="report"]')).toBeVisible();
-    await page.locator('.lib2-side input[data-filter="tab"][value="soon"]').click();
+    await page.locator('.lib2-side input[data-filter="status"][value="soon"]').click();
     await expect(page).toHaveURL(/status=soon/);
     await expect(page.locator('.lib2-active button')).toHaveText('Coming soon');
     await expect(page.locator('.lrow:not(.soonrow)')).toHaveCount(0);
@@ -520,7 +547,7 @@ test.describe('public APIs', () => {
     await expect(page.locator('.lrow')).toHaveCount(3);
     return calls;
   }
-  test('library page: typing on, back and the content type reuse the answers it has', async ({ page }) => {
+  test('library page: typing on, back and a product choice reuse the answers it has', async ({ page }) => {
     const calls = await fakeLibrary(page);
     const input = page.locator('#lib-search'), opt = page.locator('.r-suggest [role="option"]');
     await input.pressSequentially('cof', { delay: 20 });
@@ -529,7 +556,7 @@ test.describe('public APIs', () => {
     await expect(opt).toHaveCount(2);
     expect(calls.suggest).toBe(1);
     await page.keyboard.press('Escape');
-    await page.locator('.lib2-side input[data-filter="tab"][value="report"]').click();
+    await page.locator('.lib2-side input[data-filter="product"][value="report"]').click();
     await expect(page).toHaveURL(/product=report/);
     await expect.poll(() => calls.list).toBe(2);
     await page.goBack();
@@ -541,13 +568,13 @@ test.describe('public APIs', () => {
   test('library page: when the site asks to slow down the rows stay and the list comes by itself', async ({ page }) => {
     const calls = await fakeLibrary(page);
     calls.block = 1;
-    await page.locator('.lib2-side input[data-filter="tab"][value="report"]').click();
+    await page.locator('.lib2-side input[data-filter="product"][value="report"]').click();
     await expect(page.locator('.lib2-wait')).toHaveText('One moment, loading more results.');
     await expect(page.locator('.lrow')).toHaveCount(3);
     await expect(page.locator('.lib2-wait')).toBeHidden({ timeout: 5000 });
     expect(calls.list).toBe(3);
-    expect(await page.evaluate(() => window.scrollY)).toBe(0);   // choosing a content type does not move the page
-    await page.locator('.lib2-side input[data-filter="tab"][value="report"]').click();   // unticking it is "All" again
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);   // choosing a product does not move the page
+    await page.locator('.lib2-side input[data-filter="product"][value="report"]').click();   // unticking it is "All" again
     await expect(page).not.toHaveURL(/product=/);
     await expect(page.locator('.lib2-active button')).toHaveCount(0);
   });

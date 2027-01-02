@@ -956,6 +956,7 @@
             '<div class="rd-box"><div class="rd-tags">' +
               (d.industry ? '<a href="/' + locale + '/library?industry=' + encodeURIComponent(d.industry.toLowerCase()) + '">' + escapeHtml(indL) + '</a>' : '') +
               (d.country ? '<a href="/' + locale + '/library?country=' + encodeURIComponent(d.country.toLowerCase()) + '">' + escapeHtml(R.country(d.country)) + '</a>' : '') +
+              (d.type === 'M' ? '<a href="/' + locale + '/library?product=report">' + escapeHtml(t('p_report')) + '</a><a href="/' + locale + '/library?product=dataset">' + escapeHtml(R.datasetTag()) + '</a>' : '') +
             '</div></div>' +
             '<div class="rd-box"><h3>' + escapeHtml(t('citeThis')) + '</h3><p class="rd-cite">' + escapeHtml(citation) + '</p><div class="rd-share">' +
               '<button type="button" id="rd-cite-copy">' + R.icon('link') + escapeHtml(t('copyCitation')) + '</button>' +
