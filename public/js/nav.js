@@ -82,7 +82,7 @@
 
   // ── Menu data ──────────────────────────────────────────────
   // Filter values are the ones the library reads from its address (js/library.js).
-  const TOPICS = { market_assessment: 'Market overview', competitive_intelligence: 'Competitive landscape', trends_outlook: 'Trends & outlook', ai_impact: 'AI impact', market_entry: 'Market entry strategy', investment_case: 'Investment analysis', regulatory_climate: 'Regulatory landscape' };
+  const TOPICS = { market_assessment: 'Market overview', competitive_intelligence: 'Competitive landscape', trends_outlook: 'Trends & outlook', market_entry: 'Market entry strategy', investment_case: 'Investment analysis', regulatory_climate: 'Regulatory landscape' };
   const NEW_TOPICS = { market_structure: 'Market structure', distributor_selection: 'Distributor selection kit', route_to_market: 'Route to market', country_of_origin: 'Country of origin', brand_distribution: 'Brand distribution map' };
   const SECTORS = { food: 'Food & agriculture', consumer: 'Consumer & retail', finance: 'Financial services', tech: 'Technology & media', health: 'Healthcare', property: 'Real estate & construction', auto: 'Automotive & mobility', logistics: 'Transport & logistics', energy: 'Energy & resources', industrial: 'Industrials', travel: 'Tourism & hospitality', services: 'Education & services' };
   const REGIONS = [
@@ -109,7 +109,8 @@
     {
       id: 'reports', en: 'Reports', pages: ['library', 'reports', 'experts'],
       html: col('nav.byTopic', 'By topic', [[TOPICS, false], [NEW_TOPICS, true]].flatMap(([list, later]) =>
-          Object.entries(list).map(([k, v]) => filterLink(libHref('analysis=' + k), 'nav.topic.' + k, v, 'analyses.' + k, later)))) +
+          Object.entries(list).map(([k, v]) => filterLink(libHref('analysis=' + k), 'nav.topic.' + k, v, 'analyses.' + k, later)))
+          .concat(filterLink(libHref('analysis=ai_impact'), 'nav.topic.ai_impact', 'AI impact', 'analyses.ai_impact'))) +
         col('nav.byProduct', 'By product type', [
           filterLink(libHref('product=report'), 'nav.industryReports', 'Industry reports', 'products.report'),
           filterLink(libHref('product=dataset'), 'nav.datasets', 'Datasets', 'products.market', true),
@@ -156,8 +157,8 @@
     ${link(localPath('/pricing'), 'nav.pricing', 'Pricing', ' class="kh-top-link"')}
     ${link(localPath('/contact'), 'nav.contact', 'Contact', ' class="kh-top-link"')}
     ${LANG_HTML.trim()}
-    <a href="${SIGNIN_HREF}" class="nav-signin" hidden data-i18n="nav.signIn">Sign in</a>
     <a href="${localPath('/profile')}" class="${('nav-profile' + (pageKey === 'profile' ? ' active' : ''))}" aria-label="Profile" title="Profile" data-i18n-attr="aria-label:nav.profile;title:nav.profile">
+      <span class="nav-signin" hidden data-i18n="nav.signIn">Sign in</span>
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>
     </a>
   </div>
@@ -195,7 +196,7 @@
       <div class="kh-acc-body" id="kh-acc-${m.id}">${m.html}</div>
     </div>`).join('')}
     <a href="${SIGNIN_HREF}" class="mobile-signin" hidden data-i18n="nav.signIn">Sign in</a>
-    <a href="${localPath('/profile')}" data-i18n="nav.profile">Profile</a>
+    <a href="${localPath('/profile')}" class="mobile-profile" data-i18n="nav.profile">Profile</a>
     ${link(localPath('/pricing'), 'nav.pricing', 'Pricing', ' class="kh-narrow"')}
     ${link(localPath('/contact'), 'nav.contact', 'Contact', ' class="kh-narrow"')}
     ${link(localPath('/library'), 'nav.exploreLibrary', 'Explore the library', ' class="mobile-cta"')}
@@ -423,8 +424,13 @@
     if (isLikelyAuthenticated()) {
       document.querySelectorAll('.nav-profile').forEach(el => el.classList.add('is-auth'));
     } else {
-      // Signed out: a plain "Sign in" link next to the icon (desktop) and in the mobile menu.
+      // Signed out: the icon and "Sign in" are one link to the sign-in page; the phone menu shows "Sign in" in place of "Profile".
+      document.querySelectorAll('.nav-profile').forEach(el => {
+        el.href = SIGNIN_HREF;
+        ['aria-label', 'title', 'data-i18n-attr'].forEach(a => el.removeAttribute(a));
+      });
       document.querySelectorAll('.nav-signin, .mobile-signin').forEach(el => { el.hidden = false; });
+      document.querySelectorAll('.mobile-profile').forEach(el => el.remove());
     }
 
     // Notify i18n.js (if loaded) that nav DOM is ready

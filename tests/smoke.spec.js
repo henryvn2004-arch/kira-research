@@ -1394,6 +1394,8 @@ test('top nav has five menus and Contact us; footer has five columns', async ({ 
   await expect(page.locator('.nav-wrap .kh-btn')).toHaveText(['Reports', 'Industries', 'Markets', 'Insights', 'Who we are']);
   await expect(page.locator('.nav-wrap .nav-cta')).toHaveAttribute('href', '/en/library');
   await expect(page.locator('.kh-top a.kh-top-link')).toHaveText(['Pricing', 'Contact']);
+  await expect(page.locator('.kh-top a.nav-profile')).toHaveText('Sign in');   // signed out: words and icon are one link
+  await expect(page.locator('.kh-top a.nav-profile')).toHaveAttribute('href', /^\/auth\.html/);
   await expect(page.locator('.kira-footer .footer-col h2')).toHaveCount(5);
   await expect(page.locator('a[href="/en/market-maps"]')).toHaveCount(0);   // market maps removed 2026-12-17
   await expect(page.locator('a[href="/en/data/moves"]')).toHaveCount(0);   // company moves removed 2026-12-17
