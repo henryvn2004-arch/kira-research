@@ -22,7 +22,8 @@ async function count(p) {
   if (!r.ok) throw new Error(`Supabase ${r.status}: ${await r.text()}`);
   return Number((r.headers.get('content-range') || '').split('/')[1]) || 0;
 }
-// Parameters that choose other items than the plain list (and a second `type`, the interview type): such a page keeps the canonical of page 1.
+// Parameters that choose other items than the plain list : such a page keeps the canonical of page 1. (The interview type
+// filter is also called `type`; Vercel replaces it with the rewrite's own `type`, so it cannot be seen here.)
 const FILTERS = ['q', 'cat', 'sort', 'market', 'sector', 'expert'];
 
 const FILE = (type, loc) => (type === 'transcripts' ? 'public/en/experts/transcripts/_list.html' : `public/${loc}/${type === 'library' ? 'library' : 'insights'}/_list.html`);
@@ -39,7 +40,7 @@ export default async function handler(req, res) {
     const html = await loadStatic(`list-${type}-${loc}`, FILE(type, loc), URLP(type, loc), req);
     let out = html;
     try {
-      if (isPaged(type) && url.searchParams.getAll('type').length < 2 && !FILTERS.some((k) => url.searchParams.get(k))) {
+      if (isPaged(type) && !FILTERS.some((k) => url.searchParams.get(k))) {
         const asked = Math.max(1, parseInt(url.searchParams.get('page'), 10) || 1);
         const pages = await countPages(count, type), page = Math.min(asked, pages);   // past the end: the last page, as the page script does
         out = withPageUrls(injectList(html, type, listHtml(type, loc, await listItems(sb, type, loc, page), { page, pages })), type, page);
