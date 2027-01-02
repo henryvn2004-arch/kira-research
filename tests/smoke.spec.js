@@ -680,6 +680,7 @@ test.describe('public APIs', () => {
   });
 
   test('admin API reads and writes all reject unauthenticated', async ({ request }) => {
+    test.slow();   // 22 functions one after the other, most of them started cold right after a release
     const gets = ['ads-campaign', 'ads-conversions', 'chains', 'companies', 'config', 'crm', 'funnel', 'geo', 'geo-hits', 'health',
       'insights', 'moves', 'ops', 'prices', 'queue', 'reports', 'topics', 'transactions', 'transcripts'];
     for (const n of gets) expect((await request.get(`/api/admin-${n}`)).status(), n).toBe(401);
