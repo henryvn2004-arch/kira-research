@@ -1383,7 +1383,7 @@ test.describe('GEO hub v2 (raw HTML, bot user agent)', () => {
   test('footer links to Market facts; llms.txt points at the hubs', async ({ request }) => {
     const l = await (await request.get('/llms.txt')).text();
     expect(l).toContain('https://kiraresearch.com/en/markets');
-    expect(l).toContain('https://kiraresearch.com/en/trade');
+    expect(l).not.toMatch(/kiraresearch\.com\/en\/trade\b(?!\/)/);   // there is no trade overview page
     expect(l).toContain('https://kiraresearch.com/en/methodology');
     expect(l).toContain('How to cite');
   });

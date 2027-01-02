@@ -117,7 +117,8 @@
           filterLink(libHref('product=interview'), 'nav.transcripts', 'Interview transcripts', 'products.interview'),
           filterLink(libHref('status=soon'), 'nav.comingSoon', 'Coming soon', 'totalSoon')
         ]) +
-        card('nav.libraryHead', 'Report library', 'nav.libraryBody', 'Executive summaries are free to read. Each report is sold on its own.')
+        card('nav.libraryHead', 'Report library', 'nav.libraryBody', 'Executive summaries are free to read. Each report is sold on its own.',
+          link(localPath('/library'), 'nav.allReports', 'Browse all reports', ' class="kh-card-btn"'))
     },
     {
       id: 'industries', en: 'Industries', pages: ['industries'],
