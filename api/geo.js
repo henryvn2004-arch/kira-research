@@ -372,9 +372,7 @@ export default async function handler(req, res) {
   const g = (k) => (q.get(k) || '').trim().toLowerCase().replace(/\/$/, '');
   const ok = (s) => /^[a-z0-9][a-z0-9-]{0,120}$/.test(s);
   try {
-    // An address with "/" at the end arrives one level too deep with an empty last part: /markets/ as a country, /markets/vietnam/ as a segment.
-    const up = { 'market-country': ['country', 'markets'], hub: ['segment', 'market-country'], trade: ['topic', 'trade-industry'] }[q.get('type')];
-    const type = up && !g(up[0]) ? up[1] : q.get('type');
+    const type = q.get('type');
     if (type === 'hub') logGeoHit(req, `/${loc}/markets/${g('country')}/${g('segment')}`);
     else if (type === 'trade') logGeoHit(req, `/${loc}/trade/${g('industry')}/${g('topic')}`);
     else if (type === 'market-country') logGeoHit(req, `/${loc}/markets/${g('country')}`);

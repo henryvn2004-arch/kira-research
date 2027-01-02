@@ -192,6 +192,14 @@ test.describe('legacy redirects (vercel.json)', () => {
       expect(page.url()).toMatch(/\/(en|ja|ko|zh)\/experts\/?/);
     });
   }
+  test('/en/markets with a slash at the end → the page without it', async ({ request }) => {
+    for (const path of ['/en/markets', '/ja/markets/vietnam']) {
+      const r = await request.get(path + '/', { maxRedirects: 0 });
+      expect(r.status()).toBe(308);
+      expect(new URL(r.headers().location, 'https://x').pathname).toBe(path);
+    }
+  });
+
   test('/library.html → /en/library', async ({ page }) => {
     await page.goto('/library.html', { waitUntil: 'load' });
     expect(page.url()).toContain('/en/library');
